@@ -9,6 +9,7 @@ import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import { useOrders } from '../context/OrderContext';
 import {
   ShoppingBag,
   ChevronRight,
@@ -158,8 +159,9 @@ const INDIAN_STATES = [
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, subtotal, totalItems, shippingLabel, taxLabel } = useCart();
-  const { user, isAuthenticated } = useAuth();
+  const { items, subtotal, totalItems, shippingLabel, taxLabel, clear: clearCart } = useCart();
+  const { user, isAuthenticated, login } = useAuth();
+  const { createOrder } = useOrders();
 
   // ---- Modal states --------------------------------------------------------
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -264,9 +266,45 @@ export default function CheckoutPage() {
       return;
     }
 
-    // Form is valid — surface the Razorpay integration boundary inline.
-    // No payment is initiated, no order is created.
+    // Form is valid — surface the temporary payment success boundary inline.
     setPaymentNotice(true);
+  };
+
+  /**
+   * Temporary Demo Payment Success Trigger
+   *
+   * Represents the Payment SUCCESS Boundary in the Figma flow.
+   * Can be cleanly replaced by real Razorpay payment callbacks later.
+   */
+  const handleCompleteOrderDemo = () => {
+    // Ensure active authenticated session exists for user-scoped persistence
+    let currentUser = user;
+    if (!currentUser) {
+      const res = login({ email: customer.email, name: customer.name });
+      currentUser = { email: customer.email, name: customer.name };
+    }
+
+    const shippingAddressSnapshot = {
+      name: customer.name,
+      phone: customer.phone,
+      street: delivery.address1 + (delivery.address2 ? `, ${delivery.address2}` : ''),
+      city: delivery.city,
+      state: delivery.state,
+      pin: delivery.pin,
+      country: delivery.country || 'India',
+    };
+
+    const newOrder = createOrder({
+      items,
+      shippingAddress: shippingAddressSnapshot,
+      total: subtotal,
+      paymentDetails: { method: 'Demo Payment Gateway', status: 'Paid' },
+    });
+
+    if (newOrder) {
+      clearCart();
+      navigate(`/order-confirmation/${newOrder.id}`);
+    }
   };
 
   // ---- Empty cart guard ----------------------------------------------------
@@ -686,22 +724,32 @@ export default function CheckoutPage() {
 
                 {/* Inline status — shown only after successful validation */}
                 {paymentNotice ? (
-                  <div className="flex items-start gap-2.5 bg-[#5E6F52]/8 border border-[#5E6F52]/25 rounded-2xl px-4 py-3">
-                    <Info className="w-4 h-4 shrink-0 text-[#5E6F52] mt-0.5" />
-                    <div>
-                      <p className="text-xs font-semibold text-[#1F2933]">
-                        Form validated successfully.
-                      </p>
-                      <p className="text-[11px] text-[#667085] mt-0.5 leading-relaxed">
-                        Razorpay integration is coming in the next phase.
-                        No payment has been processed.
-                      </p>
+                  <div className="bg-[#5E6F52]/10 border border-[#5E6F52]/30 rounded-2xl p-4 space-y-3">
+                    <div className="flex items-start gap-2.5">
+                      <Info className="w-4 h-4 shrink-0 text-[#5E6F52] mt-0.5" />
+                      <div>
+                        <p className="text-xs font-semibold text-[#1F2933]">
+                          Delivery details validated successfully.
+                        </p>
+                        <p className="text-[11px] text-[#667085] mt-0.5 leading-relaxed">
+                          (Prototype Notice: Real Razorpay payment gateway integration will replace this step in production).
+                        </p>
+                      </div>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={handleCompleteOrderDemo}
+                      className="w-full btn-pill-primary justify-center py-3 text-xs shadow-xs gap-2"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>Complete Order (Demo Success)</span>
+                    </button>
                   </div>
                 ) : (
                   <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#667085] text-center">
                     <Info className="w-3.5 h-3.5 shrink-0 text-[#B08D57]" />
-                    <span>Razorpay integration coming in the next phase — no payment will be charged.</span>
+                    <span>Real payment gateway integration coming in next phase. Use demo trigger to test order creation.</span>
                   </div>
                 )}
 

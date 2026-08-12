@@ -1,31 +1,89 @@
-import React, { createContext, useContext, useMemo } from 'react';
-import { useLocalStorage } from '../hooks/useLocalStorage';
+import React, { createContext, useContext, useMemo, useEffect, useState } from 'react';
+import { useAuth } from './AuthContext';
 import { products as allProducts } from '../data/products';
 
 // ---------------------------------------------------------------------------
 // WishlistContext
 //
-// Stores a set of wishlisted product IDs and persists them through
-// useLocalStorage.
-//
-// FUTURE BACKEND MIGRATION:
-//   Replace the useLocalStorage call with GET /api/wishlist and
-//   POST/DELETE /api/wishlist/:productId.
-//   The interface (ids, toggle, isWishlisted, items) stays the same.
+// Stores a set of wishlisted product IDs per authenticated user.
+// Safe client-side isolation keyed by user.id with legacy key migration.
 // ---------------------------------------------------------------------------
 
 const WishlistContext = createContext(null);
 
 export function WishlistProvider({ children }) {
-  // Stored as an array of product ID strings for JSON compatibility
-  const [ids, setIds] = useLocalStorage('stark_wishlist', []);
+  const { user } = useAuth();
+  const userId = user?.id;
+
+  const [ids, setIds] = useState(() => {
+    if (!userId) return [];
+    try {
+      const userKey = `stark_wishlist_${userId}`;
+      const savedUserWishlist = window.localStorage.getItem(userKey);
+
+      // Legacy migration check: if un-scoped wishlist exists, merge & clean up
+      const legacyWishlistRaw = window.localStorage.getItem('stark_wishlist');
+      let legacyIds = [];
+      if (legacyWishlistRaw) {
+        try {
+          legacyIds = JSON.parse(legacyWishlistRaw) || [];
+          window.localStorage.removeItem('stark_wishlist'); // remove legacy after reading
+        } catch {
+          // ignore parsing error
+        }
+      }
+
+      if (savedUserWishlist) {
+        const parsed = JSON.parse(savedUserWishlist);
+        const combined = Array.from(new Set([...parsed, ...legacyIds]));
+        window.localStorage.setItem(userKey, JSON.stringify(combined));
+        return combined;
+      } else if (legacyIds.length > 0) {
+        window.localStorage.setItem(userKey, JSON.stringify(legacyIds));
+        return legacyIds;
+      }
+      return [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Re-sync ids when user changes (e.g. login/logout)
+  useEffect(() => {
+    if (!userId) {
+      setIds([]);
+      return;
+    }
+    const userKey = `stark_wishlist_${userId}`;
+    try {
+      const saved = window.localStorage.getItem(userKey);
+      if (saved) {
+        setIds(JSON.parse(saved));
+      } else {
+        setIds([]);
+      }
+    } catch {
+      setIds([]);
+    }
+  }, [userId]);
+
+  // Persist ids back to user-scoped key whenever ids change
+  const updateIds = (newIdsOrFn) => {
+    setIds((prev) => {
+      const next = typeof newIdsOrFn === 'function' ? newIdsOrFn(prev) : newIdsOrFn;
+      if (userId) {
+        try {
+          window.localStorage.setItem(`stark_wishlist_${userId}`, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+      }
+      return next;
+    });
+  };
 
   // ---- Derived values -------------------------------------------------------
 
-  /**
-   * Full product objects for wishlisted IDs.
-   * Derived from the existing product catalog so there is a single data source.
-   */
   const items = useMemo(
     () => allProducts.filter((p) => ids.includes(p.id)),
     [ids]
@@ -33,45 +91,33 @@ export function WishlistProvider({ children }) {
 
   // ---- Actions --------------------------------------------------------------
 
-  /**
-   * Returns true if the product is currently in the wishlist.
-   * @param {string} productId
-   * @returns {boolean}
-   */
   const isWishlisted = (productId) => ids.includes(productId);
 
-  /**
-   * Add or remove a product from the wishlist.
-   * @param {string} productId
-   */
   const toggle = (productId) => {
-    setIds((prev) =>
+    if (!userId) return;
+    updateIds((prev) =>
       prev.includes(productId)
         ? prev.filter((id) => id !== productId)
         : [...prev, productId]
     );
   };
 
-  /**
-   * Explicitly add a product to the wishlist (no-op if already present).
-   * @param {string} productId
-   */
   const add = (productId) => {
-    setIds((prev) =>
+    if (!userId) return;
+    updateIds((prev) =>
       prev.includes(productId) ? prev : [...prev, productId]
     );
   };
 
-  /**
-   * Explicitly remove a product from the wishlist (no-op if not present).
-   * @param {string} productId
-   */
   const remove = (productId) => {
-    setIds((prev) => prev.filter((id) => id !== productId));
+    if (!userId) return;
+    updateIds((prev) => prev.filter((id) => id !== productId));
   };
 
-  /** Clear the entire wishlist. */
-  const clear = () => setIds([]);
+  const clear = () => {
+    if (!userId) return;
+    updateIds([]);
+  };
 
   // ---- Context value -------------------------------------------------------
   const value = {
@@ -102,3 +148,4 @@ export function useWishlist() {
   }
   return ctx;
 }
+

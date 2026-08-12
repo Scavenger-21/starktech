@@ -1,7 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { Search, ShoppingBag, Menu, X, ChevronDown, Layers, Cpu, Box, User } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount }) {
+  const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [productsDropdownOpen, setProductsDropdownOpen] = useState(false);
@@ -172,14 +176,24 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
               )}
             </button>
 
-            {/* Login / Signup Button */}
-            <button 
-              onClick={onOpenAuth}
-              className="hidden sm:inline-flex btn-pill-primary text-xs lg:text-sm py-2.5 px-5 shadow-xs hover:shadow-md gap-2"
-            >
-              <User className="w-4 h-4" />
-              <span>Login / Signup</span>
-            </button>
+            {/* Login / Signup or Dashboard Button */}
+            {isAuthenticated ? (
+              <button 
+                onClick={() => navigate('/dashboard')}
+                className="hidden sm:inline-flex btn-pill-primary text-xs lg:text-sm py-2.5 px-5 shadow-xs hover:shadow-md gap-2"
+              >
+                <User className="w-4 h-4 text-[#5E6F52]" />
+                <span>Dashboard ({user?.name?.split(' ')[0] || 'Account'})</span>
+              </button>
+            ) : (
+              <button 
+                onClick={onOpenAuth}
+                className="hidden sm:inline-flex btn-pill-primary text-xs lg:text-sm py-2.5 px-5 shadow-xs hover:shadow-md gap-2"
+              >
+                <User className="w-4 h-4" />
+                <span>Login / Signup</span>
+              </button>
+            )}
 
             {/* Mobile Menu Toggle */}
             <button 
@@ -236,16 +250,29 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
               </a>
 
               <div className="pt-3 border-t border-[#E6E4DF] mt-2">
-                <button 
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onOpenAuth();
-                  }}
-                  className="w-full btn-pill-primary justify-center py-3 text-sm gap-2"
-                >
-                  <User className="w-4 h-4" />
-                  <span>Login / Signup</span>
-                </button>
+                {isAuthenticated ? (
+                  <button 
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate('/dashboard');
+                    }}
+                    className="w-full btn-pill-primary justify-center py-3 text-sm gap-2"
+                  >
+                    <User className="w-4 h-4 text-[#5E6F52]" />
+                    <span>My Dashboard ({user?.name})</span>
+                  </button>
+                ) : (
+                  <button 
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenAuth();
+                    }}
+                    className="w-full btn-pill-primary justify-center py-3 text-sm gap-2"
+                  >
+                    <User className="w-4 h-4" />
+                    <span>Login / Signup</span>
+                  </button>
+                )}
               </div>
             </nav>
           </div>
