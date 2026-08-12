@@ -1,0 +1,217 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Navbar from '../components/Navbar';
+import Footer from '../components/Footer';
+import AuthModal from '../components/AuthModal';
+import CartDrawer from '../components/CartDrawer';
+import SearchModal from '../components/SearchModal';
+import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
+import ProductDetailModal from '../components/ProductDetailModal';
+import { useCart } from '../context/CartContext';
+import { getBusinessCategories, getAllProducts } from '../data/productUtils';
+import { categories as rawCategories } from '../data/categories';
+import { ArrowRight, Grid, Sparkles, Cpu, CircuitBoard, Gift, Zap, Box } from 'lucide-react';
+
+export default function CategoriesPage() {
+  const navigate = useNavigate();
+  const { items, totalItems, updateQty, remove, clear } = useCart();
+  const allProducts = getAllProducts();
+
+  // Modal States
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isProjectWizardOpen, setIsProjectWizardOpen] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
+
+  const businessCats = getBusinessCategories();
+
+  // Helper to dynamically count products per category
+  const getProductCount = (catSlug) => {
+    return allProducts.filter(
+      (p) =>
+        p.categorySlug === catSlug ||
+        (p.category && p.category.toLowerCase().includes(catSlug.replace(/-/g, ' ')))
+    ).length;
+  };
+
+  const handleCategoryClick = (catSlug) => {
+    navigate(`/products?category=${catSlug}`);
+  };
+
+  const getCategoryIcon = (iconName) => {
+    switch (iconName) {
+      case 'Sparkles': return <Sparkles className="w-4 h-4 text-[#B08D57]" />;
+      case 'Gift': return <Gift className="w-4 h-4 text-[#B08D57]" />;
+      case 'Cpu': return <Cpu className="w-4 h-4 text-[#5E6F52]" />;
+      case 'CircuitBoard': return <CircuitBoard className="w-4 h-4 text-[#5E6F52]" />;
+      case 'Zap': return <Zap className="w-4 h-4 text-[#1F2933]" />;
+      default: return <Box className="w-4 h-4 text-[#5E6F52]" />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">
+      
+      {/* 1. Header Navigation */}
+      <Navbar 
+        onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenCart={() => setIsCartOpen(true)}
+        onOpenSearch={() => setIsSearchOpen(true)}
+        cartCount={totalItems}
+      />
+
+      {/* Main Content Area */}
+      <main className="pt-28 pb-16 flex-grow">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          
+          {/* Header & Exact Approved Introductory Copy */}
+          <div className="mb-8 text-center sm:text-left">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E6E4DF] text-xs font-semibold text-[#5E6F52] mb-3 shadow-xs">
+              <Grid className="w-3.5 h-3.5" />
+              <span>Product Categories</span>
+            </div>
+            
+            <h1 className="text-3xl sm:text-4xl font-serif text-[#1F2933] tracking-tight mb-3">
+              Product Categories
+            </h1>
+            
+            <p className="text-sm sm:text-base text-[#1F2933] font-medium max-w-3xl leading-relaxed">
+              Explore engineering projects, smart home solutions, 3D printed products, customized creations, and electronic components.
+            </p>
+          </div>
+
+          {/* Business Categories Grid (6 Approved Business Categories) */}
+          <div className="space-y-4 mb-12">
+            <div className="flex items-center justify-between border-b border-[#E6E4DF] pb-2.5">
+              <h2 className="text-lg sm:text-xl font-serif text-[#1F2933]">
+                Categories
+              </h2>
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#5E6F52]">
+                {businessCats.length} Categories
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {businessCats.map((cat) => {
+                const dynamicCount = getProductCount(cat.slug);
+                return (
+                  <div 
+                    key={cat.id}
+                    onClick={() => handleCategoryClick(cat.slug)}
+                    className="group bg-white rounded-[24px] p-4 border border-[#E6E4DF] shadow-soft shadow-soft-hover transition-all duration-300 flex flex-col justify-between cursor-pointer"
+                  >
+                    <div>
+                      {/* Compact Image Banner */}
+                      <div className="relative rounded-2xl overflow-hidden h-36 bg-[#F3F1EC] border border-[#E6E4DF]/60 mb-3">
+                        <img 
+                          src={cat.image} 
+                          alt={cat.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                        />
+                        <div className="absolute top-2.5 right-2.5 bg-white/90 backdrop-blur-md px-2.5 py-0.5 rounded-full text-xs font-semibold text-[#1F2933] shadow-xs">
+                          {dynamicCount > 0 ? `${dynamicCount} Products` : `${cat.itemCount} Items`}
+                        </div>
+                      </div>
+
+                      {/* Primary Category Name */}
+                      <h3 className="font-serif text-lg text-[#1F2933] leading-snug mb-1 group-hover:text-[#5E6F52] transition-colors">
+                        {cat.name}
+                      </h3>
+                      
+                      <p className="text-xs text-[#667085] leading-relaxed mb-3 line-clamp-2">
+                        {cat.description}
+                      </p>
+                    </div>
+
+                    {/* Footer Action */}
+                    <div className="pt-2.5 border-t border-[#E6E4DF] flex items-center justify-between text-xs font-semibold text-[#1F2933] group-hover:text-[#5E6F52] transition-colors">
+                      <span>View Products</span>
+                      <div className="w-7 h-7 rounded-full bg-[#F8F7F4] border border-[#E6E4DF] flex items-center justify-center group-hover:bg-[#5E6F52] group-hover:text-white group-hover:border-[#5E6F52] transition-all">
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </div>
+                    </div>
+
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Sub-Specialties Grid */}
+          <div className="bg-white rounded-[28px] p-5 sm:p-8 border border-[#E6E4DF] shadow-soft">
+            <div className="mb-4">
+              <span className="text-xs font-semibold uppercase tracking-widest text-[#5E6F52]">Specialty Collections</span>
+              <h3 className="text-xl font-serif text-[#1F2933] mt-0.5">
+                Browse by Specialty
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {rawCategories.map((subCat) => (
+                <div
+                  key={subCat.id}
+                  onClick={() => handleCategoryClick(subCat.slug)}
+                  className="flex items-center justify-between p-3 rounded-2xl bg-[#F8F7F4] border border-[#E6E4DF] hover:border-[#5E6F52] hover:bg-white cursor-pointer transition-all duration-200 group"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-white border border-[#E6E4DF] flex items-center justify-center shadow-xs shrink-0 group-hover:bg-[#5E6F52] group-hover:text-white transition-colors">
+                      {getCategoryIcon(subCat.icon)}
+                    </div>
+                    <div>
+                      <h4 className="font-serif text-sm font-bold text-[#1F2933] group-hover:text-[#5E6F52] transition-colors">
+                        {subCat.name}
+                      </h4>
+                      <p className="text-[11px] text-[#667085]">
+                        {subCat.description}
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#667085] group-hover:text-[#5E6F52] group-hover:translate-x-1 transition-all shrink-0" />
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
+      </main>
+
+      {/* 2. Footer */}
+      <Footer 
+        onOpenProjectWizard={() => setIsProjectWizardOpen(true)}
+      />
+
+      {/* Shared Overlays / Modals */}
+      <AuthModal 
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+      />
+
+      <CartDrawer 
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        cartItems={items}
+        onUpdateQuantity={updateQty}
+        onRemoveItem={remove}
+        onClearCart={clear}
+      />
+
+      <SearchModal 
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        onQuickView={(prod) => setQuickViewProduct(prod)}
+      />
+
+      <ProjectConfiguratorModal 
+        isOpen={isProjectWizardOpen}
+        onClose={() => setIsProjectWizardOpen(false)}
+      />
+
+      <ProductDetailModal 
+        product={quickViewProduct}
+        onClose={() => setQuickViewProduct(null)}
+      />
+
+    </div>
+  );
+}
