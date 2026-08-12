@@ -13,6 +13,8 @@ import CartPage from './pages/CartPage.jsx'
 import CheckoutPage from './pages/CheckoutPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import OrderConfirmationPage from './pages/OrderConfirmationPage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+import ScrollToTop from './components/ScrollToTop.jsx'
 import './index.css'
 import App from './App.jsx'
 
@@ -23,8 +25,11 @@ createRoot(document.getElementById('root')).render(
         <WishlistProvider>
           <CartProvider>
             <BrowserRouter>
+              <ScrollToTop />
               <Routes>
                 <Route path="/" element={<App />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/signup" element={<LoginPage />} />
                 <Route path="/categories" element={<CategoriesPage />} />
                 <Route path="/products" element={<ProductsPage />} />
                 <Route path="/products/:id" element={<ProductDetailPage />} />
