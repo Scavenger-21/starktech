@@ -1,0 +1,681 @@
+import React, { useState } from 'react';
+import { useLocation, useNavigate, Link, Outlet } from 'react-router-dom';
+import Navbar from '../components/Navbar';
+import Footer from '../components/Footer';
+import AuthModal from '../components/AuthModal';
+import CartDrawer from '../components/CartDrawer';
+import SearchModal from '../components/SearchModal';
+import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
+import ProductDetailModal from '../components/ProductDetailModal';
+import AddressFormModal from '../components/AddressFormModal';
+import OrderDetailModal from '../components/OrderDetailModal';
+import ProductCard from '../components/ProductCard';
+
+import { useAuth } from '../context/AuthContext';
+import { useWishlist } from '../context/WishlistContext';
+import { useCart } from '../context/CartContext';
+import { useOrders } from '../context/OrderContext';
+
+import {
+  User,
+  Package,
+  Heart,
+  MapPin,
+  LogOut,
+  ChevronRight,
+  Plus,
+  Edit2,
+  Trash2,
+  Check,
+  ShoppingBag,
+  ExternalLink,
+  ShieldCheck,
+  AlertCircle
+} from 'lucide-react';
+
+// ---------------------------------------------------------------------------
+// 1. Dashboard Sub-Views
+// ---------------------------------------------------------------------------
+
+function DashboardOverviewTab({ onNavigateTab }) {
+  const { user } = useAuth();
+  const { recentOrder } = useOrders();
+  const { items: wishlistItems } = useWishlist();
+  const [selectedOrder, setSelectedOrder] = useState(null);
+
+  return (
+    <div className="space-y-6 animate-in fade-in-50 duration-200">
+      
+      {/* Account Context Banner */}
+      <div className="bg-white border border-[#E6E4DF] rounded-3xl p-6 sm:p-8 shadow-xs relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[#5E6F52]">
+              Customer Account
+            </span>
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2933] mt-1">
+              Welcome back, {user?.name || 'Engineer'}
+            </h2>
+            <p className="text-xs text-[#667085] mt-1">
+              {user?.email} · Member since {user?.createdAt ? new Date(user.createdAt).getFullYear() : '2026'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onNavigateTab('/dashboard/orders')}
+              className="btn-pill-primary text-xs py-2.5 px-4 shadow-xs gap-1.5"
+            >
+              <Package className="w-3.5 h-3.5" />
+              <span>View Orders</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Grid: Recent Order & Quick Navigation */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Recent Order Card */}
+        <div className="lg:col-span-2 bg-white border border-[#E6E4DF] rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-serif text-lg font-bold text-[#1F2933] flex items-center gap-2">
+                <Package className="w-4 h-4 text-[#5E6F52]" />
+                <span>Recent Order</span>
+              </h3>
+              <button
+                onClick={() => onNavigateTab('/dashboard/orders')}
+                className="text-xs font-semibold text-[#5E6F52] hover:underline flex items-center gap-1"
+              >
+                <span>View all</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {recentOrder ? (
+              <div className="bg-[#F8F7F4] border border-[#E6E4DF] rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between border-b border-[#E6E4DF] pb-2">
+                  <div>
+                    <span className="text-xs font-bold text-[#1F2933]">Order #{recentOrder.id}</span>
+                    <p className="text-[10px] text-[#667085]">
+                      Placed on {new Date(recentOrder.createdAt).toLocaleDateString('en-IN')}
+                    </p>
+                  </div>
+                  <span className="bg-[#5E6F52]/10 text-[#5E6F52] border border-[#5E6F52]/20 text-[10px] font-bold px-2.5 py-1 rounded-full">
+                    {recentOrder.status || 'Confirmed'}
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {recentOrder.items?.slice(0, 2).map((item, idx) => (
+                    <div key={idx} className="flex items-center gap-3 text-xs">
+                      <img src={item.image} alt={item.name} className="w-10 h-10 object-cover rounded-lg border border-[#E6E4DF]" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-[#1F2933] truncate">{item.name}</p>
+                        <p className="text-[10px] text-[#667085]">Qty: {item.quantity}</p>
+                      </div>
+                      <span className="font-bold text-[#1F2933]">₹{item.price?.toLocaleString('en-IN')}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-2 border-t border-[#E6E4DF] flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#1F2933]">Total: ₹{recentOrder.total?.toLocaleString('en-IN')}</span>
+                  <button
+                    onClick={() => setSelectedOrder(recentOrder)}
+                    className="text-xs font-semibold text-[#5E6F52] hover:underline"
+                  >
+                    View Details & Snapshot
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="py-8 text-center bg-[#F8F7F4] border border-dashed border-[#E6E4DF] rounded-2xl">
+                <Package className="w-8 h-8 text-[#9CA3AF] mx-auto mb-2" />
+                <p className="text-xs font-semibold text-[#1F2933]">No orders placed yet</p>
+                <p className="text-[11px] text-[#667085] mt-1">Explore our engineering catalog and custom services.</p>
+                <Link to="/products" className="btn-pill-primary text-xs py-2 px-4 mt-3 inline-flex">
+                  Browse Products
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Quick Access Account Links */}
+        <div className="bg-white border border-[#E6E4DF] rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+          <div>
+            <h3 className="font-serif text-lg font-bold text-[#1F2933] mb-4">
+              Quick Shortcuts
+            </h3>
+
+            <div className="space-y-2">
+              <button
+                onClick={() => onNavigateTab('/dashboard/orders')}
+                className="w-full flex items-center justify-between p-3 rounded-2xl bg-[#F8F7F4] border border-[#E6E4DF] hover:border-[#5E6F52] text-xs font-semibold text-[#1F2933] transition-colors group"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Package className="w-4 h-4 text-[#5E6F52]" />
+                  <span>Orders & History</span>
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#667085] group-hover:text-[#5E6F52]" />
+              </button>
+
+              <button
+                onClick={() => onNavigateTab('/dashboard/wishlist')}
+                className="w-full flex items-center justify-between p-3 rounded-2xl bg-[#F8F7F4] border border-[#E6E4DF] hover:border-[#5E6F52] text-xs font-semibold text-[#1F2933] transition-colors group"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Heart className="w-4 h-4 text-[#5E6F52]" />
+                  <span>Saved Wishlist Items</span>
+                </div>
+                <span className="text-[10px] bg-[#5E6F52]/10 text-[#5E6F52] px-2 py-0.5 rounded-full font-bold">
+                  {wishlistItems.length}
+                </span>
+              </button>
+
+              <button
+                onClick={() => onNavigateTab('/dashboard/addresses')}
+                className="w-full flex items-center justify-between p-3 rounded-2xl bg-[#F8F7F4] border border-[#E6E4DF] hover:border-[#5E6F52] text-xs font-semibold text-[#1F2933] transition-colors group"
+              >
+                <div className="flex items-center gap-2.5">
+                  <MapPin className="w-4 h-4 text-[#5E6F52]" />
+                  <span>Saved Delivery Addresses</span>
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#667085] group-hover:text-[#5E6F52]" />
+              </button>
+
+              <button
+                onClick={() => onNavigateTab('/dashboard/profile')}
+                className="w-full flex items-center justify-between p-3 rounded-2xl bg-[#F8F7F4] border border-[#E6E4DF] hover:border-[#5E6F52] text-xs font-semibold text-[#1F2933] transition-colors group"
+              >
+                <div className="flex items-center gap-2.5">
+                  <User className="w-4 h-4 text-[#5E6F52]" />
+                  <span>Account Information</span>
+                </div>
+                <ChevronRight className="w-4 h-4 text-[#667085] group-hover:text-[#5E6F52]" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <OrderDetailModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />
+    </div>
+  );
+}
+
+function DashboardOrdersTab() {
+  const { orders } = useOrders();
+  const [selectedOrder, setSelectedOrder] = useState(null);
+
+  return (
+    <div className="space-y-6 animate-in fade-in-50 duration-200">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-serif text-2xl font-bold text-[#1F2933]">Order History</h2>
+          <p className="text-xs text-[#667085] mt-0.5">
+            View completed purchases & immutable shipping snapshots
+          </p>
+        </div>
+      </div>
+
+      {orders.length > 0 ? (
+        <div className="space-y-4">
+          {orders.map((ord) => (
+            <div
+              key={ord.id}
+              className="bg-white border border-[#E6E4DF] rounded-3xl p-5 shadow-xs hover:border-[#5E6F52] transition-colors"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E4DF] pb-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-serif text-base font-bold text-[#1F2933]">Order #{ord.id}</span>
+                    <span className="bg-[#5E6F52]/10 text-[#5E6F52] border border-[#5E6F52]/20 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                      {ord.status || 'Confirmed'}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-[#667085]">
+                    Placed on {new Date(ord.createdAt).toLocaleDateString('en-IN')}
+                  </span>
+                </div>
+
+                <div className="text-right">
+                  <span className="text-xs text-[#667085] block">Total Amount</span>
+                  <span className="font-serif text-base font-bold text-[#1F2933]">
+                    ₹{ord.total?.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              </div>
+
+              {/* Items Preview */}
+              <div className="py-3 space-y-2">
+                {ord.items?.map((it, idx) => (
+                  <div key={idx} className="flex items-center gap-3 text-xs">
+                    <img src={it.image} alt={it.name} className="w-10 h-10 object-cover rounded-lg border border-[#E6E4DF] shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-[#1F2933] truncate">{it.name}</p>
+                      <p className="text-[10px] text-[#667085]">Quantity: {it.quantity}</p>
+                    </div>
+                    <span className="font-bold text-[#1F2933]">₹{(it.price * it.quantity).toLocaleString('en-IN')}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-3 border-t border-[#E6E4DF] flex items-center justify-between">
+                <span className="text-[11px] text-[#667085]">
+                  Payment: {ord.paymentMethod || 'Demo Payment'} ({ord.paymentStatus || 'Paid'})
+                </span>
+                <button
+                  onClick={() => setSelectedOrder(ord)}
+                  className="btn-pill-primary text-xs py-1.5 px-4 shadow-xs"
+                >
+                  View Order Details
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="bg-white border border-[#E6E4DF] rounded-3xl p-12 text-center shadow-xs">
+          <Package className="w-12 h-12 text-[#9CA3AF] mx-auto mb-3" />
+          <h3 className="font-serif text-lg font-bold text-[#1F2933]">No Order History</h3>
+          <p className="text-xs text-[#667085] mt-1 max-w-sm mx-auto">
+            You haven't placed any orders yet. Completed purchases will appear here with full snapshots.
+          </p>
+          <Link to="/products" className="btn-pill-primary text-xs py-2.5 px-5 mt-4 inline-flex">
+            Explore Store Catalog
+          </Link>
+        </div>
+      )}
+
+      <OrderDetailModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />
+    </div>
+  );
+}
+
+function DashboardWishlistTab() {
+  const { items, remove } = useWishlist();
+  const { add: addToCart } = useCart();
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
+
+  return (
+    <div className="space-y-6 animate-in fade-in-50 duration-200">
+      <div>
+        <h2 className="font-serif text-2xl font-bold text-[#1F2933]">Saved Wishlist Items</h2>
+        <p className="text-xs text-[#667085] mt-0.5">
+          Products you've saved for quick access ({items.length})
+        </p>
+      </div>
+
+      {items.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {items.map((prod) => (
+            <div key={prod.id} className="relative group">
+              <ProductCard
+                product={prod}
+                onAddToCart={(p) => addToCart(p)}
+                onQuickView={(p) => setQuickViewProduct(p)}
+              />
+              <button
+                onClick={() => remove(prod.id)}
+                title="Remove from wishlist"
+                className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/90 border border-[#E6E4DF] text-red-500 flex items-center justify-center hover:bg-red-500 hover:text-white transition-colors shadow-xs"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="bg-white border border-[#E6E4DF] rounded-3xl p-12 text-center shadow-xs">
+          <Heart className="w-12 h-12 text-[#9CA3AF] mx-auto mb-3" />
+          <h3 className="font-serif text-lg font-bold text-[#1F2933]">Your Wishlist is Empty</h3>
+          <p className="text-xs text-[#667085] mt-1 max-w-sm mx-auto">
+            Browse our catalog and save items you want to keep an eye on.
+          </p>
+          <Link to="/products" className="btn-pill-primary text-xs py-2.5 px-5 mt-4 inline-flex">
+            Discover Products
+          </Link>
+        </div>
+      )}
+
+      <ProductDetailModal
+        product={quickViewProduct}
+        onClose={() => setQuickViewProduct(null)}
+        onAddToCart={(p) => addToCart(p)}
+      />
+    </div>
+  );
+}
+
+function DashboardAddressesTab() {
+  const { user, removeAddress, saveAddress } = useAuth();
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
+  const [addressToEdit, setAddressToEdit] = useState(null);
+
+  const addresses = user?.addresses || [];
+
+  const handleOpenAdd = () => {
+    setAddressToEdit(null);
+    setIsAddressModalOpen(true);
+  };
+
+  const handleOpenEdit = (addr) => {
+    setAddressToEdit(addr);
+    setIsAddressModalOpen(true);
+  };
+
+  const handleMakeDefault = (addr) => {
+    saveAddress({ ...addr, isDefault: true });
+  };
+
+  return (
+    <div className="space-y-6 animate-in fade-in-50 duration-200">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-serif text-2xl font-bold text-[#1F2933]">Saved Addresses</h2>
+          <p className="text-xs text-[#667085] mt-0.5">
+            Manage your delivery locations for fast checkout
+          </p>
+        </div>
+        <button
+          onClick={handleOpenAdd}
+          className="btn-pill-primary text-xs py-2.5 px-4 shadow-xs gap-1.5"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add New Address</span>
+        </button>
+      </div>
+
+      {addresses.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {addresses.map((addr) => (
+            <div
+              key={addr.id}
+              className={`bg-white border rounded-3xl p-5 shadow-xs relative flex flex-col justify-between transition-all ${
+                addr.isDefault ? 'border-[#5E6F52] ring-1 ring-[#5E6F52]/30' : 'border-[#E6E4DF]'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#F8F7F4] text-[#1F2933] border border-[#E6E4DF]">
+                    {addr.label || 'Delivery Address'}
+                  </span>
+                  {addr.isDefault && (
+                    <span className="bg-[#5E6F52]/10 text-[#5E6F52] text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-[#5E6F52]/20 flex items-center gap-1">
+                      <Check className="w-3 h-3" />
+                      Default
+                    </span>
+                  )}
+                </div>
+
+                <h4 className="font-serif text-base font-bold text-[#1F2933]">{addr.name}</h4>
+                <p className="text-xs text-[#667085] mt-1 leading-relaxed">{addr.street}</p>
+                <p className="text-xs text-[#667085]">
+                  {addr.city}, {addr.state} - {addr.pin}
+                </p>
+                {addr.phone && <p className="text-xs text-[#667085] mt-1">Phone: {addr.phone}</p>}
+              </div>
+
+              <div className="pt-4 border-t border-[#E6E4DF] mt-4 flex items-center justify-between">
+                {!addr.isDefault ? (
+                  <button
+                    onClick={() => handleMakeDefault(addr)}
+                    className="text-[11px] font-semibold text-[#5E6F52] hover:underline"
+                  >
+                    Set as default
+                  </button>
+                ) : (
+                  <span className="text-[11px] text-[#667085]">Default Address</span>
+                )}
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => handleOpenEdit(addr)}
+                    className="p-1.5 rounded-lg border border-[#E6E4DF] text-[#1F2933] hover:bg-[#F8F7F4]"
+                    title="Edit address"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => removeAddress(addr.id)}
+                    className="p-1.5 rounded-lg border border-[#E6E4DF] text-red-500 hover:bg-red-50"
+                    title="Delete address"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="bg-white border border-[#E6E4DF] rounded-3xl p-12 text-center shadow-xs">
+          <MapPin className="w-12 h-12 text-[#9CA3AF] mx-auto mb-3" />
+          <h3 className="font-serif text-lg font-bold text-[#1F2933]">No Saved Addresses</h3>
+          <p className="text-xs text-[#667085] mt-1 max-w-sm mx-auto">
+            Add your shipping address to speed up your engineering lab checkouts.
+          </p>
+          <button
+            onClick={handleOpenAdd}
+            className="btn-pill-primary text-xs py-2.5 px-5 mt-4 inline-flex gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Delivery Address</span>
+          </button>
+        </div>
+      )}
+
+      <AddressFormModal
+        isOpen={isAddressModalOpen}
+        onClose={() => setIsAddressModalOpen(false)}
+        addressToEdit={addressToEdit}
+      />
+    </div>
+  );
+}
+
+function DashboardProfileTab() {
+  const { user, updateProfile } = useAuth();
+  const [name, setName] = useState(user?.name || '');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [savedSuccess, setSavedSuccess] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setError(null);
+    if (!name.trim()) {
+      setError('Name is required');
+      return;
+    }
+
+    updateProfile({ name, phone });
+    setSavedSuccess(true);
+    setTimeout(() => setSavedSuccess(false), 3000);
+  };
+
+  return (
+    <div className="space-y-6 animate-in fade-in-50 duration-200">
+      <div>
+        <h2 className="font-serif text-2xl font-bold text-[#1F2933]">Account Information</h2>
+        <p className="text-xs text-[#667085] mt-0.5">
+          Manage your personal details and contact preferences
+        </p>
+      </div>
+
+      <div className="bg-white border border-[#E6E4DF] rounded-3xl p-6 sm:p-8 max-w-xl shadow-xs">
+        
+        {savedSuccess && (
+          <div className="mb-4 bg-[#5E6F52]/10 border border-[#5E6F52]/30 rounded-2xl p-3.5 text-xs text-[#5E6F52] font-semibold flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 shrink-0" />
+            <span>Profile information updated successfully!</span>
+          </div>
+        )}
+
+        {error && (
+          <div className="mb-4 bg-red-50 border border-red-200 rounded-2xl p-3.5 text-xs text-red-600 font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-[#1F2933] mb-1">Full Name</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl px-3.5 py-2.5 text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#1F2933] mb-1">Email Address</label>
+            <input
+              type="email"
+              value={user?.email || ''}
+              disabled
+              className="w-full bg-[#E6E4DF]/40 border border-[#E6E4DF] rounded-xl px-3.5 py-2.5 text-xs text-[#667085] cursor-not-allowed"
+            />
+            <p className="text-[10px] text-[#667085] mt-1">
+              Email address is associated with your account login credentials and cannot be modified.
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#1F2933] mb-1">Phone Number</label>
+            <input
+              type="text"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+91 98765 43210"
+              className="w-full bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl px-3.5 py-2.5 text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52]"
+            />
+          </div>
+
+          <div className="pt-4 border-t border-[#E6E4DF] flex justify-end">
+            <button type="submit" className="btn-pill-primary text-xs py-2.5 px-6 shadow-xs">
+              Save Profile Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 2. Main Dashboard Page Layout Component
+// ---------------------------------------------------------------------------
+
+export default function DashboardPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+  const { totalItems } = useCart();
+
+  // Modal states for navbar overlays
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isProjectWizardOpen, setIsProjectWizardOpen] = useState(false);
+
+  // Tab path mapping
+  const currentPath = location.pathname;
+
+  const tabs = [
+    { path: '/dashboard', label: 'Overview', icon: User },
+    { path: '/dashboard/orders', label: 'Orders', icon: Package },
+    { path: '/dashboard/wishlist', label: 'Saved Items', icon: Heart },
+    { path: '/dashboard/addresses', label: 'Addresses', icon: MapPin },
+    { path: '/dashboard/profile', label: 'Profile', icon: User },
+  ];
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  const renderActiveTabContent = () => {
+    if (currentPath === '/dashboard/orders') return <DashboardOrdersTab />;
+    if (currentPath === '/dashboard/wishlist') return <DashboardWishlistTab />;
+    if (currentPath === '/dashboard/addresses') return <DashboardAddressesTab />;
+    if (currentPath === '/dashboard/profile') return <DashboardProfileTab />;
+    return <DashboardOverviewTab onNavigateTab={(p) => navigate(p)} />;
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">
+      
+      {/* Top Navigation Bar */}
+      <Navbar
+        onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenCart={() => setIsCartOpen(true)}
+        onOpenSearch={() => setIsSearchOpen(true)}
+        cartCount={totalItems}
+      />
+
+      {/* Main Content Area */}
+      <main className="pt-24 sm:pt-28 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full flex-1">
+        
+        {/* Compact Pill Sub-Navigation Bar */}
+        <div className="mb-8 overflow-x-auto pb-2 scrollbar-none">
+          <div className="flex items-center gap-2 bg-white border border-[#E6E4DF] p-1.5 rounded-full shadow-xs w-max">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive =
+                tab.path === '/dashboard'
+                  ? currentPath === '/dashboard'
+                  : currentPath.startsWith(tab.path);
+
+              return (
+                <button
+                  key={tab.path}
+                  onClick={() => navigate(tab.path)}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+                    isActive
+                      ? 'bg-[#1F2933] text-white shadow-xs'
+                      : 'text-[#667085] hover:text-[#1F2933] hover:bg-[#F8F7F4]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+
+            <div className="h-4 w-px bg-[#E6E4DF] mx-1" />
+
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-red-600 hover:bg-red-50 transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Tab Content Container */}
+        {renderActiveTabContent()}
+
+      </main>
+
+      {/* Footer */}
+      <Footer onOpenProjectWizard={() => setIsProjectWizardOpen(true)} />
+
+      {/* Shared Overlays */}
+      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
+      <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
+      <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+      <ProjectConfiguratorModal
+        isOpen={isProjectWizardOpen}
+        onClose={() => setIsProjectWizardOpen(false)}
+      />
+    </div>
+  );
+}

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { X, Lock, Mail, ArrowRight, User, ShieldCheck } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
-export default function AuthModal({ isOpen, onClose }) {
+export default function AuthModal({ isOpen, onClose, onSuccess }) {
+  const { login } = useAuth();
   const [activeTab, setActiveTab] = useState('login'); // 'login' | 'signup'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -13,10 +15,17 @@ export default function AuthModal({ isOpen, onClose }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     setSubmitted(true);
+    
+    // Execute real context authentication
+    login({ email, password, name }, activeTab);
+
     setTimeout(() => {
       setSubmitted(false);
       onClose();
-    }, 1500);
+      if (onSuccess) {
+        onSuccess();
+      }
+    }, 1200);
   };
 
   return (

@@ -3,28 +3,8 @@ import { Mail, Phone, MapPin, Globe, Code, Share2 } from 'lucide-react';
 
 export default function Footer({ onOpenProjectWizard }) {
   return (
-    <footer id="contact" className="bg-[#1C232B] text-white pt-20 pb-12 border-t border-white/10">
+    <footer id="contact" className="bg-[#1C232B] text-white pt-16 pb-12 border-t border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Newsletter Banner inside Footer */}
-        <div className="bg-white/5 border border-white/10 rounded-3xl p-8 sm:p-10 mb-16 text-center max-w-3xl mx-auto">
-          <h3 className="font-serif text-2xl sm:text-3xl text-white mb-2">
-            Let's Build Something Unique.
-          </h3>
-          <p className="text-xs text-white/70 max-w-md mx-auto mb-6">
-            Subscribe for private 3D Lithophane releases and IoT open-source blueprints.
-          </p>
-          <form onSubmit={(e) => e.preventDefault()} className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
-            <input 
-              type="email" 
-              placeholder="Enter your email address..."
-              className="w-full bg-white/10 border border-white/20 rounded-full px-4 py-2.5 text-xs text-white placeholder:text-white/50 focus:outline-none focus:border-[#5E6F52]"
-            />
-            <button type="submit" className="w-full sm:w-auto btn-pill-accent text-xs py-2.5 px-6 shrink-0 justify-center">
-              Subscribe
-            </button>
-          </form>
-        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-16 border-b border-white/10">
           

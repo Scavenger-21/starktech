@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ServiceCards from './components/ServiceCards';
 import OurStory from './components/OurStory';
-import FeaturedCategories from './components/FeaturedCategories';
-import BestSellers from './components/BestSellers';
 import EngineeringShowcase from './components/EngineeringShowcase';
 import Testimonials from './components/Testimonials';
 import Footer from './components/Footer';
@@ -16,6 +15,7 @@ import CartDrawer from './components/CartDrawer';
 import AuthModal from './components/AuthModal';
 
 export default function App() {
+  const navigate = useNavigate();
   const [cart, setCart] = useState([]);
   const [isProjectWizardOpen, setIsProjectWizardOpen] = useState(false);
   const [wizardConfig, setWizardConfig] = useState({ initialStep: 1, category: '3D Custom Print', title: '' });
@@ -24,7 +24,6 @@ export default function App() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
-  const [selectedCategory, setSelectedCategory] = useState('All');
 
   const handleOpenProjectWizard = (config) => {
     if (config && config.initialStep) {
@@ -64,9 +63,8 @@ export default function App() {
     setCart([]);
   };
 
-  const scrollToProducts = () => {
-    const el = document.getElementById('components-store');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  const handleBrowseCollection = () => {
+    navigate('/categories');
   };
 
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
@@ -84,15 +82,15 @@ export default function App() {
 
       {/* Main Content */}
       <main>
-        {/* Section 1: Hero with Exact 6 Collage Images */}
+        {/* Section 1: Hero */}
         <Hero 
           onOpenProjectWizard={() => handleOpenProjectWizard()}
-          onBrowseCollection={scrollToProducts}
+          onBrowseCollection={handleBrowseCollection}
         />
 
         {/* Section 2: Core Services */}
         <ServiceCards 
-          onSelectPillar={() => scrollToProducts()}
+          onSelectPillar={() => handleBrowseCollection()}
           onOpenProjectWizard={() => handleOpenProjectWizard()}
         />
 
@@ -101,32 +99,17 @@ export default function App() {
           onOpenProjectWizard={() => handleOpenProjectWizard()}
         />
 
-        {/* Section 3: Featured Categories & Best Sellers Catalog */}
-        <FeaturedCategories 
-          selectedCategory={selectedCategory}
-          onSelectCategory={(catName) => {
-            setSelectedCategory(catName);
-            scrollToProducts();
-          }}
-        />
-
-        <BestSellers 
-          onAddToCart={handleAddToCart}
-          onQuickView={(product) => setQuickViewProduct(product)}
-          selectedCategory={selectedCategory}
-        />
-
         {/* Section 4: Engineering Projects Showcase */}
         <EngineeringShowcase 
           onAddToCart={handleAddToCart}
           onOpenProjectWizard={(config) => handleOpenProjectWizard(config)}
         />
 
-        {/* Section 6: Testimonials */}
+        {/* Section 5: Testimonials */}
         <Testimonials />
       </main>
 
-      {/* Section 7: Dark #1C232B Footer */}
+      {/* Section 6: Dark #1C232B Footer */}
       <Footer 
         onOpenProjectWizard={() => handleOpenProjectWizard()}
       />

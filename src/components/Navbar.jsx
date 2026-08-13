@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Search, ShoppingBag, Menu, X, ChevronDown, Layers, Cpu, Box, User } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { Search, ShoppingBag, Menu, X, User } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
-export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount }) {
+export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount = 0 }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, isAuthenticated } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [productsDropdownOpen, setProductsDropdownOpen] = useState(false);
-  const dropdownRef = useRef(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -19,38 +22,64 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Close dropdown on outside click
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setProductsDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const productSubLinks = [
-    { name: 'Custom Prints', href: '#custom-prints', icon: Layers, desc: '3D printed gifts & lithophanes' },
-    { name: 'Engineering Projects', href: '#engineering-projects', icon: Cpu, desc: 'IoT, robotics & embedded PCBs' },
-    { name: 'Components', href: '#components-store', icon: Box, desc: 'Hardware sensors & modules' },
-  ];
-
-  const handleNavClick = (e, href) => {
+  const handleNavClick = (e, sectionId) => {
     e.preventDefault();
     setMobileMenuOpen(false);
-    setProductsDropdownOpen(false);
-    const target = document.querySelector(href);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth' });
+
+    if (location.pathname === '/') {
+      const target = document.querySelector(sectionId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } else {
+      navigate('/');
+      setTimeout(() => {
+        const target = document.querySelector(sectionId);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 100);
     }
+  };
+
+  const handleProductsClick = (e) => {
+    e.preventDefault();
+    setMobileMenuOpen(false);
+    navigate('/categories');
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  };
+
+  const handleAuthClick = () => {
+    setMobileMenuOpen(false);
+    if (isAuthenticated) {
+      navigate('/dashboard');
+    } else {
+      navigate('/login');
+    }
+  };
+
+  // Get only the user's first name
+  const getUserFirstName = () => {
+    if (!user) return '';
+    if (user.name && user.name.trim()) {
+      return user.name.trim().split(' ')[0];
+    }
+    if (user.email) {
+      const prefix = user.email.split('@')[0];
+      return prefix.charAt(0).toUpperCase() + prefix.slice(1);
+    }
+    return 'User';
   };
 
   return (
     <header 
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 animate-nav-in ${
         scrolled 
-          ? 'bg-[#F8F7F4]/85 backdrop-blur-md border-b border-[#E6E4DF] py-3 shadow-xs' 
+          ? 'bg-[#F8F7F4]/90 backdrop-blur-md border-b border-[#E6E4DF] py-3 shadow-xs' 
           : 'bg-transparent py-5'
       }`}
     >
@@ -58,7 +87,11 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
         <div className="flex items-center justify-between">
           
           {/* Logo */}
-          <a href="#hero" className="flex items-center gap-2.5 group">
+          <Link 
+            to="/" 
+            onClick={(e) => handleNavClick(e, '#hero')}
+            className="flex items-center gap-2.5 group"
+          >
             <div className="w-9 h-9 rounded-xl bg-[#1F2933] text-white flex items-center justify-center font-serif text-lg font-bold group-hover:bg-[#5E6F52] transition-colors duration-300 shadow-xs">
               S
             </div>
@@ -66,69 +99,32 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
               <span className="font-serif tracking-tight text-xl font-bold text-[#1F2933]">STARK TECH</span>
               <span className="text-[10px] tracking-widest uppercase font-medium text-[#5E6F52] -mt-1">Innovation Atelier</span>
             </div>
-          </a>
+          </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2 bg-white/80 border border-[#E6E4DF] backdrop-blur-md px-4 py-1.5 rounded-full shadow-xs relative">
-            <a
-              href="#hero"
+          <nav className="hidden md:flex items-center gap-1 lg:gap-2 bg-white/80 border border-[#E6E4DF] backdrop-blur-md px-4 py-1.5 rounded-full shadow-xs">
+            <Link
+              to="/"
               onClick={(e) => handleNavClick(e, '#hero')}
-              className="text-xs lg:text-sm font-medium text-[#1F2933]/80 hover:text-[#5E6F52] px-3.5 py-1.5 rounded-full hover:bg-[#F8F7F4] transition-all duration-200"
+              className={`text-xs lg:text-sm font-medium px-3.5 py-1.5 rounded-full transition-all duration-200 ${
+                location.pathname === '/' ? 'text-[#5E6F52] font-semibold' : 'text-[#1F2933]/80 hover:text-[#5E6F52] hover:bg-[#F8F7F4]'
+              }`}
             >
               Home
-            </a>
+            </Link>
 
-            {/* Products Dropdown Trigger */}
-            <div className="relative" ref={dropdownRef}>
-              <button
-                type="button"
-                onClick={() => setProductsDropdownOpen(!productsDropdownOpen)}
-                onMouseEnter={() => setProductsDropdownOpen(true)}
-                className={`flex items-center gap-1.5 text-xs lg:text-sm font-medium px-3.5 py-1.5 rounded-full transition-all duration-200 ${
-                  productsDropdownOpen 
-                    ? 'bg-[#F8F7F4] text-[#5E6F52]' 
-                    : 'text-[#1F2933]/80 hover:text-[#5E6F52] hover:bg-[#F8F7F4]'
-                }`}
-              >
-                <span>Products</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${productsDropdownOpen ? 'rotate-180 text-[#5E6F52]' : ''}`} />
-              </button>
-
-              {/* Products Dropdown Menu */}
-              {productsDropdownOpen && (
-                <div 
-                  onMouseLeave={() => setProductsDropdownOpen(false)}
-                  className="absolute top-full left-0 mt-2 w-64 bg-white rounded-2xl border border-[#E6E4DF] shadow-xl p-2 animate-in fade-in-50 slide-in-from-top-2 duration-200 z-50"
-                >
-                  <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#5E6F52]">
-                    Catalog & Services
-                  </div>
-                  {productSubLinks.map((item) => {
-                    const ItemIcon = item.icon;
-                    return (
-                      <a
-                        key={item.name}
-                        href={item.href}
-                        onClick={(e) => handleNavClick(e, item.href)}
-                        className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-[#F8F7F4] transition-colors group"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-[#F8F7F4] border border-[#E6E4DF] flex items-center justify-center text-[#5E6F52] group-hover:bg-[#5E6F52] group-hover:text-white transition-colors">
-                          <ItemIcon className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold text-[#1F2933] group-hover:text-[#5E6F52] transition-colors">
-                            {item.name}
-                          </div>
-                          <div className="text-[10px] text-[#667085]">
-                            {item.desc}
-                          </div>
-                        </div>
-                      </a>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            {/* Direct Products Navigation Button — NO DROPDOWN */}
+            <Link
+              to="/categories"
+              onClick={handleProductsClick}
+              className={`text-xs lg:text-sm font-medium px-3.5 py-1.5 rounded-full transition-all duration-200 ${
+                location.pathname.startsWith('/categories') || location.pathname.startsWith('/products')
+                  ? 'text-[#5E6F52] font-semibold bg-[#F8F7F4]' 
+                  : 'text-[#1F2933]/80 hover:text-[#5E6F52] hover:bg-[#F8F7F4]'
+              }`}
+            >
+              Products
+            </Link>
 
             <a
               href="#our-story"
@@ -151,18 +147,20 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
           <div className="flex items-center gap-3 sm:gap-4">
             {/* Search Trigger */}
             <button 
+              type="button"
               onClick={onOpenSearch}
               aria-label="Search store & projects"
-              className="w-10 h-10 rounded-full bg-white border border-[#E6E4DF] text-[#1F2933] flex items-center justify-center hover:border-[#1F2933] hover:text-[#5E6F52] transition-all shadow-xs"
+              className="w-10 h-10 rounded-full bg-white border border-[#E6E4DF] text-[#1F2933] flex items-center justify-center hover:border-[#1F2933] hover:text-[#5E6F52] transition-all shadow-xs cursor-pointer"
             >
               <Search className="w-4 h-4" />
             </button>
 
             {/* Cart Button */}
             <button 
+              type="button"
               onClick={onOpenCart}
               aria-label="View Shopping Cart"
-              className="relative w-10 h-10 rounded-full bg-white border border-[#E6E4DF] text-[#1F2933] flex items-center justify-center hover:border-[#1F2933] hover:text-[#5E6F52] transition-all shadow-xs"
+              className="relative w-10 h-10 rounded-full bg-white border border-[#E6E4DF] text-[#1F2933] flex items-center justify-center hover:border-[#1F2933] hover:text-[#5E6F52] transition-all shadow-xs cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
               {cartCount > 0 && (
@@ -172,19 +170,34 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
               )}
             </button>
 
-            {/* Login / Signup Button */}
-            <button 
-              onClick={onOpenAuth}
-              className="hidden sm:inline-flex btn-pill-primary text-xs lg:text-sm py-2.5 px-5 shadow-xs hover:shadow-md gap-2"
-            >
-              <User className="w-4 h-4" />
-              <span>Login / Signup</span>
-            </button>
+            {/* Login / Signup or Logged-in First Name Button */}
+            {isAuthenticated ? (
+              <button 
+                type="button"
+                onClick={handleAuthClick}
+                className="hidden sm:inline-flex btn-pill-primary text-xs lg:text-sm py-2.5 px-5 shadow-xs hover:shadow-md gap-2 cursor-pointer"
+                title={`Logged in as ${user?.name || user?.email}`}
+              >
+                <User className="w-4 h-4 text-[#5E6F52]" />
+                <span>{getUserFirstName()}</span>
+              </button>
+            ) : (
+              <button 
+                type="button"
+                onClick={handleAuthClick}
+                className="hidden sm:inline-flex btn-pill-primary text-xs lg:text-sm py-2.5 px-5 shadow-xs hover:shadow-md gap-2 cursor-pointer"
+              >
+                <User className="w-4 h-4" />
+                <span>Login / Signup</span>
+              </button>
+            )}
 
             {/* Mobile Menu Toggle */}
             <button 
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden w-10 h-10 rounded-full bg-white border border-[#E6E4DF] text-[#1F2933] flex items-center justify-center"
+              className="md:hidden w-10 h-10 rounded-full bg-white border border-[#E6E4DF] text-[#1F2933] flex items-center justify-center cursor-pointer"
+              aria-label="Toggle menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -195,29 +208,21 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
         {mobileMenuOpen && (
           <div className="md:hidden mt-3 bg-white border border-[#E6E4DF] rounded-3xl p-5 shadow-xl animate-in slide-in-from-top-2 duration-200">
             <nav className="flex flex-col gap-2">
-              <a
-                href="#hero"
+              <Link
+                to="/"
                 onClick={(e) => handleNavClick(e, '#hero')}
                 className="text-sm font-medium text-[#1F2933] py-2 px-3 rounded-xl hover:bg-[#F8F7F4] hover:text-[#5E6F52]"
               >
                 Home
-              </a>
+              </Link>
 
-              <div className="py-1">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#5E6F52] px-3 py-1">
-                  Products
-                </div>
-                {productSubLinks.map((sub) => (
-                  <a
-                    key={sub.name}
-                    href={sub.href}
-                    onClick={(e) => handleNavClick(e, sub.href)}
-                    className="flex items-center gap-2 text-xs font-medium text-[#1F2933]/80 py-1.5 px-5 rounded-lg hover:bg-[#F8F7F4] hover:text-[#5E6F52]"
-                  >
-                    <span>• {sub.name}</span>
-                  </a>
-                ))}
-              </div>
+              <Link
+                to="/categories"
+                onClick={handleProductsClick}
+                className="text-sm font-medium text-[#1F2933] py-2 px-3 rounded-xl hover:bg-[#F8F7F4] hover:text-[#5E6F52]"
+              >
+                Products
+              </Link>
 
               <a
                 href="#our-story"
@@ -236,16 +241,25 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
               </a>
 
               <div className="pt-3 border-t border-[#E6E4DF] mt-2">
-                <button 
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onOpenAuth();
-                  }}
-                  className="w-full btn-pill-primary justify-center py-3 text-sm gap-2"
-                >
-                  <User className="w-4 h-4" />
-                  <span>Login / Signup</span>
-                </button>
+                {isAuthenticated ? (
+                  <button 
+                    type="button"
+                    onClick={handleAuthClick}
+                    className="w-full btn-pill-primary justify-center py-3 text-sm gap-2"
+                  >
+                    <User className="w-4 h-4 text-[#5E6F52]" />
+                    <span>{getUserFirstName()}</span>
+                  </button>
+                ) : (
+                  <button 
+                    type="button"
+                    onClick={handleAuthClick}
+                    className="w-full btn-pill-primary justify-center py-3 text-sm gap-2"
+                  >
+                    <User className="w-4 h-4" />
+                    <span>Login / Signup</span>
+                  </button>
+                )}
               </div>
             </nav>
           </div>

@@ -58,30 +58,22 @@ export default function Hero({ onOpenProjectWizard, onBrowseCollection }) {
           {/* Left Column - Editorial Text Content */}
           <div className="lg:col-span-5 flex flex-col items-start space-y-6">
             
-            {/* Small Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E6E4DF] text-xs font-medium text-[#1F2933] shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-[#5E6F52] animate-pulse" />
-              <span className="text-[#5E6F52] font-semibold">Innovation Atelier</span>
-              <span className="text-[#667085]">•</span>
-              <span className="text-[#667085]">We Design. We Customize. We Build.</span>
-            </div>
-
             {/* Editorial Heading */}
-            <h1 className="text-4xl sm:text-5xl lg:text-[3.6rem] font-serif font-normal text-[#1F2933] leading-[1.12] tracking-tight">
-              Where Custom Design <br />
-              <span className="italic text-[#5E6F52]">Meets Engineering.</span>
+            <h1 className="text-4xl sm:text-5xl lg:text-[3.6rem] font-serif font-normal text-[#1F2933] leading-[1.12] tracking-tight animate-hero-text">
+              Where Ideas <br />
+              <span className="italic text-[#5E6F52]">Take Physical Form.</span>
             </h1>
 
             {/* One-Line Supporting Description */}
-            <p className="text-base text-[#667085] leading-relaxed max-w-md font-normal">
-              We turn your custom 3D printing concepts, personalized gifts, and embedded IoT briefs into handcrafted physical reality.
+            <p className="text-base text-[#667085] leading-relaxed max-w-md font-normal animate-hero-text delay-100">
+              We turn your custom 3D printing concepts, personalized creations, and embedded IoT briefs into handcrafted physical reality.
             </p>
 
             {/* Action Button */}
-            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+            <div className="flex flex-wrap items-center gap-3.5 pt-1 animate-hero-text delay-200">
               <button 
                 onClick={onBrowseCollection}
-                className="btn-pill-accent text-sm py-3 font-semibold px-8 shadow-xs hover:shadow-md"
+                className="btn-pill-accent text-sm py-3 font-semibold px-8 shadow-xs hover:shadow-md cursor-pointer"
               >
                 <span>Browse Collection</span>
                 <ArrowRight className="w-4 h-4" />
@@ -89,7 +81,7 @@ export default function Hero({ onOpenProjectWizard, onBrowseCollection }) {
             </div>
 
             {/* Trust Badges */}
-            <div className="pt-6 border-t border-[#E6E4DF] w-full flex flex-wrap items-center gap-y-2.5 justify-between text-xs font-medium text-[#1F2933]">
+            <div className="pt-6 border-t border-[#E6E4DF] w-full flex flex-wrap items-center gap-y-2.5 justify-between text-xs font-medium text-[#1F2933] animate-hero-text delay-300">
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-[#5E6F52] shrink-0" />
                 <span>Custom 3D Prints</span>
@@ -111,7 +103,7 @@ export default function Hero({ onOpenProjectWizard, onBrowseCollection }) {
           </div>
 
           {/* Right Column - 6-Card Interactive Collage Grid with Tight Spacing */}
-          <div className="lg:col-span-7 relative">
+          <div className="lg:col-span-7 relative animate-hero-visual">
             <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
               {collageItems.map((item) => (
                 <div 
