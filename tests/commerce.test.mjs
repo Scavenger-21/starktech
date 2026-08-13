@@ -120,3 +120,109 @@ test('5. Duplicate Payment Prevention Idempotency Logic', () => {
   assert.equal(result2.reused, false);
   assert.equal(result2.razorpayOrderId, 'rzp_order_new_456');
 });
+
+test('6. Admin Catalog Visibility Rule Contract', () => {
+  const products = [
+    { id: 'p1', name: 'Active PCB', is_active: true },
+    { id: 'p2', name: 'Draft Prototype', is_active: false },
+  ];
+
+  const filterCustomerCatalog = (list) => list.filter((p) => p.is_active === true);
+  const filterAdminCatalog = (list, isAdmin) => (isAdmin ? list : filterCustomerCatalog(list));
+
+  const customerView = filterAdminCatalog(products, false);
+  assert.equal(customerView.length, 1);
+  assert.equal(customerView[0].id, 'p1');
+
+  const adminView = filterAdminCatalog(products, true);
+  assert.equal(adminView.length, 2);
+  assert.equal(adminView[1].id, 'p2');
+});
+
+test('7. Order Financial Immutability Contract', () => {
+  const oldOrder = {
+    id: 'ord_100',
+    total_amount: 1500.00,
+    status: 'processing',
+    payment_status: 'captured',
+  };
+
+  function simulateOrderUpdateTrigger(oldRow, newRow, isServiceRole = false) {
+    if (isServiceRole) return newRow;
+
+    // Financial check
+    if (oldRow.total_amount !== newRow.total_amount || oldRow.payment_status !== newRow.payment_status) {
+      throw new Error('Forbidden: Financial and historical order fields cannot be modified directly.');
+    }
+
+    if (!['pending', 'processing', 'shipped', 'delivered', 'cancelled'].includes(newRow.status)) {
+      throw new Error(`Invalid order status: ${newRow.status}`);
+    }
+
+    return newRow;
+  }
+
+  // Valid lifecycle status update
+  const validUpdate = simulateOrderUpdateTrigger(oldOrder, { ...oldOrder, status: 'shipped' });
+  assert.equal(validUpdate.status, 'shipped');
+
+  // Attempted tampering with total_amount throws
+  assert.throws(
+    () => simulateOrderUpdateTrigger(oldOrder, { ...oldOrder, total_amount: 0.00 }),
+    /Financial and historical order fields cannot be modified/
+  );
+
+  // Attempted tampering with payment_status throws
+  assert.throws(
+    () => simulateOrderUpdateTrigger(oldOrder, { ...oldOrder, payment_status: 'refunded' }),
+    /Financial and historical order fields cannot be modified/
+  );
+});
+
+test('8. Customization Request Immutability Contract', () => {
+  const oldRequest = {
+    id: 'req_1',
+    user_id: 'user_123',
+    description: 'Custom Laser Engraving',
+    status: 'pending',
+  };
+
+  function simulateCustomizationRequestUpdate(oldRow, newRow, isServiceRole = false) {
+    if (isServiceRole) return newRow;
+
+    if (oldRow.user_id !== newRow.user_id || oldRow.description !== newRow.description) {
+      throw new Error('Forbidden: Customer ownership and request details cannot be modified.');
+    }
+    return newRow;
+  }
+
+  // Operational status update allowed
+  const valid = simulateCustomizationRequestUpdate(oldRequest, { ...oldRequest, status: 'in_progress', notes: 'Laser setup' });
+  assert.equal(valid.status, 'in_progress');
+
+  // Tampering user_id throws
+  assert.throws(
+    () => simulateCustomizationRequestUpdate(oldRequest, { ...oldRequest, user_id: 'attacker_999' }),
+    /Customer ownership and request details cannot be modified/
+  );
+});
+
+test('9. Admin Role Evaluation Contract (app_metadata vs user_metadata)', () => {
+  const evaluateIsAdmin = (jwt) => {
+    const appRole = jwt?.app_metadata?.role;
+    return appRole === 'admin' || jwt?.role === 'service_role';
+  };
+
+  const customerJWT = { role: 'authenticated', user_metadata: { role: 'admin' }, app_metadata: { provider: 'email' } };
+  const adminJWT = { role: 'authenticated', app_metadata: { role: 'admin' } };
+  const serviceRoleJWT = { role: 'service_role' };
+
+  // Forged user_metadata MUST NOT grant admin privileges
+  assert.equal(evaluateIsAdmin(customerJWT), false);
+
+  // app_metadata.role = 'admin' MUST grant admin privileges
+  assert.equal(evaluateIsAdmin(adminJWT), true);
+
+  // service_role MUST grant admin privileges
+  assert.equal(evaluateIsAdmin(serviceRoleJWT), true);
+});
