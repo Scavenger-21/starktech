@@ -10,7 +10,7 @@ import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
-import { getProductBySlug, getProductsByCategory, getCategoryBySlug } from '../data/productUtils';
+import { getProductBySlug, getProducts, getCategories } from '../lib/catalog';
 import { 
   Heart, 
   ShoppingBag, 
@@ -34,15 +34,18 @@ export default function ProductDetailPage() {
   const { items, totalItems, add, updateQty, remove, clear } = useCart();
   const { isWishlisted, toggle: toggleWishlist } = useWishlist();
 
+  const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [relatedProducts, setRelatedProducts] = useState([]);
+  const [categoryObj, setCategoryObj] = useState(null);
+
   // Modal States
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isProjectWizardOpen, setIsProjectWizardOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
-
-  // Look up product by slug or id
-  const product = useMemo(() => getProductBySlug(id), [id]);
 
   // Gallery main image state
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -60,27 +63,64 @@ export default function ProductDetailPage() {
   // Added notification feedback
   const [isAddedFeedback, setIsAddedFeedback] = useState(false);
 
-  // Reset local form states whenever route ID changes
+  // Load product data asynchronously from Supabase
+  useEffect(() => {
+    async function loadProductData() {
+      if (!id) return;
+      try {
+        setLoading(true);
+        const prod = await getProductBySlug(id);
+        setProduct(prod);
+        
+        if (prod) {
+          // Default variants selection to first option
+          const initialVariants = {};
+          if (prod.variants) {
+            prod.variants.forEach((v) => {
+              if (v.options && v.options.length > 0) {
+                initialVariants[v.name] = v.options[0];
+              }
+            });
+          }
+          setSelectedVariants(initialVariants);
+          setCustomizationValues({});
+
+          // Load related products & category metadata
+          const [allProds, allCats] = await Promise.all([
+            getProducts(),
+            getCategories()
+          ]);
+          
+          if (prod.categorySlug) {
+            const foundCat = allCats.find((c) => c.slug === prod.categorySlug);
+            setCategoryObj(foundCat || null);
+          } else {
+            setCategoryObj(null);
+          }
+          
+          const filteredRelated = allProds
+            .filter((p) => p.categorySlug === prod.categorySlug && p.id !== prod.id && p.slug !== prod.slug)
+            .slice(0, 4);
+          setRelatedProducts(filteredRelated);
+        }
+        setError(null);
+      } catch (err) {
+        console.error('Failed to load product detail from Supabase:', err);
+        setError(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadProductData();
+  }, [id]);
+
+  // Reset local form states whenever product object changes
   useEffect(() => {
     setSelectedImageIndex(0);
     setQuantity(1);
     setCustomizationError('');
     setIsAddedFeedback(false);
-
-    if (product) {
-      // Default variants selection to first option
-      const initialVariants = {};
-      if (product.variants) {
-        product.variants.forEach((v) => {
-          if (v.options && v.options.length > 0) {
-            initialVariants[v.name] = v.options[0];
-          }
-        });
-      }
-      setSelectedVariants(initialVariants);
-      setCustomizationValues({});
-    }
-  }, [id, product]);
+  }, [product]);
 
   // Image list derivation with fallback
   const galleryImages = useMemo(() => {
@@ -91,20 +131,56 @@ export default function ProductDetailPage() {
     return [product.image];
   }, [product]);
 
-  // Category object lookup for breadcrumb link
-  const categoryObj = useMemo(() => {
-    if (!product) return null;
-    return getCategoryBySlug(product.categorySlug);
-  }, [product]);
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">
+        <Navbar 
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onOpenCart={() => setIsCartOpen(true)}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          cartCount={totalItems}
+        />
+        <main className="pt-32 pb-16 flex-grow flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 border-4 border-[#E6E4DF] border-t-[#5E6F52] rounded-full animate-spin"></div>
+            <p className="text-xs text-[#667085] font-medium tracking-wide">Loading product details...</p>
+          </div>
+        </main>
+        <Footer onOpenProjectWizard={() => setIsProjectWizardOpen(true)} />
+      </div>
+    );
+  }
 
-  // Related products derivation (same category, excluding current)
-  const relatedProducts = useMemo(() => {
-    if (!product) return [];
-    const sameCategory = getProductsByCategory(product.categorySlug || product.category);
-    return sameCategory
-      .filter((p) => p.id !== product.id && p.slug !== product.slug)
-      .slice(0, 4);
-  }, [product]);
+  if (error) {
+    return (
+      <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">
+        <Navbar 
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onOpenCart={() => setIsCartOpen(true)}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          cartCount={totalItems}
+        />
+        <main className="pt-32 pb-16 flex-grow flex items-center justify-center">
+          <div className="bg-white rounded-[32px] p-10 text-center border border-[#E6E4DF] shadow-soft max-w-md mx-auto space-y-4">
+            <div className="w-14 h-14 rounded-full bg-[#FDF2F2] text-red-600 flex items-center justify-center mx-auto">
+              <AlertCircle className="w-7 h-7" />
+            </div>
+            <h1 className="font-serif text-xl font-bold text-[#1F2933]">Connection Error</h1>
+            <p className="text-xs text-[#667085] leading-relaxed">
+              We encountered an issue loading this product from the database. Please check your connection or try again later.
+            </p>
+            <button 
+              onClick={() => window.location.reload()}
+              className="btn-pill-primary text-xs py-3 px-6 shadow-xs"
+            >
+              Retry Connection
+            </button>
+          </div>
+        </main>
+        <Footer onOpenProjectWizard={() => setIsProjectWizardOpen(true)} />
+      </div>
+    );
+  }
 
   // Handle Invalid Product
   if (!product) {

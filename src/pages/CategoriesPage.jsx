@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -8,14 +8,17 @@ import SearchModal from '../components/SearchModal';
 import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
 import { useCart } from '../context/CartContext';
-import { getBusinessCategories, getAllProducts } from '../data/productUtils';
+import { getCategories, getProducts } from '../lib/catalog';
 import { categories as rawCategories } from '../data/categories';
-import { ArrowRight, Grid, Sparkles, Cpu, CircuitBoard, Gift, Zap, Box } from 'lucide-react';
+import { ArrowRight, Grid, Sparkles, Cpu, CircuitBoard, Gift, Zap, Box, AlertCircle } from 'lucide-react';
 
 export default function CategoriesPage() {
   const navigate = useNavigate();
   const { items, totalItems, updateQty, remove, clear } = useCart();
-  const allProducts = getAllProducts();
+  const [allProducts, setAllProducts] = useState([]);
+  const [businessCats, setBusinessCats] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   // Modal States
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -24,7 +27,26 @@ export default function CategoriesPage() {
   const [isProjectWizardOpen, setIsProjectWizardOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
 
-  const businessCats = getBusinessCategories();
+  useEffect(() => {
+    async function loadData() {
+      try {
+        setLoading(true);
+        const [cats, prods] = await Promise.all([
+          getCategories(),
+          getProducts()
+        ]);
+        setBusinessCats(cats);
+        setAllProducts(prods);
+        setError(null);
+      } catch (err) {
+        console.error('Failed to load categories/products from Supabase:', err);
+        setError(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
 
   // Helper to dynamically count products per category
   const getProductCount = (catSlug) => {
@@ -49,6 +71,57 @@ export default function CategoriesPage() {
       default: return <Box className="w-4 h-4 text-[#5E6F52]" />;
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">
+        <Navbar 
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onOpenCart={() => setIsCartOpen(true)}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          cartCount={totalItems}
+        />
+        <main className="pt-32 pb-16 flex-grow flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 border-4 border-[#E6E4DF] border-t-[#5E6F52] rounded-full animate-spin"></div>
+            <p className="text-xs text-[#667085] font-medium tracking-wide">Loading categories...</p>
+          </div>
+        </main>
+        <Footer onOpenProjectWizard={() => setIsProjectWizardOpen(true)} />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">
+        <Navbar 
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onOpenCart={() => setIsCartOpen(true)}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          cartCount={totalItems}
+        />
+        <main className="pt-32 pb-16 flex-grow flex items-center justify-center">
+          <div className="bg-white rounded-[32px] p-10 text-center border border-[#E6E4DF] shadow-soft max-w-md mx-auto space-y-4">
+            <div className="w-14 h-14 rounded-full bg-[#FDF2F2] text-red-600 flex items-center justify-center mx-auto">
+              <AlertCircle className="w-7 h-7" />
+            </div>
+            <h1 className="font-serif text-xl font-bold text-[#1F2933]">Connection Error</h1>
+            <p className="text-xs text-[#667085] leading-relaxed">
+              We encountered an issue connecting to the database. Please check your internet connection or try again later.
+            </p>
+            <button 
+              onClick={() => window.location.reload()}
+              className="btn-pill-primary text-xs py-3 px-6 shadow-xs"
+            >
+              Retry Connection
+            </button>
+          </div>
+        </main>
+        <Footer onOpenProjectWizard={() => setIsProjectWizardOpen(true)} />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">

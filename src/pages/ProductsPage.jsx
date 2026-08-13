@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -9,12 +9,17 @@ import SearchModal from '../components/SearchModal';
 import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
 import { useCart } from '../context/CartContext';
-import { filterProducts, getAllProducts, getBusinessCategories } from '../data/productUtils';
-import { Search, SlidersHorizontal, X, Box, RotateCcw } from 'lucide-react';
+import { getProducts, getCategories } from '../lib/catalog';
+import { Search, SlidersHorizontal, X, Box, RotateCcw, AlertCircle } from 'lucide-react';
 
 export default function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { items, totalItems, updateQty, remove, clear } = useCart();
+
+  const [allProducts, setAllProducts] = useState([]);
+  const [businessCats, setBusinessCats] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   // Modal States
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -29,24 +34,89 @@ export default function ProductsPage() {
   const sortParam = searchParams.get('sort') || 'featured';
   const priceMaxParam = searchParams.get('price_max') || '';
 
-  const allProducts = getAllProducts();
-  const businessCats = getBusinessCategories();
+  useEffect(() => {
+    async function loadData() {
+      try {
+        setLoading(true);
+        const [prods, cats] = await Promise.all([
+          getProducts(),
+          getCategories()
+        ]);
+        setAllProducts(prods);
+        setBusinessCats(cats);
+        setError(null);
+      } catch (err) {
+        console.error('Failed to fetch product catalog from Supabase:', err);
+        setError(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
 
   // Calculate highest product price for dynamic slider max
   const maxCatalogPrice = useMemo(() => {
+    if (allProducts.length === 0) return 10000;
     return Math.max(...allProducts.map((p) => p.price || 0), 10000);
   }, [allProducts]);
 
-  // Derived filtered products list using productUtils helper
+  // Derived filtered products list performing client-side operations over Supabase data
   const filteredProducts = useMemo(() => {
     const priceMaxNum = priceMaxParam ? parseFloat(priceMaxParam) : null;
-    return filterProducts({
-      category: categoryParam,
-      search: searchQuery,
-      sort: sortParam,
-      priceMax: priceMaxNum && !isNaN(priceMaxNum) ? priceMaxNum : null
-    });
-  }, [categoryParam, searchQuery, sortParam, priceMaxParam]);
+    let result = [...allProducts];
+
+    // 1. Category Filter
+    if (categoryParam && categoryParam !== 'All' && categoryParam !== 'all') {
+      const catLower = categoryParam.toLowerCase();
+      result = result.filter(
+        (p) =>
+          (p.categorySlug && p.categorySlug.toLowerCase() === catLower) ||
+          (p.category && p.category.toLowerCase().includes(catLower)) ||
+          (p.subCategory && p.subCategory.toLowerCase().includes(catLower))
+      );
+    }
+
+    // 2. Search Query Filter
+    if (searchQuery && searchQuery.trim() !== '') {
+      const query = searchQuery.trim().toLowerCase();
+      result = result.filter((p) => {
+        const matchName = p.name.toLowerCase().includes(query);
+        const matchCat = p.category ? p.category.toLowerCase().includes(query) : false;
+        const matchSub = p.subCategory ? p.subCategory.toLowerCase().includes(query) : false;
+        const matchDesc = p.description ? p.description.toLowerCase().includes(query) : false;
+        const matchSpecs = p.specs ? p.specs.some((s) => s.toLowerCase().includes(query)) : false;
+        return matchName || matchCat || matchSub || matchDesc || matchSpecs;
+      });
+    }
+
+    // 3. Max Price Filter
+    if (priceMaxNum !== null && !isNaN(priceMaxNum) && priceMaxNum > 0) {
+      result = result.filter((p) => p.price <= priceMaxNum);
+    }
+
+    // 4. Sorting
+    switch (sortParam) {
+      case 'price-low':
+        result.sort((a, b) => a.price - b.price);
+        break;
+      case 'price-high':
+        result.sort((a, b) => b.price - a.price);
+        break;
+      case 'name-az':
+        result.sort((a, b) => a.name.localeCompare(b.name));
+        break;
+      case 'name-za':
+        result.sort((a, b) => b.name.localeCompare(a.name));
+        break;
+      case 'featured':
+      default:
+        result.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+        break;
+    }
+
+    return result;
+  }, [allProducts, categoryParam, searchQuery, sortParam, priceMaxParam]);
 
   // Helper to update individual URL query params cleanly
   const updateQueryParam = (key, value) => {
@@ -64,6 +134,57 @@ export default function ProductsPage() {
   };
 
   const hasActiveFilters = categoryParam !== 'All' || searchQuery !== '' || sortParam !== 'featured' || priceMaxParam !== '';
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">
+        <Navbar 
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onOpenCart={() => setIsCartOpen(true)}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          cartCount={totalItems}
+        />
+        <main className="pt-32 pb-16 flex-grow flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 border-4 border-[#E6E4DF] border-t-[#5E6F52] rounded-full animate-spin"></div>
+            <p className="text-xs text-[#667085] font-medium tracking-wide">Loading catalog...</p>
+          </div>
+        </main>
+        <Footer onOpenProjectWizard={() => setIsProjectWizardOpen(true)} />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">
+        <Navbar 
+          onOpenAuth={() => setIsAuthOpen(true)}
+          onOpenCart={() => setIsCartOpen(true)}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          cartCount={totalItems}
+        />
+        <main className="pt-32 pb-16 flex-grow flex items-center justify-center">
+          <div className="bg-white rounded-[32px] p-10 text-center border border-[#E6E4DF] shadow-soft max-w-md mx-auto space-y-4">
+            <div className="w-14 h-14 rounded-full bg-[#FDF2F2] text-red-600 flex items-center justify-center mx-auto">
+              <AlertCircle className="w-7 h-7" />
+            </div>
+            <h1 className="font-serif text-xl font-bold text-[#1F2933]">Connection Error</h1>
+            <p className="text-xs text-[#667085] leading-relaxed">
+              We encountered an issue loading products from the database. Please try again later.
+            </p>
+            <button 
+              onClick={() => window.location.reload()}
+              className="btn-pill-primary text-xs py-3 px-6 shadow-xs"
+            >
+              Retry Connection
+            </button>
+          </div>
+        </main>
+        <Footer onOpenProjectWizard={() => setIsProjectWizardOpen(true)} />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">
