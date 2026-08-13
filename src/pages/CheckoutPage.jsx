@@ -484,13 +484,13 @@ export default function CheckoutPage() {
             <div className="lg:col-span-7 space-y-6">
 
               {/* ---- Saved address banner (authenticated users only) ---- */}
-              {isAuthenticated && user?.addresses?.length > 0 && (
+              {isAuthenticated && userAddresses.length > 0 && (
                 <div className="bg-white rounded-[24px] border border-[#E6E4DF] shadow-soft p-5">
                   <p className="text-xs font-semibold text-[#5E6F52] mb-3 uppercase tracking-wider">
                     Saved Addresses
                   </p>
                   <div className="space-y-2">
-                    {user.addresses.map((addr) => (
+                    {userAddresses.map((addr) => (
                       <button
                         key={addr.id}
                         type="button"

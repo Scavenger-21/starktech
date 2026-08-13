@@ -1,13 +1,18 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.112.3';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+function getCorsHeaders(req: Request) {
+  const allowedOrigin = Deno.env.get('ALLOWED_ORIGIN');
+  const requestOrigin = req.headers.get('origin');
+  const origin = allowedOrigin || requestOrigin || '*';
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  };
+}
 
 serve(async (req) => {
-  // Handle CORS preflight
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -165,15 +170,22 @@ serve(async (req) => {
     }
 
     // 7. Decrement stock using atomic RPC function
-    for (const vi of validatedItems) {
-      const { error: stockErr } = await supabaseAdmin.rpc('decrement_stock', {
-        p_product_id: vi.productId,
-        p_quantity: vi.quantity,
-      });
+    try {
+      for (const vi of validatedItems) {
+        const { error: stockErr } = await supabaseAdmin.rpc('decrement_stock', {
+          p_product_id: vi.productId,
+          p_quantity: vi.quantity,
+        });
 
-      if (stockErr) {
-        console.warn(`[create-order] Stock decrement RPC warning for ${vi.productId}:`, stockErr.message);
+        if (stockErr) {
+          throw new Error(`Insufficient stock or inventory allocation failed for ${vi.name}: ${stockErr.message}`);
+        }
       }
+    } catch (stockEx: any) {
+      console.error('[create-order] Stock decrement failed, rolling back order:', stockEx.message);
+      // Clean up orphaned pending order
+      await supabaseAdmin.from('orders').delete().eq('id', newOrder.id);
+      throw stockEx;
     }
 
     return new Response(

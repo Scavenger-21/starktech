@@ -1,11 +1,15 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.112.3';
-import { hmac } from 'https://deno.land/x/hmac@v2.0.1/mod.ts';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+function getCorsHeaders(req: Request) {
+  const allowedOrigin = Deno.env.get('ALLOWED_ORIGIN');
+  const requestOrigin = req.headers.get('origin');
+  const origin = allowedOrigin || requestOrigin || '*';
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  };
+}
 
 // Web Crypto HMAC SHA-256 helper
 async function computeHmacSha256(secret: string, body: string): Promise<string> {
@@ -80,7 +84,35 @@ serve(async (req) => {
       );
     }
 
-    // 2. Compute HMAC SHA-256 signature
+    // 2. Fetch order from DB and verify ownership & status
+    const { data: targetOrder, error: targetOrderErr } = await supabaseAdmin
+      .from('orders')
+      .select('id, user_id, payment_status, status')
+      .eq('id', orderId)
+      .single();
+
+    if (targetOrderErr || !targetOrder) {
+      return new Response(
+        JSON.stringify({ error: 'Order not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (targetOrder.user_id !== user.id) {
+      return new Response(
+        JSON.stringify({ error: 'Forbidden: You do not own this order' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (targetOrder.payment_status === 'captured') {
+      return new Response(
+        JSON.stringify({ success: true, message: 'Order is already marked as paid' }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // 3. Compute HMAC SHA-256 signature
     const payload = `${razorpayOrderId}|${razorpayPaymentId}`;
     const expectedSignature = await computeHmacSha256(rzpKeySecret, payload);
 
