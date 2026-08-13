@@ -21,6 +21,7 @@ import {
   Lock,
   Info,
   ChevronDown,
+  ShieldCheck,
 } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
@@ -157,11 +158,14 @@ const INDIAN_STATES = [
 // Main Component
 // ---------------------------------------------------------------------------
 
+import { openRazorpayCheckout } from '../lib/razorpay';
+import { supabase } from '../lib/supabase';
+
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const { items, subtotal, totalItems, shippingLabel, taxLabel, clear: clearCart } = useCart();
-  const { user, isAuthenticated, login } = useAuth();
-  const { createOrder } = useOrders();
+  const { user, profile, addresses, isAuthenticated } = useAuth();
+  const { fetchOrders } = useOrders();
 
   // ---- Modal states --------------------------------------------------------
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -172,48 +176,61 @@ export default function CheckoutPage() {
 
   // ---- Customer information ------------------------------------------------
   const [customer, setCustomer] = useState({
-    name: user?.name || '',
+    name: profile?.full_name || user?.name || '',
     email: user?.email || '',
-    phone: user?.phone || '',
+    phone: profile?.phone || user?.phone || '',
   });
 
   // ---- Delivery address ----------------------------------------------------
-  // Pre-fill from saved default address if user is authenticated
-  const defaultAddress = user?.addresses?.find((a) => a.isDefault) || user?.addresses?.[0] || null;
+  const userAddresses = addresses || [];
+  const defaultAddress = userAddresses.find((a) => a.isDefault) || userAddresses[0] || null;
+
   const [delivery, setDelivery] = useState({
     address1: defaultAddress?.street || '',
-    address2: '',
+    address2: defaultAddress?.address_line_2 || '',
     city: defaultAddress?.city || '',
     state: defaultAddress?.state || '',
     pin: defaultAddress?.pin || '',
-    country: 'India',
+    country: defaultAddress?.country || 'India',
   });
 
   const [selectedSavedAddress, setSelectedSavedAddress] = useState(
     defaultAddress?.id || null
   );
 
-  // ---- Form errors ---------------------------------------------------------
+  // ---- Form errors & loading -----------------------------------------------
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
-  // Inline feedback shown after successful validation (replaces browser alert)
-  const [paymentNotice, setPaymentNotice] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
 
-  // ---- Payment selection ---------------------------------------------------
-  // Only one option available: Razorpay (not yet integrated)
-  // TODO: RAZORPAY_INTEGRATION — replace this state with the selected Razorpay order ID
-  const [_paymentMethod] = useState('razorpay');
-
-  // ---- Sync customer data if user logs in during session ------------------
+  // Sync customer data if user logs in during session
   useEffect(() => {
-    if (user) {
+    if (user || profile) {
       setCustomer((prev) => ({
-        name: prev.name || user.name || '',
-        email: prev.email || user.email || '',
-        phone: prev.phone || user.phone || '',
+        name: prev.name || profile?.full_name || user?.name || '',
+        email: prev.email || user?.email || '',
+        phone: prev.phone || profile?.phone || user?.phone || '',
       }));
     }
-  }, [user]);
+  }, [user, profile]);
+
+  useEffect(() => {
+    if (userAddresses.length > 0 && !delivery.address1) {
+      const def = userAddresses.find((a) => a.isDefault) || userAddresses[0];
+      if (def) {
+        setSelectedSavedAddress(def.id);
+        setDelivery({
+          address1: def.street || '',
+          address2: def.address_line_2 || '',
+          city: def.city || '',
+          state: def.state || '',
+          pin: def.pin || '',
+          country: def.country || 'India',
+        });
+      }
+    }
+  }, [userAddresses]);
 
   // ---- Handlers ------------------------------------------------------------
 
@@ -239,71 +256,139 @@ export default function CheckoutPage() {
     setSelectedSavedAddress(addr.id);
     setDelivery({
       address1: addr.street || '',
-      address2: '',
+      address2: addr.address_line_2 || '',
       city: addr.city || '',
       state: addr.state || '',
       pin: addr.pin || '',
-      country: 'India',
+      country: addr.country || 'India',
     });
   };
 
-  // TODO: RAZORPAY_INTEGRATION (Phase 10) — replace the body below with:
-  //   1. POST /api/checkout/create-razorpay-order  → { orderId, amount, currency }
-  //   2. Open Razorpay checkout UI with the returned order details
-  //   3. On payment success, verify signature server-side before creating the order
-  const handleProceedToPayment = () => {
-    setPaymentNotice(false);
+  // Full Razorpay + Edge Function Checkout Flow
+  const handleProceedToPayment = async () => {
+    setCheckoutError('');
     setSubmitted(true);
+
+    if (!isAuthenticated) {
+      setCheckoutError('Please sign in or create an account to proceed with checkout.');
+      setIsAuthOpen(true);
+      return;
+    }
+
     const allFields = { ...customer, ...delivery };
     const newErrors = validate(allFields);
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
-      // Scroll to first error field
       const firstKey = Object.keys(newErrors)[0];
       const el = document.getElementById(`field-${firstKey}`);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
-    // Form is valid — surface the temporary payment success boundary inline.
-    setPaymentNotice(true);
-  };
+    setIsProcessing(true);
 
-  /**
-   * Temporary Demo Payment Success Trigger
-   *
-   * Represents the Payment SUCCESS Boundary in the Figma flow.
-   * Can be cleanly replaced by real Razorpay payment callbacks later.
-   */
-  const handleCompleteOrderDemo = () => {
-    // Ensure active authenticated session exists for user-scoped persistence
-    let currentUser = user;
-    if (!currentUser) {
-      const res = login({ email: customer.email, name: customer.name });
-      currentUser = { email: customer.email, name: customer.name };
-    }
+    try {
+      // Step 1: Create Order via Supabase Edge Function (server-side validation)
+      const { data: orderRes, error: orderErr } = await supabase.functions.invoke('create-order', {
+        body: {
+          items: items.map((i) => ({
+            productId: i.id,
+            quantity: i.quantity,
+            selectedVariants: i.selectedVariants || {},
+            customizationSummary: i.customizationSummary || '',
+          })),
+          customerName: customer.name,
+          customerEmail: customer.email,
+          customerPhone: customer.phone,
+          shippingAddress: {
+            name: customer.name,
+            phone: customer.phone,
+            street: delivery.address1 + (delivery.address2 ? `, ${delivery.address2}` : ''),
+            city: delivery.city,
+            state: delivery.state,
+            pin: delivery.pin,
+            country: delivery.country || 'India',
+          },
+        },
+      });
 
-    const shippingAddressSnapshot = {
-      name: customer.name,
-      phone: customer.phone,
-      street: delivery.address1 + (delivery.address2 ? `, ${delivery.address2}` : ''),
-      city: delivery.city,
-      state: delivery.state,
-      pin: delivery.pin,
-      country: delivery.country || 'India',
-    };
+      if (orderErr || !orderRes?.orderId) {
+        // Fallback / Clear error explanation if Edge Function is not yet deployed
+        const msg = orderErr?.message || orderRes?.error || 'Server-side order validation failed.';
+        if (msg.includes('FunctionsFetchError') || msg.includes('404') || msg.includes('Failed to send a request')) {
+          setCheckoutError('Edge Function "create-order" is not deployed yet. Deployment instructions are documented in docs/backend-contract.md.');
+        } else {
+          setCheckoutError(msg);
+        }
+        setIsProcessing(false);
+        return;
+      }
 
-    const newOrder = createOrder({
-      items,
-      shippingAddress: shippingAddressSnapshot,
-      total: subtotal,
-      paymentDetails: { method: 'Demo Payment Gateway', status: 'Paid' },
-    });
+      const orderId = orderRes.orderId;
 
-    if (newOrder) {
-      clearCart();
-      navigate(`/order-confirmation/${newOrder.id}`);
+      // Step 2: Create Razorpay Order via Supabase Edge Function
+      const { data: rzpRes, error: rzpErr } = await supabase.functions.invoke('create-razorpay-order', {
+        body: { orderId },
+      });
+
+      if (rzpErr || !rzpRes?.razorpayOrderId) {
+        const msg = rzpErr?.message || rzpRes?.error || 'Failed to initialize Razorpay checkout.';
+        setCheckoutError(msg);
+        setIsProcessing(false);
+        return;
+      }
+
+      // Step 3: Launch Razorpay Checkout Widget
+      await openRazorpayCheckout({
+        razorpayOrderId: rzpRes.razorpayOrderId,
+        amount: rzpRes.amount,
+        currency: rzpRes.currency || 'INR',
+        orderId,
+        customerName: customer.name,
+        customerEmail: customer.email,
+        customerPhone: customer.phone,
+        onSuccess: async (paymentPayload) => {
+          // Step 4: Verify Payment HMAC signature server-side
+          try {
+            const { data: verifyRes, error: verifyErr } = await supabase.functions.invoke('verify-payment', {
+              body: {
+                orderId,
+                razorpayOrderId: paymentPayload.razorpay_order_id,
+                razorpayPaymentId: paymentPayload.razorpay_payment_id,
+                razorpaySignature: paymentPayload.razorpay_signature,
+              },
+            });
+
+            if (verifyErr || !verifyRes?.success) {
+              setCheckoutError(verifyErr?.message || verifyRes?.error || 'Payment verification failed server-side.');
+              setIsProcessing(false);
+              return;
+            }
+
+            // Payment verified! Refresh orders list, clear cart, navigate
+            await fetchOrders();
+            clearCart();
+            setIsProcessing(false);
+            navigate(`/order-confirmation/${orderId}`);
+          } catch (vErr) {
+            setCheckoutError('Payment signature verification error. Please contact support.');
+            setIsProcessing(false);
+          }
+        },
+        onFailure: (err) => {
+          setCheckoutError(err.message || 'Payment failed or was cancelled.');
+          setIsProcessing(false);
+        },
+        onDismiss: () => {
+          setCheckoutError('Payment process was cancelled. You can retry when ready.');
+          setIsProcessing(false);
+        },
+      });
+    } catch (err) {
+      console.error('[CheckoutPage] Error:', err);
+      setCheckoutError('An unexpected error occurred during checkout. Please try again.');
+      setIsProcessing(false);
     }
   };
 
@@ -711,47 +796,42 @@ export default function CheckoutPage() {
                   </p>
                 </div>
 
-                {/* Primary CTA — Razorpay integration boundary */}
+                {/* Error Banner */}
+                {checkoutError && (
+                  <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="font-semibold">Checkout Error</p>
+                      <p className="mt-0.5 text-[11px] leading-relaxed">{checkoutError}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Primary CTA — Razorpay payment boundary */}
                 <button
                   type="button"
                   id="btn-proceed-payment"
+                  disabled={isProcessing}
                   onClick={handleProceedToPayment}
-                  className="w-full btn-pill-primary justify-center py-4 text-sm shadow-md gap-2"
+                  className="w-full btn-pill-primary justify-center py-4 text-sm shadow-md gap-2 disabled:opacity-60 cursor-pointer"
                 >
-                  <Lock className="w-4 h-4" />
-                  <span>Proceed to Payment</span>
+                  {isProcessing ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      <span>Processing Order...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="w-4 h-4" />
+                      <span>Proceed to Payment (Razorpay)</span>
+                    </>
+                  )}
                 </button>
 
-                {/* Inline status — shown only after successful validation */}
-                {paymentNotice ? (
-                  <div className="bg-[#5E6F52]/10 border border-[#5E6F52]/30 rounded-2xl p-4 space-y-3">
-                    <div className="flex items-start gap-2.5">
-                      <Info className="w-4 h-4 shrink-0 text-[#5E6F52] mt-0.5" />
-                      <div>
-                        <p className="text-xs font-semibold text-[#1F2933]">
-                          Delivery details validated successfully.
-                        </p>
-                        <p className="text-[11px] text-[#667085] mt-0.5 leading-relaxed">
-                          (Prototype Notice: Real Razorpay payment gateway integration will replace this step in production).
-                        </p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleCompleteOrderDemo}
-                      className="w-full btn-pill-primary justify-center py-3 text-xs shadow-xs gap-2"
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>Complete Order (Demo Success)</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#667085] text-center">
-                    <Info className="w-3.5 h-3.5 shrink-0 text-[#B08D57]" />
-                    <span>Real payment gateway integration coming in next phase. Use demo trigger to test order creation.</span>
-                  </div>
-                )}
+                <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#667085] text-center">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[#5E6F52]" />
+                  <span>256-bit SSL encrypted. Payment details processed securely via Razorpay.</span>
+                </div>
 
               </div>
             </div>

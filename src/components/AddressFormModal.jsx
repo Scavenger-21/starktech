@@ -27,6 +27,8 @@ export default function AddressFormModal({ isOpen, onClose, addressToEdit = null
   });
 
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   useEffect(() => {
     if (addressToEdit) {
@@ -78,12 +80,25 @@ export default function AddressFormModal({ isOpen, onClose, addressToEdit = null
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validateForm()) return;
 
-    saveAddress(form);
-    onClose();
+    setIsSubmitting(true);
+    setSubmitError('');
+    try {
+      const res = await saveAddress(form);
+      if (res && res.error) {
+        setSubmitError(res.error);
+        setIsSubmitting(false);
+      } else {
+        setIsSubmitting(false);
+        onClose();
+      }
+    } catch (err) {
+      setSubmitError('Failed to save address. Please try again.');
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -112,6 +127,12 @@ export default function AddressFormModal({ isOpen, onClose, addressToEdit = null
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {submitError && (
+          <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+            {submitError}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

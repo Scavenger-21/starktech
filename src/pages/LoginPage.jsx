@@ -25,11 +25,17 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const res = login({ email, password, name }, mode);
+      const res = await login({ email, password, name }, mode);
       if (res && res.success) {
-        setTimeout(() => {
-          navigate(from, { replace: true });
-        }, 500);
+        if (res.requiresConfirmation) {
+          setError(res.message || 'Account created! Please check your email to confirm your account before signing in.');
+          setIsLoading(false);
+          setMode('login');
+        } else {
+          setTimeout(() => {
+            navigate(from, { replace: true });
+          }, 300);
+        }
       } else {
         setError(res?.error || 'Authentication failed. Please check your credentials.');
         setIsLoading(false);
@@ -41,20 +47,7 @@ export default function LoginPage() {
   };
 
   const handleSocialLogin = (provider) => {
-    setIsLoading(true);
-    // Simulate social login with realistic sample name & email
-    const providerName = provider === 'Google' ? 'Sanjana Padayatchi' : 'Alex Mercer';
-    const providerEmail = provider === 'Google' ? 'sanjana@example.com' : 'alex@outlook.com';
-
-    login({
-      name: providerName,
-      email: providerEmail,
-      password: 'social-auth-token'
-    }, 'login');
-
-    setTimeout(() => {
-      navigate(from, { replace: true });
-    }, 600);
+    setError(`${provider} sign-in is currently disabled. Please use email and password to sign in.`);
   };
 
   return (

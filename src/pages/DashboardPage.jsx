@@ -38,10 +38,12 @@ import {
 // ---------------------------------------------------------------------------
 
 function DashboardOverviewTab({ onNavigateTab }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { recentOrder } = useOrders();
   const { items: wishlistItems } = useWishlist();
   const [selectedOrder, setSelectedOrder] = useState(null);
+
+  const displayName = profile?.full_name || user?.name || user?.email?.split('@')[0] || 'Engineer';
 
   return (
     <div className="space-y-6 animate-in fade-in-50 duration-200">
@@ -54,10 +56,10 @@ function DashboardOverviewTab({ onNavigateTab }) {
               Customer Account
             </span>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2933] mt-1">
-              Welcome back, {user?.name || 'Engineer'}
+              Welcome back, {displayName}
             </h2>
             <p className="text-xs text-[#667085] mt-1">
-              {user?.email} · Member since {user?.createdAt ? new Date(user.createdAt).getFullYear() : '2026'}
+              {user?.email} · Member since {user?.created_at ? new Date(user.created_at).getFullYear() : '2026'}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -351,11 +353,11 @@ function DashboardWishlistTab() {
 }
 
 function DashboardAddressesTab() {
-  const { user, removeAddress, saveAddress } = useAuth();
+  const { user, addresses: authAddresses, removeAddress, saveAddress } = useAuth();
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [addressToEdit, setAddressToEdit] = useState(null);
 
-  const addresses = user?.addresses || [];
+  const addresses = authAddresses || [];
 
   const handleOpenAdd = () => {
     setAddressToEdit(null);
@@ -478,13 +480,20 @@ function DashboardAddressesTab() {
 }
 
 function DashboardProfileTab() {
-  const { user, updateProfile } = useAuth();
-  const [name, setName] = useState(user?.name || '');
-  const [phone, setPhone] = useState(user?.phone || '');
+  const { user, profile, updateProfile } = useAuth();
+  const [name, setName] = useState(profile?.full_name || user?.name || '');
+  const [phone, setPhone] = useState(profile?.phone || user?.phone || '');
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [error, setError] = useState(null);
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    if (profile) {
+      setName(profile.full_name || '');
+      setPhone(profile.phone || '');
+    }
+  }, [profile]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
     if (!name.trim()) {
@@ -492,9 +501,13 @@ function DashboardProfileTab() {
       return;
     }
 
-    updateProfile({ name, phone });
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    const res = await updateProfile({ full_name: name, phone });
+    if (res && res.error) {
+      setError(res.error);
+    } else {
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3000);
+    }
   };
 
   return (

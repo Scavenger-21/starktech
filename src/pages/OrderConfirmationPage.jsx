@@ -11,7 +11,42 @@ export default function OrderConfirmationPage() {
   const { getOrderById } = useOrders();
   const { totalItems } = useCart();
 
-  const order = getOrderById(orderId);
+  const [order, setOrder] = React.useState(null);
+  const [loading, setLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    async function loadOrder() {
+      if (!orderId) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      try {
+        const data = await getOrderById(orderId);
+        setOrder(data);
+      } catch (err) {
+        console.error('Failed to load order confirmation:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadOrder();
+  }, [orderId, getOrderById]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans flex flex-col justify-between">
+        <Navbar cartCount={totalItems} />
+        <main className="pt-32 pb-16 flex-grow flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 border-4 border-[#E6E4DF] border-t-[#5E6F52] rounded-full animate-spin"></div>
+            <p className="text-xs text-[#667085] font-medium tracking-wide">Loading order details...</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">

@@ -1,174 +1,238 @@
-import React, { createContext, useContext } from 'react';
-import { useLocalStorage } from '../hooks/useLocalStorage';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { supabase } from '../lib/supabase';
+import { getOrCreateProfile, updateProfileData } from '../lib/profile';
+import { getAddresses, createAddress, updateAddress, deleteAddress } from '../lib/addresses';
 
 // ---------------------------------------------------------------------------
-// AuthContext
+// AuthContext — Supabase Auth Integration
 //
-// Provides a prototype authentication abstraction backed by localStorage.
+// Replaces the previous localStorage prototype with real Supabase Auth.
 //
-// SECURITY DISCLAIMER:
-//   localStorage authentication is NOT secure. It contains no real JWT or
-//   session tokens, no CSRF protection, and no server-side validation.
-//   This implementation exists only for frontend prototype purposes.
-//
-// FUTURE BACKEND MIGRATION:
-//   Replace the localStorage reads/writes inside login() and logout() with
-//   real API calls (e.g. POST /api/auth/login, POST /api/auth/logout).
-//   Every UI component uses only { user, isAuthenticated, login, logout,
-//   updateProfile, saveAddress } — that interface will not need to change.
+// Public API (unchanged from prototype — all consumers continue to work):
+//   user          — Supabase auth user object (or null)
+//   profile       — Supabase profiles row (or null)
+//   addresses     — Address[] from Supabase (replaces user.addresses)
+//   isAuthenticated — boolean
+//   isLoading     — boolean (true while session is being restored)
+//   login(credentials, mode) — sign in or sign up via Supabase
+//   logout()      — sign out
+//   updateProfile(data) — update profiles row
+//   saveAddress(address) — create or update address in Supabase
+//   removeAddress(addressId) — delete address from Supabase
+//   refreshAddresses() — reload addresses from Supabase
 // ---------------------------------------------------------------------------
 
 const AuthContext = createContext(null);
 
-/** Shape of the stored user object (null when not authenticated). */
-// user: {
-//   id: string,
-//   name: string,
-//   email: string,
-//   phone: string,
-//   addresses: Address[],
-//   createdAt: ISO string
-// }
-//
-// Address: {
-//   id: string,
-//   label: string,       // e.g. "Home", "Office"
-//   name: string,
-//   phone: string,
-//   street: string,
-//   city: string,
-//   state: string,
-//   pin: string,
-//   isDefault: boolean
-// }
-
 export function AuthProvider({ children }) {
-  const [user, setUser] = useLocalStorage('stark_user', null);
+  const [user, setUser]           = useState(null);
+  const [profile, setProfile]     = useState(null);
+  const [addresses, setAddresses] = useState([]);
+  const [isLoading, setIsLoading] = useState(true); // true until session restored
 
-  const isAuthenticated = Boolean(user);
+  // --------------------------------------------------------------------------
+  // Session restoration & auth state listener
+  // --------------------------------------------------------------------------
+  useEffect(() => {
+    // Restore session on mount
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      const authUser = session?.user ?? null;
+      setUser(authUser);
+      if (authUser) {
+        _loadUserData(authUser);
+      } else {
+        setIsLoading(false);
+      }
+    });
 
-  // ---- Actions --------------------------------------------------------------
-
-  /**
-   * Simulate a login.
-   *
-   * TODO: REAL_AUTH_INTEGRATION
-   *   Replace the body of this function with:
-   *     const res = await fetch('/api/auth/login', { method: 'POST', body: JSON.stringify(credentials) });
-   *     const data = await res.json();
-   *     if (data.user) setUser(data.user);
-   *
-   * @param {{ name?: string, email: string, password: string }} credentials
-   * @param {'login'|'signup'} mode
-   * @returns {{ success: boolean, error?: string }}
-   */
-  const login = (credentials, mode = 'login') => {
-    // Prototype: create or restore a simulated user object
-    const existingUser = JSON.parse(
-      window.localStorage.getItem('stark_user') || 'null'
+    // Listen for login / logout / token refresh
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (_event, session) => {
+        const authUser = session?.user ?? null;
+        setUser(authUser);
+        if (authUser) {
+          await _loadUserData(authUser);
+        } else {
+          setProfile(null);
+          setAddresses([]);
+          setIsLoading(false);
+        }
+      }
     );
 
-    if (mode === 'login' && existingUser && existingUser.email === credentials.email) {
-      // "Re-login" as the same user (prototype — no real password check)
-      setUser(existingUser);
-      return { success: true };
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // Internal helper: load profile + addresses after auth
+  async function _loadUserData(authUser) {
+    try {
+      const [prof, addrs] = await Promise.all([
+        getOrCreateProfile(authUser),
+        getAddresses(authUser.id),
+      ]);
+      setProfile(prof);
+      setAddresses(addrs);
+    } catch (err) {
+      console.error('[AuthContext] Failed to load user data:', err);
+    } finally {
+      setIsLoading(false);
     }
+  }
 
-    if (mode === 'signup' || !existingUser) {
-      const newUser = {
-        id: `user_${Date.now()}`,
-        name: credentials.name || credentials.email.split('@')[0],
-        email: credentials.email,
-        phone: credentials.phone || '',
-        addresses: [],
-        createdAt: new Date().toISOString(),
-      };
-      setUser(newUser);
-      return { success: true };
+  // --------------------------------------------------------------------------
+  // Refresh addresses (called after create/update/delete)
+  // --------------------------------------------------------------------------
+  const refreshAddresses = useCallback(async () => {
+    if (!user) return;
+    try {
+      const addrs = await getAddresses(user.id);
+      setAddresses(addrs);
+    } catch (err) {
+      console.error('[AuthContext] Failed to refresh addresses:', err);
     }
+  }, [user]);
 
-    // Prototype: if email doesn't match stored user, still allow login
-    setUser({
-      id: `user_${Date.now()}`,
-      name: credentials.name || credentials.email.split('@')[0],
-      email: credentials.email,
-      phone: '',
-      addresses: [],
-      createdAt: new Date().toISOString(),
-    });
-    return { success: true };
+  // --------------------------------------------------------------------------
+  // login — supports both 'login' and 'signup' modes
+  //
+  // Returns { success: boolean, error?: string }
+  // --------------------------------------------------------------------------
+  const login = async (credentials, mode = 'login') => {
+    try {
+      if (mode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({
+          email: credentials.email,
+          password: credentials.password,
+          options: {
+            data: {
+              full_name: credentials.name || credentials.email.split('@')[0],
+            },
+          },
+        });
+
+        if (error) {
+          return { success: false, error: error.message };
+        }
+
+        // Supabase may require email confirmation depending on project settings.
+        // If session is present, user is logged in immediately.
+        if (data.session) {
+          return { success: true };
+        }
+
+        // Email confirmation required
+        return {
+          success: true,
+          requiresConfirmation: true,
+          message: 'Check your email to confirm your account.',
+        };
+      } else {
+        // mode === 'login'
+        const { error } = await supabase.auth.signInWithPassword({
+          email: credentials.email,
+          password: credentials.password,
+        });
+
+        if (error) {
+          // Map Supabase error codes to user-friendly messages
+          if (error.message?.toLowerCase().includes('invalid login credentials') ||
+              error.message?.toLowerCase().includes('invalid credentials')) {
+            return { success: false, error: 'Invalid email or password. Please check your credentials.' };
+          }
+          if (error.message?.toLowerCase().includes('email not confirmed')) {
+            return { success: false, error: 'Please confirm your email address before signing in.' };
+          }
+          return { success: false, error: error.message };
+        }
+
+        return { success: true };
+      }
+    } catch (err) {
+      console.error('[AuthContext] login error:', err);
+      return { success: false, error: 'An unexpected error occurred. Please try again.' };
+    }
   };
 
-  /**
-   * Sign the user out.
-   *
-   * TODO: REAL_AUTH_INTEGRATION
-   *   Add a POST /api/auth/logout call before clearing local state.
-   */
-  const logout = () => {
-    setUser(null);
+  // --------------------------------------------------------------------------
+  // logout
+  // --------------------------------------------------------------------------
+  const logout = async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch (err) {
+      console.error('[AuthContext] logout error:', err);
+    }
+    // onAuthStateChange will clear user/profile/addresses
   };
 
-  /**
-   * Update profile fields (name, phone, email).
-   * @param {{ name?: string, phone?: string, email?: string }} data
-   */
-  const updateProfile = (data) => {
-    if (!user) return;
-    setUser((prev) => ({ ...prev, ...data }));
+  // --------------------------------------------------------------------------
+  // updateProfile — update name / phone / email in profiles table
+  // --------------------------------------------------------------------------
+  const updateProfile = async (data) => {
+    if (!user) return { success: false, error: 'Not authenticated' };
+    try {
+      const updated = await updateProfileData(user.id, data);
+      setProfile(updated);
+      return { success: true };
+    } catch (err) {
+      console.error('[AuthContext] updateProfile error:', err);
+      return { success: false, error: err.message };
+    }
   };
 
-  /**
-   * Add or update a delivery address.
-   * If address has an id that matches an existing one, it replaces it.
-   * Otherwise it is appended.
-   * @param {object} address - see Address shape above
-   */
-  const saveAddress = (address) => {
-    if (!user) return;
-    const newAddress = address.id
-      ? address
-      : { ...address, id: `addr_${Date.now()}` };
-
-    setUser((prev) => {
-      const existing = prev.addresses.find((a) => a.id === newAddress.id);
-      const updatedAddresses = existing
-        ? prev.addresses.map((a) => (a.id === newAddress.id ? newAddress : a))
-        : [...prev.addresses, newAddress];
-
-      // If this is the first address or flagged as default, ensure only one default
-      const withDefault = newAddress.isDefault
-        ? updatedAddresses.map((a) => ({
-            ...a,
-            isDefault: a.id === newAddress.id,
-          }))
-        : updatedAddresses;
-
-      return { ...prev, addresses: withDefault };
-    });
+  // --------------------------------------------------------------------------
+  // saveAddress — create or update an address in Supabase
+  //
+  // Preserves original API: if address has an id, it's an update; otherwise create.
+  // --------------------------------------------------------------------------
+  const saveAddress = async (addressData) => {
+    if (!user) return { success: false, error: 'Not authenticated' };
+    try {
+      if (addressData.id) {
+        await updateAddress(addressData.id, addressData);
+      } else {
+        await createAddress(user.id, addressData);
+      }
+      await refreshAddresses();
+      return { success: true };
+    } catch (err) {
+      console.error('[AuthContext] saveAddress error:', err);
+      return { success: false, error: err.message };
+    }
   };
 
-  /**
-   * Remove a saved address by id.
-   * @param {string} addressId
-   */
-  const removeAddress = (addressId) => {
-    if (!user) return;
-    setUser((prev) => ({
-      ...prev,
-      addresses: prev.addresses.filter((a) => a.id !== addressId),
-    }));
+  // --------------------------------------------------------------------------
+  // removeAddress — delete an address from Supabase
+  // --------------------------------------------------------------------------
+  const removeAddress = async (addressId) => {
+    if (!user) return { success: false, error: 'Not authenticated' };
+    try {
+      await deleteAddress(addressId);
+      await refreshAddresses();
+      return { success: true };
+    } catch (err) {
+      console.error('[AuthContext] removeAddress error:', err);
+      return { success: false, error: err.message };
+    }
   };
 
-  // ---- Context value -------------------------------------------------------
+  // --------------------------------------------------------------------------
+  // Context value
+  // --------------------------------------------------------------------------
   const value = {
     user,
-    isAuthenticated,
+    profile,
+    addresses,
+    isAuthenticated: Boolean(user),
+    isLoading,
     login,
     logout,
     updateProfile,
     saveAddress,
     removeAddress,
+    refreshAddresses,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

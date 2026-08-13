@@ -12,7 +12,7 @@ import AuthModal from './AuthModal';
  * target route.
  */
 export default function ProtectedRoute({ children }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -20,12 +20,12 @@ export default function ProtectedRoute({ children }) {
   const [targetPath, setTargetPath] = useState(null);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isLoading && !isAuthenticated) {
       setTargetPath(location.pathname);
       setIsAuthOpen(true);
       navigate('/', { replace: true });
     }
-  }, [isAuthenticated, location.pathname, navigate]);
+  }, [isAuthenticated, isLoading, location.pathname, navigate]);
 
   const handleAuthSuccess = () => {
     setIsAuthOpen(false);
@@ -33,6 +33,17 @@ export default function ProtectedRoute({ children }) {
       navigate(targetPath, { replace: true });
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#F8F7F4] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-4 border-[#E6E4DF] border-t-[#5E6F52] rounded-full animate-spin"></div>
+          <p className="text-xs text-[#667085] font-medium tracking-wide">Authenticating session...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return (
