@@ -19,10 +19,19 @@ serve(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const secretKeysEnv = Deno.env.get('SUPABASE_SECRET_KEYS');
+    const serviceRoleEnv = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
-    if (!supabaseUrl || !serviceRoleKey) {
-      throw new Error('Server environment missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+    let secretKey: string | undefined;
+    if (secretKeysEnv) {
+      const secretKeys = JSON.parse(secretKeysEnv);
+      secretKey = secretKeys['default'];
+    } else {
+      secretKey = serviceRoleEnv;
+    }
+
+    if (!supabaseUrl || !secretKey) {
+      throw new Error('Server environment missing SUPABASE_URL, SUPABASE_SECRET_KEYS, or SUPABASE_SERVICE_ROLE_KEY');
     }
 
     // 1. Authenticate user from Authorization JWT header
@@ -35,7 +44,7 @@ serve(async (req) => {
     }
 
     const token = authHeader.replace('Bearer ', '');
-    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
+    const supabaseAdmin = createClient(supabaseUrl, secretKey);
     const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(token);
 
     if (userErr || !user) {
