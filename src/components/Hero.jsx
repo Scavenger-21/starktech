@@ -56,21 +56,35 @@ export default function Hero({ onOpenProjectWizard, onBrowseCollection }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           
           {/* Left Column - Editorial Text Content */}
-          <div className="lg:col-span-5 flex flex-col items-start space-y-6">
+          <div className="lg:col-span-5 flex flex-col items-start space-y-5">
             
+            {/* STARK TECH Eyebrow */}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E6E4DF] text-xs font-bold tracking-widest uppercase text-[#5E6F52] shadow-xs animate-hero-text">
+              <span className="w-2 h-2 rounded-full bg-[#5E6F52] animate-pulse" />
+              <span>STARK TECH</span>
+            </div>
+
             {/* Editorial Heading */}
             <h1 className="text-4xl sm:text-5xl lg:text-[3.6rem] font-serif font-normal text-[#1F2933] leading-[1.12] tracking-tight animate-hero-text">
               Where Ideas <br />
               <span className="italic text-[#5E6F52]">Take Physical Form.</span>
             </h1>
 
-            {/* One-Line Supporting Description */}
-            <p className="text-base text-[#667085] leading-relaxed max-w-md font-normal animate-hero-text delay-100">
-              We turn your custom 3D printing concepts, personalized creations, and embedded IoT briefs into handcrafted physical reality.
+            {/* Underneath Tagline */}
+            <p className="text-xs sm:text-sm font-semibold text-[#5E6F52] tracking-wide animate-hero-text delay-100 flex items-center gap-2 flex-wrap leading-relaxed">
+              <span>IoT Systems</span>
+              <span className="text-[#B08D57] font-bold">·</span>
+              <span>Home Automation</span>
+              <span className="text-[#B08D57] font-bold">·</span>
+              <span>Safety Solutions</span>
+              <span className="text-[#B08D57] font-bold">·</span>
+              <span>3D Printing</span>
+              <span className="text-[#B08D57] font-bold">·</span>
+              <span>Custom Engineering</span>
             </p>
 
             {/* Action Button */}
-            <div className="flex flex-wrap items-center gap-3.5 pt-1 animate-hero-text delay-200">
+            <div className="flex flex-wrap items-center gap-3.5 pt-2 animate-hero-text delay-200">
               <button 
                 onClick={onBrowseCollection}
                 className="btn-pill-accent text-sm py-3 font-semibold px-8 shadow-xs hover:shadow-md cursor-pointer"

@@ -89,21 +89,11 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-widest text-[#5E6F52]">Hardware & Firmware Prototyping</span>
-            <h2 className="text-3xl sm:text-4xl font-serif text-[#1F2933] mt-1">
-              Featured Engineering Projects
-            </h2>
-          </div>
-
-          <button 
-            onClick={() => handleCustomiseClick({ title: '' })}
-            className="mt-4 md:mt-0 btn-pill-accent text-xs py-2.5 px-6 shadow-xs"
-          >
-            <span>Request Custom Build</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+        <div className="mb-10">
+          <span className="text-xs font-semibold uppercase tracking-widest text-[#5E6F52]">Hardware & Firmware Prototyping</span>
+          <h2 className="text-3xl sm:text-4xl font-serif text-[#1F2933] mt-1">
+            Featured Engineering Projects
+          </h2>
         </div>
 
         {/* 4 Cards Grid - 4 per row on Desktop (lg:grid-cols-4) */}
