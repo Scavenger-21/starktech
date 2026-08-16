@@ -1,23 +1,37 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.112.3';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+function getCorsHeaders(req: Request) {
+  const allowedOrigin = Deno.env.get('ALLOWED_ORIGIN');
+  const requestOrigin = req.headers.get('origin');
+  const origin = allowedOrigin || requestOrigin || '*';
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  };
+}
 
 serve(async (req) => {
-  // Handle CORS preflight
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const secretKeysEnv = Deno.env.get('SUPABASE_SECRET_KEYS');
+    const serviceRoleEnv = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
-    if (!supabaseUrl || !serviceRoleKey) {
-      throw new Error('Server environment missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+    let secretKey: string | undefined;
+    if (secretKeysEnv) {
+      const secretKeys = JSON.parse(secretKeysEnv);
+      secretKey = secretKeys['default'];
+    } else {
+      secretKey = serviceRoleEnv;
+    }
+
+    if (!supabaseUrl || !secretKey) {
+      throw new Error('Server environment missing SUPABASE_URL, SUPABASE_SECRET_KEYS, or SUPABASE_SERVICE_ROLE_KEY');
     }
 
     // 1. Authenticate user from Authorization JWT header
@@ -30,7 +44,7 @@ serve(async (req) => {
     }
 
     const token = authHeader.replace('Bearer ', '');
-    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
+    const supabaseAdmin = createClient(supabaseUrl, secretKey);
     const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(token);
 
     if (userErr || !user) {
@@ -165,15 +179,22 @@ serve(async (req) => {
     }
 
     // 7. Decrement stock using atomic RPC function
-    for (const vi of validatedItems) {
-      const { error: stockErr } = await supabaseAdmin.rpc('decrement_stock', {
-        p_product_id: vi.productId,
-        p_quantity: vi.quantity,
-      });
+    try {
+      for (const vi of validatedItems) {
+        const { error: stockErr } = await supabaseAdmin.rpc('decrement_stock', {
+          p_product_id: vi.productId,
+          p_quantity: vi.quantity,
+        });
 
-      if (stockErr) {
-        console.warn(`[create-order] Stock decrement RPC warning for ${vi.productId}:`, stockErr.message);
+        if (stockErr) {
+          throw new Error(`Insufficient stock or inventory allocation failed for ${vi.name}: ${stockErr.message}`);
+        }
       }
+    } catch (stockEx: any) {
+      console.error('[create-order] Stock decrement failed, rolling back order:', stockEx.message);
+      // Clean up orphaned pending order
+      await supabaseAdmin.from('orders').delete().eq('id', newOrder.id);
+      throw stockEx;
     }
 
     return new Response(

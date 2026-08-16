@@ -9,23 +9,49 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [infoMessage, setInfoMessage] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
-    
-    // Execute real context authentication
-    login({ email, password, name }, activeTab);
+    setError('');
+    setInfoMessage('');
+    setIsLoading(true);
 
-    setTimeout(() => {
-      setSubmitted(false);
-      onClose();
-      if (onSuccess) {
-        onSuccess();
+    try {
+      const res = await login({ email, password, name }, activeTab);
+      if (res && res.success) {
+        if (res.requiresConfirmation) {
+          setInfoMessage(res.message || 'Account created! Please check your email to confirm your account.');
+          setIsLoading(false);
+        } else {
+          setSubmitted(true);
+          setTimeout(() => {
+            setSubmitted(false);
+            setIsLoading(false);
+            onClose();
+            if (onSuccess) {
+              onSuccess();
+            }
+          }, 800);
+        }
+      } else {
+        setError(res?.error || 'Authentication failed. Please check your credentials.');
+        setIsLoading(false);
       }
-    }, 1200);
+    } catch (err) {
+      setError('An unexpected error occurred. Please try again.');
+      setIsLoading(false);
+    }
+  };
+
+  const handleTabSwitch = (tab) => {
+    setActiveTab(tab);
+    setError('');
+    setInfoMessage('');
   };
 
   return (
@@ -35,7 +61,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
         {/* Close Button */}
         <button 
           onClick={onClose}
-          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#F8F7F4] border border-[#E6E4DF] flex items-center justify-center text-[#1F2933] hover:bg-[#1F2933] hover:text-white transition-colors"
+          disabled={isLoading}
+          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#F8F7F4] border border-[#E6E4DF] flex items-center justify-center text-[#1F2933] hover:bg-[#1F2933] hover:text-white transition-colors disabled:opacity-50"
         >
           <X className="w-4 h-4" />
         </button>
@@ -59,7 +86,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
         <div className="flex bg-[#F8F7F4] p-1 rounded-full border border-[#E6E4DF] mb-6">
           <button 
             type="button"
-            onClick={() => setActiveTab('login')}
+            disabled={isLoading}
+            onClick={() => handleTabSwitch('login')}
             className={`flex-1 py-2 text-xs font-semibold rounded-full transition-all ${
               activeTab === 'login' 
                 ? 'bg-white text-[#1F2933] shadow-xs' 
@@ -70,7 +98,8 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
           </button>
           <button 
             type="button"
-            onClick={() => setActiveTab('signup')}
+            disabled={isLoading}
+            onClick={() => handleTabSwitch('signup')}
             className={`flex-1 py-2 text-xs font-semibold rounded-full transition-all ${
               activeTab === 'signup' 
                 ? 'bg-white text-[#1F2933] shadow-xs' 
@@ -80,6 +109,18 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
             Sign Up
           </button>
         </div>
+
+        {error && (
+          <div className="mb-4 bg-red-50 border border-red-200 text-red-600 rounded-xl p-3 text-xs font-medium">
+            {error}
+          </div>
+        )}
+
+        {infoMessage && (
+          <div className="mb-4 bg-[#5E6F52]/10 border border-[#5E6F52]/30 text-[#5E6F52] rounded-xl p-3 text-xs font-medium">
+            {infoMessage}
+          </div>
+        )}
 
         {submitted ? (
           <div className="py-8 text-center space-y-3">
@@ -101,10 +142,11 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                   <input 
                     type="text" 
                     required
+                    disabled={isLoading}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Jane Doe"
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52]"
+                    className="w-full pl-10 pr-4 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52] disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -117,10 +159,11 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                 <input 
                   type="email" 
                   required
+                  disabled={isLoading}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="alex@example.com"
-                  className="w-full pl-10 pr-4 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52]"
+                  className="w-full pl-10 pr-4 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52] disabled:opacity-60"
                 />
               </div>
             </div>
@@ -132,19 +175,25 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
                 <input 
                   type="password" 
                   required
+                  disabled={isLoading}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-10 pr-4 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52]"
+                  className="w-full pl-10 pr-4 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52] disabled:opacity-60"
                 />
               </div>
             </div>
 
             <button 
               type="submit"
-              className="w-full btn-pill-primary justify-center py-3 text-xs mt-2"
+              disabled={isLoading}
+              className="w-full btn-pill-primary justify-center py-3 text-xs mt-2 disabled:opacity-50"
             >
-              <span>{activeTab === 'login' ? 'Sign In' : 'Create Atelier Account'}</span>
+              <span>
+                {isLoading 
+                  ? 'Authenticating...' 
+                  : (activeTab === 'login' ? 'Sign In' : 'Create Atelier Account')}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>

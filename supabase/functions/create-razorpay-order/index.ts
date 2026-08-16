@@ -1,12 +1,18 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.112.3';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+function getCorsHeaders(req: Request) {
+  const allowedOrigin = Deno.env.get('ALLOWED_ORIGIN');
+  const requestOrigin = req.headers.get('origin');
+  const origin = allowedOrigin || requestOrigin || '*';
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  };
+}
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -84,7 +90,30 @@ serve(async (req) => {
       );
     }
 
-    // 3. Convert total_amount to paise (1 INR = 100 paise)
+    // 3. Check for existing active payment record (prevent duplicate Razorpay order creation)
+    const { data: existingPayment } = await supabaseAdmin
+      .from('payments')
+      .select('provider_order_id, amount, currency, status')
+      .eq('order_id', order.id)
+      .in('status', ['created', 'attempted'])
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (existingPayment && existingPayment.provider_order_id) {
+      return new Response(
+        JSON.stringify({
+          success: true,
+          razorpayOrderId: existingPayment.provider_order_id,
+          amount: Math.round(Number(existingPayment.amount) * 100),
+          currency: existingPayment.currency || 'INR',
+          key: rzpKeyId,
+        }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // 4. Convert total_amount to paise (1 INR = 100 paise)
     const amountInPaise = Math.round(Number(order.total_amount) * 100);
 
     // 4. Call Razorpay API (https://api.razorpay.com/v1/orders)
