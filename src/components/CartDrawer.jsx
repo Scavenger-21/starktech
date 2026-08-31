@@ -41,7 +41,7 @@ export default function CartDrawer({
         <div className="flex items-center justify-between pb-4 border-b border-[#E6E4DF] mb-4">
           <div className="flex items-center gap-2">
             <ShoppingBag className="w-5 h-5 text-[#5E6F52]" />
-            <h3 className="font-serif text-lg font-bold text-[#1F2933]">Your Atelier Bag</h3>
+            <h3 className="font-serif text-lg font-bold text-[#1F2933]">Your Bag</h3>
             <span className="text-xs bg-[#F8F7F4] border border-[#E6E4DF] px-2 py-0.5 rounded-full font-semibold">
               {items.reduce((acc, item) => acc + item.quantity, 0)} items
             </span>

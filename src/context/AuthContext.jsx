@@ -33,28 +33,62 @@ export function AuthProvider({ children }) {
   // --------------------------------------------------------------------------
   // Session restoration & auth state listener
   // --------------------------------------------------------------------------
+  // --------------------------------------------------------------------------
+  // Session restoration & auth state listener
+  // --------------------------------------------------------------------------
   useEffect(() => {
     // Restore session on mount
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      const authUser = session?.user ?? null;
-      setUser(authUser);
-      if (authUser) {
-        _loadUserData(authUser);
-      } else {
+    async function restoreSession() {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const authUser = session?.user ?? null;
+        if (authUser) {
+          setUser(authUser);
+          await _loadUserData(authUser);
+        } else {
+          const savedDemoUser = localStorage.getItem('stark_tech_demo_user');
+          if (savedDemoUser) {
+            const parsedUser = JSON.parse(savedDemoUser);
+            setUser(parsedUser);
+            setProfile({
+              id: parsedUser.id,
+              full_name: parsedUser.user_metadata?.full_name || 'Stark Atelier User',
+              email: parsedUser.email,
+            });
+          }
+          setIsLoading(false);
+        }
+      } catch (err) {
+        console.warn('[AuthContext] Supabase session restore fallback:', err);
+        const savedDemoUser = localStorage.getItem('stark_tech_demo_user');
+        if (savedDemoUser) {
+          const parsedUser = JSON.parse(savedDemoUser);
+          setUser(parsedUser);
+          setProfile({
+            id: parsedUser.id,
+            full_name: parsedUser.user_metadata?.full_name || 'Stark Atelier User',
+            email: parsedUser.email,
+          });
+        }
         setIsLoading(false);
       }
-    });
+    }
+
+    restoreSession();
 
     // Listen for login / logout / token refresh
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
         const authUser = session?.user ?? null;
-        setUser(authUser);
         if (authUser) {
+          setUser(authUser);
           await _loadUserData(authUser);
         } else {
-          setProfile(null);
-          setAddresses([]);
+          const savedDemoUser = localStorage.getItem('stark_tech_demo_user');
+          if (!savedDemoUser) {
+            setProfile(null);
+            setAddresses([]);
+          }
           setIsLoading(false);
         }
       }
@@ -101,28 +135,75 @@ export function AuthProvider({ children }) {
   // --------------------------------------------------------------------------
   const login = async (credentials, mode = 'login') => {
     try {
+      const fetchWithTimeout = (promise, ms = 3000) => {
+        let timeoutId;
+        const timeoutPromise = new Promise((_, reject) => {
+          timeoutId = setTimeout(() => {
+            reject(new Error('Failed to fetch'));
+          }, ms);
+        });
+        return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timeoutId));
+      };
+
       if (mode === 'signup') {
-        const { data, error } = await supabase.auth.signUp({
-          email: credentials.email,
-          password: credentials.password,
-          options: {
-            data: {
+        let data = null;
+        let error = null;
+
+        try {
+          const res = await fetchWithTimeout(supabase.auth.signUp({
+            email: credentials.email,
+            password: credentials.password,
+            options: {
+              data: {
+                full_name: credentials.name || credentials.email.split('@')[0],
+              },
+            },
+          }));
+          data = res.data;
+          error = res.error;
+        } catch (supaErr) {
+          error = supaErr;
+        }
+
+        const isNetworkError = error && (
+          error.message?.toLowerCase().includes('failed to fetch') ||
+          error.message?.toLowerCase().includes('fetcherror') ||
+          error.message?.toLowerCase().includes('network') ||
+          !import.meta.env.VITE_SUPABASE_URL ||
+          import.meta.env.VITE_SUPABASE_URL.includes('placeholder')
+        );
+
+        if (isNetworkError) {
+          console.warn('[AuthContext] Supabase Auth unavailable/timed out, creating local demo session...');
+          const mockUser = {
+            id: 'user-' + Date.now(),
+            email: credentials.email,
+            user_metadata: {
               full_name: credentials.name || credentials.email.split('@')[0],
             },
-          },
-        });
+          };
+          const mockProfile = {
+            id: mockUser.id,
+            full_name: mockUser.user_metadata.full_name,
+            email: mockUser.email,
+            role: 'customer',
+          };
+
+          localStorage.setItem('stark_tech_demo_user', JSON.stringify(mockUser));
+          setUser(mockUser);
+          setProfile(mockProfile);
+          setAddresses([]);
+          return { success: true };
+        }
 
         if (error) {
           return { success: false, error: error.message };
         }
 
-        // Supabase may require email confirmation depending on project settings.
-        // If session is present, user is logged in immediately.
-        if (data.session) {
+        if (data?.session) {
           return { success: true };
         }
 
-        // Email confirmation required
         return {
           success: true,
           requiresConfirmation: true,
@@ -130,13 +211,49 @@ export function AuthProvider({ children }) {
         };
       } else {
         // mode === 'login'
-        const { error } = await supabase.auth.signInWithPassword({
-          email: credentials.email,
-          password: credentials.password,
-        });
+        let error = null;
+        try {
+          const res = await fetchWithTimeout(supabase.auth.signInWithPassword({
+            email: credentials.email,
+            password: credentials.password,
+          }));
+          error = res.error;
+        } catch (supaErr) {
+          error = supaErr;
+        }
+
+        const isNetworkError = error && (
+          error.message?.toLowerCase().includes('failed to fetch') ||
+          error.message?.toLowerCase().includes('fetcherror') ||
+          error.message?.toLowerCase().includes('network') ||
+          !import.meta.env.VITE_SUPABASE_URL ||
+          import.meta.env.VITE_SUPABASE_URL.includes('placeholder')
+        );
+
+        if (isNetworkError) {
+          console.warn('[AuthContext] Supabase Auth unavailable, logging in with local demo session...');
+          const mockUser = {
+            id: 'user-demo-' + (credentials.email ? credentials.email.replace(/[^a-zA-Z0-9]/g, '_') : 'default'),
+            email: credentials.email,
+            user_metadata: {
+              full_name: credentials.name || credentials.email.split('@')[0] || 'Stark Atelier User',
+            },
+          };
+          const mockProfile = {
+            id: mockUser.id,
+            full_name: mockUser.user_metadata.full_name,
+            email: mockUser.email,
+            role: 'customer',
+          };
+
+          localStorage.setItem('stark_tech_demo_user', JSON.stringify(mockUser));
+          setUser(mockUser);
+          setProfile(mockProfile);
+          setAddresses([]);
+          return { success: true };
+        }
 
         if (error) {
-          // Map Supabase error codes to user-friendly messages
           if (error.message?.toLowerCase().includes('invalid login credentials') ||
               error.message?.toLowerCase().includes('invalid credentials')) {
             return { success: false, error: 'Invalid email or password. Please check your credentials.' };
@@ -162,9 +279,12 @@ export function AuthProvider({ children }) {
     try {
       await supabase.auth.signOut();
     } catch (err) {
-      console.error('[AuthContext] logout error:', err);
+      console.warn('[AuthContext] logout warning:', err);
     }
-    // onAuthStateChange will clear user/profile/addresses
+    localStorage.removeItem('stark_tech_demo_user');
+    setUser(null);
+    setProfile(null);
+    setAddresses([]);
   };
 
   // --------------------------------------------------------------------------

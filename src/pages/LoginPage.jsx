@@ -81,12 +81,9 @@ export default function LoginPage() {
             <div className="w-9 h-9 rounded-xl bg-[#1F2933] text-white flex items-center justify-center font-serif text-lg font-bold group-hover:bg-[#4B5A41] transition-colors shadow-xs">
               S
             </div>
-            <div className="flex flex-col">
+            <div className="flex flex-col justify-center">
               <span className="font-serif tracking-tight text-lg font-bold text-[#1F2933]">
                 STARK TECH
-              </span>
-              <span className="text-[9px] tracking-widest uppercase font-semibold text-[#4B5A41] -mt-0.5">
-                INNOVATION ATELIER
               </span>
             </div>
           </Link>
@@ -291,7 +288,7 @@ export default function LoginPage() {
         {/* Bottom Atelier Footer Note */}
         <div className="relative z-10 text-center shrink-0 pt-1">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-[#4B5A41]">
-            Stark Tech Innovation Atelier
+            Stark Tech
           </p>
         </div>
 
@@ -315,9 +312,6 @@ export default function LoginPage() {
               <div className="flex flex-col items-center">
                 <span className="font-serif tracking-tight text-base font-bold text-[#1F2933]">
                   STARK TECH
-                </span>
-                <span className="text-[8px] tracking-widest uppercase font-semibold text-[#5E6F52] -mt-0.5">
-                  INNOVATION ATELIER
                 </span>
               </div>
             </div>

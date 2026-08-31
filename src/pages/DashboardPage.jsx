@@ -605,7 +605,6 @@ export default function DashboardPage() {
     { path: '/dashboard/orders', label: 'Orders', icon: Package },
     { path: '/dashboard/wishlist', label: 'Saved Items', icon: Heart },
     { path: '/dashboard/addresses', label: 'Addresses', icon: MapPin },
-    { path: '/dashboard/profile', label: 'Profile', icon: User },
   ];
 
   const handleLogout = () => {
@@ -617,7 +616,7 @@ export default function DashboardPage() {
     if (currentPath === '/dashboard/orders') return <DashboardOrdersTab />;
     if (currentPath === '/dashboard/wishlist') return <DashboardWishlistTab />;
     if (currentPath === '/dashboard/addresses') return <DashboardAddressesTab />;
-    if (currentPath === '/dashboard/profile') return <DashboardProfileTab />;
+    if (currentPath === '/dashboard/profile') return <DashboardOverviewTab onNavigateTab={(p) => navigate(p)} />;
     return <DashboardOverviewTab onNavigateTab={(p) => navigate(p)} />;
   };
 

@@ -1,238 +1,289 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
-  ArrowRight, 
-  Check, 
+  ArrowUpRight, 
   Star, 
-  Quote
+  MapPin, 
+  Heart, 
+  Sparkles,
+  Check
 } from 'lucide-react';
+import { businessCategories } from '../data/categories';
 
-export default function OurStory({ onOpenProjectWizard }) {
-  // Studio photoshoot items placed in a compact 3-col x 4-row grid matrix
-  const collageItems = [
-    {
-      id: 'item-1',
-      title: 'Engineer assembling ESP32 microcontroller board',
-      img: '/images/esp32_board.png',
-      gridPos: 'col-span-2 row-span-2',
-      tag: 'IoT Micro-Electronics'
-    },
-    {
-      id: 'item-2',
-      title: '3D printer actively printing precision enclosure',
-      img: '/images/3d_printer.png',
-      gridPos: 'col-span-1 row-span-1',
-      tag: 'Custom 3D Printing'
-    },
-    {
-      id: 'item-3',
-      title: 'Finished warm glowing Lithophane Lamp',
-      img: '/images/tree_lamp.png',
-      gridPos: 'col-span-1 row-span-2',
-      tag: 'Lithophane Lamp'
-    },
-    {
-      id: 'item-4',
-      title: 'Personalized engraved photo frame',
-      img: '/images/couple_frame.png',
-      gridPos: 'col-span-1 row-span-1',
-      tag: 'Personalized Gift'
-    },
-    {
-      id: 'item-5',
-      title: 'Laser engraved custom keychain',
-      img: '/images/keychain.png',
-      gridPos: 'col-span-1 row-span-1',
-      tag: 'Custom Fabrication'
-    },
-    {
-      id: 'item-6',
-      title: 'Porsche scale engineering model',
-      img: '/images/porsche_model.png',
-      gridPos: 'col-span-1 row-span-1',
-      tag: 'Precision Scale Model'
-    },
-    {
-      id: 'item-7',
-      title: 'Modern atelier workbench',
-      img: '/images/workshop_desk.png',
-      gridPos: 'col-span-1 row-span-1',
-      tag: 'Innovation Studio'
-    },
-    {
-      id: 'item-8',
-      title: 'Calibrated engineering tools',
-      img: '/images/precision_tools.png',
-      gridPos: 'col-span-1 row-span-1',
-      tag: 'Lab Instrumentation'
-    }
-  ];
+export default function OurStory() {
+  const navigate = useNavigate();
+  const [activeTabSlug, setActiveTabSlug] = useState('engineering-projects');
+
+  const activeCategory = businessCategories.find(c => c.slug === activeTabSlug) || businessCategories[0];
 
   const handleImgError = (e) => {
     e.target.onerror = null;
-    e.target.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="%23E6E4DF"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="13" fill="%235E6F52">Stark Atelier Photo</text></svg>';
+    e.target.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><rect width="600" height="400" fill="%23E6E4DF"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="14" fill="%235E6F52">Stark Tech Studio</text></svg>';
+  };
+
+  const handleCategoryClick = (slug) => {
+    navigate(`/products?category=${slug}`);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   };
 
   return (
-    <section id="our-story" className="py-16 sm:py-24 bg-[#F3F1EC] border-b border-[#E6E4DF] relative overflow-hidden">
-      {/* Soft Ambient Warm Glow */}
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-gradient-to-br from-[#5E6F52]/8 via-transparent to-[#B08D57]/6 rounded-full blur-3xl pointer-events-none" />
+    <section id="our-story" className="py-12 sm:py-20 bg-[#D9DEC9] border-b border-[#C8CDB8] relative overflow-hidden">
+      
+      {/* Top Section Label */}
+      <div className="text-center mb-6">
+        <span className="text-xs font-mono text-[#525E4A] tracking-wide">
+          / stark tech website
+        </span>
+      </div>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        {/* SECTION HEADER */}
-        <div className="text-center max-w-3xl mx-auto mb-10 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E6E4DF] text-xs font-bold uppercase tracking-wider text-[#5E6F52] shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-[#5E6F52] animate-pulse" />
-            <span>OUR STORY</span>
+        {/* MAIN EDITORIAL BROCHURE CONTAINER */}
+        <div className="bg-[#F5F3EC] border border-[#E1DDD3] rounded-[32px] sm:rounded-[40px] p-6 sm:p-10 lg:p-12 shadow-2xl relative space-y-10 text-[#1F2933]">
+          
+          {/* =========================================================================
+              1. TOP BRAND HEADER (REMOVED DUPLICATE NAV BLOCK & INNOVATION ATELIER TEXT)
+              ========================================================================= */}
+          <div className="space-y-4">
+            
+            {/* Main Header Title Row */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+              
+              {/* Left: Large Bold Brand Title */}
+              <div className="lg:col-span-8 space-y-1">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E8E5DC] border border-[#D8D4C8] text-[10px] font-bold uppercase tracking-wider text-[#5E6F52] mb-2 shadow-2xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#5E6F52]" />
+                  <span>OUR STORY</span>
+                </div>
+                <h1 className="font-sans font-medium text-4xl sm:text-6xl lg:text-7xl tracking-tighter text-[#1C2B1E] uppercase leading-none">
+                  STARK TECH
+                </h1>
+              </div>
+
+              {/* Right: Intro Paragraph & Link */}
+              <div className="lg:col-span-4 space-y-3 lg:pl-4">
+                <p className="text-xs sm:text-sm text-[#525E4A] leading-relaxed font-medium">
+                  The most trusted engineering and custom hardware studio for IoT, Home Automation, 3D Printing & Robotics.
+                </p>
+                <button 
+                  onClick={() => navigate('/categories')}
+                  className="text-xs font-bold text-[#1C2B1E] hover:text-[#5E6F52] inline-flex items-center gap-1 uppercase tracking-wider group cursor-pointer"
+                >
+                  <span>Explore Categories</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                </button>
+              </div>
+
+            </div>
+
           </div>
 
-          <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-serif font-normal text-[#1F2933] leading-[1.14] tracking-tight">
-            Where Ideas Leave the Sketchbook. <br />
-            <span className="italic text-[#5E6F52]">Designed with Purpose. Built with Precision.</span>
-          </h2>
-        </div>
+          {/* =========================================================================
+              2. WIDE HERO BANNER IMAGE BLOCK
+              ========================================================================= */}
+          <div className="relative rounded-[24px] sm:rounded-[32px] overflow-hidden h-[240px] sm:h-[320px] lg:h-[380px] bg-[#E8E5DC] border border-[#D8D4C8] shadow-sm">
+            <img 
+              src="/images/workshop_desk.png" 
+              alt="Stark Tech Workbench Studio" 
+              onError={handleImgError}
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute top-4 left-4 bg-[#F5F3EC]/90 backdrop-blur-md px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-[#2E3E2B] border border-[#D8D4C8]">
+              / WORKSHOP &amp; LAB
+            </div>
+          </div>
 
-        {/* IMAGE COLLAGE MATRIX (SINGLE COLUMN FLOW) */}
-        <div className="max-w-3xl mx-auto mb-12">
-          <div className="bg-white rounded-[28px] p-3.5 sm:p-4 border border-[#E6E4DF] shadow-soft relative group w-full">
+          {/* =========================================================================
+              3. MIDDLE EDITORIAL GRID SECTION (3 COLUMNS: LEFT IMG, CENTER COPY, RIGHT TALL IMG)
+              ========================================================================= */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
             
-            {/* 3-Col x 4-Row Grid Container */}
-            <div className="grid grid-cols-3 grid-rows-4 gap-2 h-[380px] sm:h-[460px] w-full">
-              {collageItems.map((item) => (
-                <div 
-                  key={item.id}
-                  className={`relative rounded-xl sm:rounded-2xl overflow-hidden bg-[#F8F7F4] border border-[#E6E4DF]/70 shadow-xs ${item.gridPos} transition-all duration-300 hover:scale-[1.02] hover:z-10 group/img`}
+            {/* Left Column (Span 4): Medium Rounded Image Block */}
+            <div className="lg:col-span-4 rounded-[24px] overflow-hidden bg-[#E8E5DC] border border-[#D8D4C8] min-h-[260px] sm:min-h-[300px]">
+              <img 
+                src="/images/esp32_board.png" 
+                alt="IoT Electronics Build" 
+                onError={handleImgError}
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            {/* Middle Column (Span 5): Main Copy + "Why Choose Us?" */}
+            <div className="lg:col-span-5 flex flex-col justify-between space-y-6">
+              
+              {/* About Us Header & Text */}
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#525E4A]">
+                  <span className="text-[#2E3E2B]">★</span>
+                  <span>ABOUT US</span>
+                </div>
+
+                <h2 className="font-sans font-bold text-2xl sm:text-3xl text-[#1C2B1E] leading-tight">
+                  The Highest Level of Precision, Craft and Service
+                </h2>
+
+                <p className="text-xs sm:text-sm text-[#525E4A] leading-relaxed text-justify">
+                  Stark Tech was built around a simple belief: the most valuable ideas are those that can be physically built and tested. From custom electronic circuits and IoT automation controllers to high-resolution 3D prints, we combine technical rigor with meticulous craftsmanship.
+                </p>
+
+                <button 
+                  onClick={() => navigate('/categories')}
+                  className="text-xs font-bold text-[#1C2B1E] hover:text-[#5E6F52] inline-flex items-center gap-1 uppercase tracking-wider group cursor-pointer pt-1"
                 >
-                  <img 
-                    src={item.img} 
-                    alt={item.title}
-                    onError={handleImgError}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover/img:scale-105"
-                    loading="lazy"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity duration-300 flex items-end p-2">
-                    <span className="text-[9px] font-semibold text-white/95 bg-black/40 backdrop-blur-xs px-2 py-0.5 rounded-full">
-                      {item.tag}
-                    </span>
+                  <span>More About Us</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                </button>
+              </div>
+
+              {/* Why Choose Us? Section */}
+              <div className="pt-6 border-t border-[#E1DDD3] space-y-4">
+                <h3 className="font-sans font-bold text-lg text-[#1C2B1E]">
+                  Why Choose Us?
+                </h3>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Feature 1 */}
+                  <div className="space-y-1 pr-2">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-bold text-xs text-[#1C2B1E]">Professional team</h4>
+                      <Star className="w-3.5 h-3.5 text-[#525E4A]" />
+                    </div>
+                    <p className="text-[11px] text-[#636D5B] leading-relaxed">
+                      Years of experience in hardware, firmware, and custom fabrication.
+                    </p>
+                  </div>
+
+                  {/* Feature 2 */}
+                  <div className="space-y-1 pl-2 sm:border-l border-[#E1DDD3]">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-bold text-xs text-[#1C2B1E]">Flexibility</h4>
+                      <MapPin className="w-3.5 h-3.5 text-[#525E4A]" />
+                    </div>
+                    <p className="text-[11px] text-[#636D5B] leading-relaxed">
+                      From custom electronics to 3D printing — tailored to your exact specs.
+                    </p>
                   </div>
                 </div>
-              ))}
+              </div>
+
             </div>
 
-            {/* Floating Badge 1: Top Left */}
-            <div className="absolute -top-3.5 -left-2 sm:-left-4 bg-white border border-[#E6E4DF] py-1.5 px-3.5 rounded-full shadow-md flex items-center gap-2 transition-transform duration-300 hover:scale-105 z-20">
-              <div className="w-4 h-4 rounded-full bg-[#5E6F52] flex items-center justify-center text-white shrink-0">
-                <Check className="w-3 h-3 stroke-[2.5]" />
-              </div>
-              <span className="text-[11px] font-semibold text-[#1F2933] tracking-tight">
-                Engineered & Fabricated In-House
-              </span>
-            </div>
-
-            {/* Floating Badge 2: Bottom Right */}
-            <div className="absolute -bottom-3.5 -right-2 sm:-right-4 bg-white border border-[#E6E4DF] py-1.5 px-3.5 rounded-full shadow-md flex items-center gap-2 transition-transform duration-300 hover:scale-105 z-20">
-              <div className="flex text-[#B08D57]">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-3 h-3 fill-[#B08D57] stroke-none" />
-                ))}
-              </div>
-              <span className="text-[11px] font-semibold text-[#1F2933] tracking-tight">
-                Trusted by Makers & Engineers
-              </span>
+            {/* Right Column (Span 3): Tall Portrait Image Block */}
+            <div className="lg:col-span-3 rounded-[24px] overflow-hidden bg-[#E8E5DC] border border-[#D8D4C8] min-h-[340px]">
+              <img 
+                src="/images/tree_lamp.png" 
+                alt="Lithophane Lamp Architecture" 
+                onError={handleImgError}
+                className="w-full h-full object-cover"
+              />
             </div>
 
           </div>
+
+          {/* =========================================================================
+              4. "WHAT WE OFFER" SERVICES SECTION (6 EXACT CATEGORIES)
+              ========================================================================= */}
+          <div id="capabilities" className="pt-10 border-t border-[#E1DDD3] space-y-8">
+            
+            {/* Header */}
+            <div className="text-center max-w-xl mx-auto space-y-2">
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#525E4A]">
+                <Heart className="w-3 h-3 text-[#2E3E2B] fill-[#2E3E2B]" />
+                <span>SERVICES</span>
+              </div>
+
+              <h2 className="font-sans font-bold text-3xl sm:text-4xl text-[#1C2B1E]">
+                What We Offer
+              </h2>
+
+              <p className="text-xs sm:text-sm text-[#525E4A]">
+                Explore our six core engineering and custom hardware creation categories.
+              </p>
+            </div>
+
+            {/* 3-Column Interactive Layout: 6 Category Pills | Active Image | Detail Card */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              
+              {/* Left Column (5 Cols): Vertical Pill Tabs for 6 Categories */}
+              <div className="lg:col-span-5 flex flex-col justify-center gap-2">
+                {businessCategories.map((cat) => {
+                  const isActive = activeTabSlug === cat.slug;
+                  return (
+                    <button
+                      key={cat.id}
+                      onClick={() => setActiveTabSlug(cat.slug)}
+                      className={`w-full text-left px-4 py-3 rounded-2xl font-semibold text-xs sm:text-sm transition-all duration-200 cursor-pointer flex items-center justify-between ${
+                        isActive
+                          ? 'bg-[#2E3E2B] text-white shadow-md'
+                          : 'bg-[#E8E5DC] text-[#1C2B1E] hover:bg-[#DFDBCF]'
+                      }`}
+                    >
+                      <span>{cat.name}</span>
+                      <span className="text-[10px] opacity-80">{cat.itemCount} Items</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Middle Column (4 Cols): Active Category Image */}
+              <div className="lg:col-span-4 rounded-[24px] overflow-hidden bg-[#E8E5DC] border border-[#D8D4C8] min-h-[260px] sm:min-h-[300px]">
+                <img 
+                  src={activeCategory.image} 
+                  alt={activeCategory.name}
+                  onError={handleImgError}
+                  className="w-full h-full object-cover transition-all duration-500"
+                />
+              </div>
+
+              {/* Right Column (3 Cols): Category Detail Card */}
+              <div className="lg:col-span-3 flex flex-col justify-between space-y-4 p-2">
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#525E4A]">
+                    <span className="text-[#2E3E2B]">★</span>
+                    <span>{activeCategory.tagline}</span>
+                  </div>
+
+                  <h3 className="font-sans font-bold text-xl text-[#1C2B1E] leading-snug">
+                    {activeCategory.name}
+                  </h3>
+
+                  <p className="text-xs text-[#525E4A] leading-relaxed">
+                    {activeCategory.description}
+                  </p>
+
+                  <div className="p-3 rounded-2xl bg-[#E8E5DC] border border-[#D8D4C8] flex items-center gap-2 text-xs text-[#1C2B1E] font-medium">
+                    <Sparkles className="w-4 h-4 text-[#2E3E2B] shrink-0" />
+                    <span>{activeCategory.itemCount} items available in catalog</span>
+                  </div>
+                </div>
+
+                {/* Bottom Action Link */}
+                <div className="pt-2">
+                  <button 
+                    onClick={() => handleCategoryClick(activeCategory.slug)}
+                    className="text-xs font-bold text-[#1C2B1E] hover:text-[#5E6F52] inline-flex items-center gap-1 uppercase tracking-wider group cursor-pointer"
+                  >
+                    <span>View Category</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
         </div>
 
-        {/* SINGLE MAIN STORY COLUMN (JUSTIFIED PARAGRAPHS) */}
-        <div className="max-w-3xl mx-auto space-y-6 text-[#1F2933]">
-          
-          {/* Paragraph 1 */}
-          <p className="text-justify text-[#1F2933] font-medium text-base sm:text-lg leading-relaxed">
-            At Stark Tech, we believe the most interesting ideas are the ones that can be built. A sketch, a problem, a rough prototype, or a product idea that does not exist yet — these are the beginnings of what we do. Stark Tech was created with a simple purpose: <strong className="font-semibold text-[#1F2933]">to turn ideas into thoughtfully designed, engineered, and tangible solutions.</strong>
-          </p>
-          
-          {/* Paragraph 2 */}
-          <p className="text-justify text-[#667085] text-base sm:text-lg leading-relaxed">
-            We work at the intersection of <strong className="font-semibold text-[#1F2933]">engineering, technology, customization, and craftsmanship</strong>. From IoT systems and smart-home automation to safety solutions, robotics, custom electronics, and 3D-printed products, every project begins with understanding the problem and building with purpose.
-          </p>
-
-          {/* Paragraph 3 - Highlight Callout Box */}
-          <div className="bg-white/90 border-l-4 border-[#5E6F52] p-5 sm:p-6 rounded-r-2xl text-base sm:text-lg text-[#1F2933] leading-relaxed shadow-xs space-y-3 my-2 text-left">
-            <p className="text-justify text-[#667085] leading-relaxed">
-              What makes our approach different is that we do not see engineering and design as separate worlds. A smart device should work reliably, but it should also feel considered. A prototype should not only prove an idea; it should help move that idea closer to becoming real.
-            </p>
-            <p className="font-serif italic text-lg sm:text-xl text-[#1F2933] pt-1">
-              "Technology becomes more meaningful when engineering meets human intent."
-            </p>
-          </div>
-
-          {/* Paragraph 4 */}
-          <p className="text-justify text-[#667085] text-base sm:text-lg leading-relaxed">
-            Our workbench is where these ideas take shape. Circuit boards, sensors, microcontrollers, mechanical parts, digital designs, prototypes, and 3D-printed components all become part of the process. We experiment, test, refine, and build again until the solution becomes stronger, clearer, and more useful.
-          </p>
-
-          {/* Paragraph 5 */}
-          <p className="text-justify text-[#667085] text-base sm:text-lg leading-relaxed">
-            From <strong className="font-semibold text-[#1F2933]">smart door locks and home automation systems to safety devices, robotics projects, custom electronics, and 3D-printed creations</strong>, we build with practical purpose in mind: solving everyday problems, improving safety, simplifying experiences, enabling creativity, and bringing imagined ideas into the physical world.
-          </p>
-
-          {/* Paragraph 6 - Atelier Philosophy Box */}
-          <div className="bg-white/70 border border-[#E6E4DF] rounded-2xl p-5 sm:p-6 space-y-2 my-2 text-left shadow-xs">
-            <h4 className="font-serif font-bold text-lg text-[#1F2933]">
-              The Innovation Atelier Philosophy
-            </h4>
-            <p className="text-justify text-[#667085] text-base sm:text-lg leading-relaxed">
-              To us, an atelier is more than a workshop. It is a place where ideas are explored carefully and transformed through skill, experimentation, and attention to detail. Stark Tech brings that philosophy into engineering — combining technical precision with the character of something thoughtfully made.
-            </p>
-          </div>
-
-          {/* Paragraph 7 */}
-          <p className="text-justify text-[#667085] text-base sm:text-lg leading-relaxed">
-            We are still building, learning, and pushing what we can create. Every project gives us a new problem to understand, a new technology to explore, and another opportunity to turn something imagined into something real.
-          </p>
-
-          {/* CTA Box */}
-          <div className="pt-6 my-4 border-t border-[#E6E4DF] flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/90 p-5 rounded-2xl border border-[#E6E4DF] shadow-xs">
-            <div className="space-y-0.5 text-left">
-              <span className="text-sm font-semibold text-[#1F2933]">Have an idea you want to build?</span>
-              <p className="text-xs text-[#667085]">Collaborate directly with our atelier engineers on your build.</p>
-            </div>
-
-            <button 
-              type="button"
-              onClick={onOpenProjectWizard}
-              className="btn-pill-primary py-3 px-7 text-sm group shadow-xs hover:shadow-md shrink-0 cursor-pointer"
-            >
-              <span>Start a Project</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </button>
-          </div>
-
-          {/* SIGNATURE QUOTE: Centered Section Ending */}
-          <div className="mt-14 pt-10 border-t border-[#E6E4DF]/80 text-center relative">
-            
-            <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#5E6F52]/10 border border-[#5E6F52]/20 shadow-xs mb-3 text-[#5E6F52]">
-              <Quote className="w-4 h-4 rotate-180" />
-            </div>
-
-            <blockquote className="text-xl sm:text-2xl md:text-3xl font-serif italic font-normal text-[#1F2933] leading-snug tracking-tight mb-4">
-              "Stark Tech is where custom design meets engineering — where ideas leave the sketchbook and become something you can see, touch, use, and build upon."
-            </blockquote>
-
-            <div className="flex items-center justify-center gap-2">
-              <span className="h-px w-8 bg-[#5E6F52]/40" />
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#5E6F52]">
-                Stark Tech Innovation Atelier
-              </p>
-              <span className="h-px w-8 bg-[#5E6F52]/40" />
-            </div>
-
-          </div>
-
+        {/* Bottom Annotation Label */}
+        <div className="text-center mt-6">
+          <span className="text-xs font-mono text-[#525E4A] tracking-wide">
+            / starktech.atelier
+          </span>
         </div>
 
       </div>
+
     </section>
   );
 }

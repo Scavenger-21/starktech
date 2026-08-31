@@ -36,7 +36,7 @@ export const products = [
       { name: "Base Material", options: ["Natural Walnut", "Nordic Birch", "Matte Black Oak"] }
     ],
     customizationFields: [
-      { id: "photo_upload", label: "Upload Custom Photo for Lithophane", type: "upload", required: true },
+      { id: "photo_upload", label: "Upload Custom Photo for Lithophane", type: "upload", required: false },
       { id: "engraving_text", label: "Custom Wooden Base Engraving Text", type: "text", placeholder: "e.g. Happy Anniversary 2026", required: false }
     ]
   },
@@ -72,7 +72,7 @@ export const products = [
       { name: "Accent Color", options: ["Brushed Gold", "Matte Silver", "Rose Gold"] }
     ],
     customizationFields: [
-      { id: "name_line1", label: "Primary Name / Designation", type: "text", placeholder: "e.g. Dr. Alex Mercer", required: true },
+      { id: "name_line1", label: "Primary Name / Designation", type: "text", placeholder: "e.g. Dr. Alex Mercer", required: false },
       { id: "title_line2", label: "Sub-Title / Department", type: "text", placeholder: "e.g. Chief Technical Officer", required: false }
     ]
   },

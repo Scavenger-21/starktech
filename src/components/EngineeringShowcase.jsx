@@ -92,19 +92,17 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
         <div className="mb-10">
           <span className="text-xs font-semibold uppercase tracking-widest text-[#5E6F52]">Hardware & Firmware Prototyping</span>
           <h2 className="text-3xl sm:text-4xl font-serif text-[#1F2933] mt-1">
-            Featured Engineering Projects
+            Featured Products
           </h2>
         </div>
 
         {/* 4 Cards Grid - 4 per row on Desktop (lg:grid-cols-4) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           {featuredEngineering.map((proj) => {
-            const isJustAdded = addedItems[proj.id];
-
             return (
               <div 
                 key={proj.id}
-                className="group bg-white rounded-[24px] p-4 border border-[#E6E4DF] shadow-soft shadow-soft-hover transition-all duration-300 flex flex-col justify-between"
+                className="group bg-white rounded-[24px] p-4.5 border border-[#E6E4DF] shadow-soft shadow-soft-hover transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
                   {/* Visual Image with Hover Zoom */}
@@ -143,7 +141,7 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
                   </p>
 
                   {/* Tech Stack Pills */}
-                  <div className="flex flex-wrap gap-1 mb-4">
+                  <div className="flex flex-wrap gap-1">
                     {proj.techStack.map((tech, i) => (
                       <span 
                         key={i}
@@ -154,37 +152,6 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
                     ))}
                   </div>
                 </div>
-
-                {/* 2 Vertical Full-Width Action Buttons */}
-                <div className="pt-3 border-t border-[#E6E4DF] flex flex-col gap-2">
-                  <button 
-                    onClick={() => handleAdd(proj)}
-                    className={`w-full btn-pill-primary text-xs py-2 justify-center gap-1.5 ${
-                      isJustAdded ? 'bg-[#5E6F52] text-white' : ''
-                    }`}
-                  >
-                    {isJustAdded ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Added to Bag</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingBag className="w-3.5 h-3.5" />
-                        <span>Add to Bag</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button 
-                    onClick={() => handleCustomiseClick(proj)}
-                    className="w-full btn-pill-secondary text-xs py-1.5 justify-center gap-1.5 hover:border-[#1F2933]"
-                  >
-                    <Sliders className="w-3.5 h-3.5 text-[#5E6F52]" />
-                    <span>Customise Spec</span>
-                  </button>
-                </div>
-
               </div>
             );
           })}
@@ -225,7 +192,7 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
               {selectedProject.shortDescription}
             </p>
 
-            <div className="mb-4">
+            <div className="mb-2">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-[#1F2933] mb-2">Deliverables Included</h4>
               <div className="grid grid-cols-2 gap-2">
                 {selectedProject.deliverables.map((del, idx) => (
@@ -235,31 +202,6 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
                   </div>
                 ))}
               </div>
-            </div>
-
-            <div className="pt-4 flex gap-3">
-              <button 
-                onClick={() => {
-                  handleAdd(selectedProject);
-                  setSelectedProject(null);
-                }}
-                className="flex-1 btn-pill-primary justify-center py-2.5 text-xs gap-2"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                <span>Add to Bag</span>
-              </button>
-
-              <button 
-                onClick={() => {
-                  const projToCustomise = selectedProject;
-                  setSelectedProject(null);
-                  handleCustomiseClick(projToCustomise);
-                }}
-                className="flex-1 btn-pill-accent justify-center py-2.5 text-xs gap-2"
-              >
-                <Sliders className="w-4 h-4" />
-                <span>Customise Spec</span>
-              </button>
             </div>
 
           </div>

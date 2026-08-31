@@ -70,21 +70,8 @@ export default function Hero({ onOpenProjectWizard, onBrowseCollection }) {
               <span className="italic text-[#5E6F52]">Take Physical Form.</span>
             </h1>
 
-            {/* Underneath Tagline */}
-            <p className="text-xs sm:text-sm font-semibold text-[#5E6F52] tracking-wide animate-hero-text delay-100 flex items-center gap-2 flex-wrap leading-relaxed">
-              <span>IoT Systems</span>
-              <span className="text-[#B08D57] font-bold">·</span>
-              <span>Home Automation</span>
-              <span className="text-[#B08D57] font-bold">·</span>
-              <span>Safety Solutions</span>
-              <span className="text-[#B08D57] font-bold">·</span>
-              <span>3D Printing</span>
-              <span className="text-[#B08D57] font-bold">·</span>
-              <span>Custom Engineering</span>
-            </p>
-
             {/* Action Button */}
-            <div className="flex flex-wrap items-center gap-3.5 pt-2 animate-hero-text delay-200">
+            <div className="flex flex-wrap items-center gap-3.5 pt-1 animate-hero-text delay-100">
               <button 
                 onClick={onBrowseCollection}
                 className="btn-pill-accent text-sm py-3 font-semibold px-8 shadow-xs hover:shadow-md cursor-pointer"

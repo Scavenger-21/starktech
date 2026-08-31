@@ -72,7 +72,7 @@ export default function CartPage() {
               </div>
               <div>
                 <h1 className="text-2xl sm:text-3xl font-serif text-[#1F2933] tracking-tight">
-                  Your Atelier Bag
+                  Your Bag
                 </h1>
                 <span className="text-xs text-[#667085]">
                   {totalItems} {totalItems === 1 ? 'item' : 'items'} ready for checkout

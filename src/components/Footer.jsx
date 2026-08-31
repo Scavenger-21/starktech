@@ -14,9 +14,8 @@ export default function Footer({ onOpenProjectWizard }) {
               <div className="w-9 h-9 rounded-xl bg-[#5E6F52] text-white flex items-center justify-center font-serif text-lg font-bold">
                 S
               </div>
-              <div className="flex flex-col">
-                <span className="font-serif tracking-tight text-xl font-bold text-white">STARK TECH</span>
-                <span className="text-[10px] tracking-widest uppercase font-medium text-[#B08D57] -mt-1">Innovation Atelier</span>
+              <div className="flex flex-col justify-center">
+                <span className="font-serif tracking-tight text-xl font-normal text-white">STARK TECH</span>
               </div>
             </div>
 
@@ -65,7 +64,7 @@ export default function Footer({ onOpenProjectWizard }) {
             <ul className="space-y-2.5 text-xs text-white/70">
               <li className="flex items-center gap-2">
                 <MapPin className="w-3.5 h-3.5 text-[#B08D57] shrink-0" />
-                <span>Innovation Park, Suite 402</span>
+                <span>Start Tech Consultancy</span>
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-[#5E6F52] shrink-0" />
@@ -73,7 +72,7 @@ export default function Footer({ onOpenProjectWizard }) {
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="w-3.5 h-3.5 text-[#B08D57] shrink-0" />
-                <span>build@starktech.atelier</span>
+                <span>starktechconsultancy@gmail.com</span>
               </li>
             </ul>
           </div>
@@ -82,7 +81,7 @@ export default function Footer({ onOpenProjectWizard }) {
 
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-[11px] text-white/50 gap-4">
-          <p>© {new Date().getFullYear()} Stark Tech Atelier. All Rights Reserved.</p>
+          <p>© {new Date().getFullYear()} Stark Tech. All Rights Reserved.</p>
           <div className="flex items-center gap-6">
             <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
             <a href="#" className="hover:text-white transition-colors">Terms of Service</a>

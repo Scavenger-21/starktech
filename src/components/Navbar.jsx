@@ -65,8 +65,9 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
   // Get only the user's first name
   const getUserFirstName = () => {
     if (!user) return '';
-    if (user.name && user.name.trim()) {
-      return user.name.trim().split(' ')[0];
+    const fullName = user.user_metadata?.full_name || user.name || '';
+    if (fullName && fullName.trim()) {
+      return fullName.trim().split(' ')[0];
     }
     if (user.email) {
       const prefix = user.email.split('@')[0];
@@ -95,9 +96,8 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
             <div className="w-9 h-9 rounded-xl bg-[#1F2933] text-white flex items-center justify-center font-serif text-lg font-bold group-hover:bg-[#5E6F52] transition-colors duration-300 shadow-xs">
               S
             </div>
-            <div className="flex flex-col">
-              <span className="font-serif tracking-tight text-xl font-bold text-[#1F2933]">STARK TECH</span>
-              <span className="text-[10px] tracking-widest uppercase font-medium text-[#5E6F52] -mt-1">Innovation Atelier</span>
+            <div className="flex flex-col justify-center">
+              <span className="font-serif tracking-tight text-xl font-normal text-[#1F2933]">STARK TECH</span>
             </div>
           </Link>
 
@@ -113,7 +113,7 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
               Home
             </Link>
 
-            {/* Direct Products Navigation Button — NO DROPDOWN */}
+            {/* Direct Product Categories Navigation Button — NO DROPDOWN */}
             <Link
               to="/categories"
               onClick={handleProductsClick}
@@ -123,7 +123,7 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
                   : 'text-[#1F2933]/80 hover:text-[#5E6F52] hover:bg-[#F8F7F4]'
               }`}
             >
-              Products
+              Product Categories
             </Link>
 
             <a
@@ -221,7 +221,7 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
                 onClick={handleProductsClick}
                 className="text-sm font-medium text-[#1F2933] py-2 px-3 rounded-xl hover:bg-[#F8F7F4] hover:text-[#5E6F52]"
               >
-                Products
+                Product Categories
               </Link>
 
               <a

@@ -110,7 +110,7 @@ export const businessCategories = [
   {
     id: "cat-elec",
     slug: "sensors-electronics",
-    name: "Sensors, Circuit Boards & Electronics",
+    name: "Electronic Components",
     tagline: "Sensors, Boards & Modules",
     description: "ESP32, Arduino, Raspberry Pi, environmental sensors, motor drivers, and PCBs.",
     image: "https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?q=80&w=1000&auto=format&fit=crop",
@@ -119,8 +119,8 @@ export const businessCategories = [
   {
     id: "cat-other",
     slug: "other-electronics",
-    name: "Other Electronics",
-    tagline: "Components & Accessories",
+    name: "Electronic Accessories",
+    tagline: "Components & Hardware Accessories",
     description: "Power modules, connectors, relays, hardware prototyping components, and electronic accessories.",
     image: "https://images.unsplash.com/photo-1555680202-c86f0e12f086?q=80&w=1000&auto=format&fit=crop",
     itemCount: 12
