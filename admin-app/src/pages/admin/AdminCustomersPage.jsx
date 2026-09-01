@@ -24,45 +24,45 @@ function CustomerDetailDrawer({ customer, onClose }) {
   }, [customer.id]);
 
   const STATUS_COLORS = {
-    pending: 'text-amber-400', processing: 'text-blue-400',
-    shipped: 'text-purple-400', delivered: 'text-emerald-400', cancelled: 'text-red-400',
+    pending: 'text-amber-600', processing: 'text-blue-600',
+    shipped: 'text-purple-600', delivered: 'text-emerald-600', cancelled: 'text-red-500',
   };
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative bg-[#13151f] border-l border-[#1e2235] w-full max-w-xl overflow-y-auto shadow-2xl">
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#1e2235]">
+      <div className="absolute inset-0 bg-black/20" onClick={onClose} />
+      <div className="relative bg-white border-l border-[#E6E4DF] w-full max-w-xl overflow-y-auto shadow-2xl">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-[#E6E4DF]">
           <div>
-            <h2 className="text-base font-semibold text-white">{customer.full_name ?? '(No name)'}</h2>
-            <p className="text-xs text-[#8b92a5]">{customer.email}</p>
+            <h2 className="text-base font-semibold text-[#1F2933]">{customer.full_name ?? '(No name)'}</h2>
+            <p className="text-xs text-[#667085]">{customer.email}</p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-md text-[#8b92a5] hover:text-white hover:bg-[#1e2235]">
+          <button onClick={onClose} className="p-1.5 rounded-md text-[#667085] hover:text-[#1F2933] hover:bg-[#F3F1EC]">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
         </div>
 
         <div className="p-6 space-y-6">
           {/* Profile */}
-          <div className="bg-[#0F1117] border border-[#1e2235] rounded-lg p-4 space-y-2">
-            <h3 className="text-xs font-semibold text-[#8b92a5] uppercase tracking-wider mb-3">Profile</h3>
-            <div className="flex justify-between text-sm"><span className="text-[#8b92a5]">Name</span><span className="text-white">{customer.full_name ?? '—'}</span></div>
-            <div className="flex justify-between text-sm"><span className="text-[#8b92a5]">Email</span><span className="text-white">{customer.email ?? '—'}</span></div>
-            <div className="flex justify-between text-sm"><span className="text-[#8b92a5]">Phone</span><span className="text-white">{customer.phone ?? '—'}</span></div>
-            <div className="flex justify-between text-sm"><span className="text-[#8b92a5]">Member Since</span><span className="text-white">{new Date(customer.created_at).toLocaleDateString('en-IN')}</span></div>
+          <div className="bg-[#F8F7F4] border border-[#E6E4DF] rounded-lg p-4 space-y-2">
+            <h3 className="text-xs font-semibold text-[#667085] uppercase tracking-wider mb-3">Profile</h3>
+            <div className="flex justify-between text-sm"><span className="text-[#667085]">Name</span><span className="text-[#1F2933]">{customer.full_name ?? '—'}</span></div>
+            <div className="flex justify-between text-sm"><span className="text-[#667085]">Email</span><span className="text-[#1F2933]">{customer.email ?? '—'}</span></div>
+            <div className="flex justify-between text-sm"><span className="text-[#667085]">Phone</span><span className="text-[#1F2933]">{customer.phone ?? '—'}</span></div>
+            <div className="flex justify-between text-sm"><span className="text-[#667085]">Member Since</span><span className="text-[#1F2933]">{new Date(customer.created_at).toLocaleDateString('en-IN')}</span></div>
           </div>
 
           {/* Addresses */}
           <div>
-            <h3 className="text-xs font-semibold text-[#8b92a5] uppercase tracking-wider mb-3">Addresses ({addresses.length})</h3>
-            {loading ? <div className="h-16 bg-[#1e2235] rounded animate-pulse" /> : addresses.length === 0 ? (
-              <p className="text-sm text-[#8b92a5]">No saved addresses.</p>
+            <h3 className="text-xs font-semibold text-[#667085] uppercase tracking-wider mb-3">Addresses ({addresses.length})</h3>
+            {loading ? <div className="h-16 bg-[#F3F1EC] rounded animate-pulse" /> : addresses.length === 0 ? (
+              <p className="text-sm text-[#667085]">No saved addresses.</p>
             ) : (
               <div className="space-y-2">
                 {addresses.map((a) => (
-                  <div key={a.id} className="bg-[#0F1117] border border-[#1e2235] rounded-lg p-3 text-sm">
-                    <p className="text-white font-medium">{a.full_name} {a.is_default && <span className="ml-2 text-xs text-[#6366f1]">Default</span>}</p>
-                    <p className="text-[#8b92a5]">{a.address_line_1}, {a.city}, {a.state} – {a.postal_code}</p>
+                  <div key={a.id} className="bg-[#F8F7F4] border border-[#E6E4DF] rounded-lg p-3 text-sm">
+                    <p className="text-[#1F2933] font-medium">{a.full_name} {a.is_default && <span className="ml-2 text-xs text-[#5E6F52]">Default</span>}</p>
+                    <p className="text-[#667085]">{a.address_line_1}, {a.city}, {a.state} – {a.postal_code}</p>
                   </div>
                 ))}
               </div>
@@ -71,20 +71,20 @@ function CustomerDetailDrawer({ customer, onClose }) {
 
           {/* Order history */}
           <div>
-            <h3 className="text-xs font-semibold text-[#8b92a5] uppercase tracking-wider mb-3">Order History ({orders.length})</h3>
-            {loading ? <div className="space-y-2">{[1,2].map((i) => <div key={i} className="h-10 bg-[#1e2235] rounded animate-pulse" />)}</div> : orders.length === 0 ? (
-              <p className="text-sm text-[#8b92a5]">No orders yet.</p>
+            <h3 className="text-xs font-semibold text-[#667085] uppercase tracking-wider mb-3">Order History ({orders.length})</h3>
+            {loading ? <div className="space-y-2">{[1,2].map((i) => <div key={i} className="h-10 bg-[#F3F1EC] rounded animate-pulse" />)}</div> : orders.length === 0 ? (
+              <p className="text-sm text-[#667085]">No orders yet.</p>
             ) : (
               <div className="space-y-2">
                 {orders.map((o) => (
-                  <div key={o.id} className="flex items-center justify-between bg-[#0F1117] border border-[#1e2235] rounded-lg px-4 py-3">
+                  <div key={o.id} className="flex items-center justify-between bg-[#F8F7F4] border border-[#E6E4DF] rounded-lg px-4 py-3">
                     <div>
-                      <p className="text-xs text-[#6366f1] font-mono">{o.order_number}</p>
-                      <p className="text-xs text-[#8b92a5]">{new Date(o.created_at).toLocaleDateString('en-IN')}</p>
+                      <p className="text-xs text-[#5E6F52] font-mono">{o.order_number}</p>
+                      <p className="text-xs text-[#667085]">{new Date(o.created_at).toLocaleDateString('en-IN')}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm text-white font-medium">₹{Number(o.total_amount).toLocaleString('en-IN')}</p>
-                      <p className={`text-xs capitalize ${STATUS_COLORS[o.status] ?? 'text-[#8b92a5]'}`}>{o.status}</p>
+                      <p className="text-sm text-[#1F2933] font-medium">₹{Number(o.total_amount).toLocaleString('en-IN')}</p>
+                      <p className={`text-xs capitalize ${STATUS_COLORS[o.status] ?? 'text-[#667085]'}`}>{o.status}</p>
                     </div>
                   </div>
                 ))}
@@ -135,53 +135,53 @@ export default function AdminCustomersPage() {
         {selected && <CustomerDetailDrawer customer={selected} onClose={() => setSelected(null)} />}
 
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-white">Customers</h1>
-          <p className="text-sm text-[#8b92a5] mt-1">{total} registered customers</p>
+          <h1 className="text-2xl font-bold text-[#1F2933]">Customers</h1>
+          <p className="text-sm text-[#667085] mt-1">{total} registered customers</p>
         </div>
 
         <div className="relative mb-6">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4b5267]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A0A8B0]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
           <input type="search" placeholder="Search by name or email…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }}
-            className="w-full max-w-md pl-10 pr-4 py-2.5 bg-[#13151f] border border-[#1e2235] rounded-lg text-white text-sm placeholder-[#4b5267] focus:outline-none focus:border-[#6366f1] transition-colors" />
+            className="w-full max-w-md pl-10 pr-4 py-2.5 bg-white border border-[#E6E4DF] rounded-lg text-[#1F2933] text-sm placeholder-[#A0A8B0] focus:outline-none focus:border-[#5E6F52] transition-colors" />
         </div>
 
-        {error && <div className="mb-4 px-4 py-3 bg-red-900/20 border border-red-500/30 rounded-lg text-red-300 text-sm">{error}</div>}
+        {error && <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">{error}</div>}
 
-        <div className="bg-[#13151f] border border-[#1e2235] rounded-xl overflow-hidden">
+        <div className="bg-white border border-[#E6E4DF] rounded-xl overflow-hidden" style={{ boxShadow: '0 4px 16px -4px rgba(31,41,51,0.04)' }}>
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-[#8b92a5] text-xs uppercase tracking-wider border-b border-[#1e2235]">
+              <tr className="text-[#667085] text-xs uppercase tracking-wider border-b border-[#E6E4DF] bg-[#F8F7F4]">
                 <th className="text-left px-4 py-3 font-medium">Customer</th>
                 <th className="text-left px-4 py-3 font-medium hidden md:table-cell">Phone</th>
                 <th className="text-left px-4 py-3 font-medium hidden lg:table-cell">Member Since</th>
                 <th className="text-right px-4 py-3 font-medium">Details</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1e2235]">
+            <tbody className="divide-y divide-[#E6E4DF]">
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i}>{Array.from({ length: 4 }).map((_, j) => <td key={j} className="px-4 py-3"><div className="h-4 bg-[#1e2235] rounded animate-pulse" /></td>)}</tr>
+                  <tr key={i}>{Array.from({ length: 4 }).map((_, j) => <td key={j} className="px-4 py-3"><div className="h-4 bg-[#F3F1EC] rounded animate-pulse" /></td>)}</tr>
                 ))
               ) : customers.length === 0 ? (
-                <tr><td colSpan={4} className="px-4 py-10 text-center text-[#8b92a5]">No customers found.</td></tr>
+                <tr><td colSpan={4} className="px-4 py-10 text-center text-[#667085]">No customers found.</td></tr>
               ) : (
                 customers.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#1a1c28] transition-colors">
+                  <tr key={c.id} className="hover:bg-[#F8F7F4] transition-colors">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#6366f1]/20 text-[#6366f1] flex items-center justify-center text-xs font-bold flex-shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-[#5E6F52]/10 text-[#5E6F52] flex items-center justify-center text-xs font-bold flex-shrink-0">
                           {(c.full_name ?? c.email ?? '?').charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <p className="text-white font-medium">{c.full_name ?? '(No name)'}</p>
-                          <p className="text-[#8b92a5] text-xs">{c.email}</p>
+                          <p className="text-[#1F2933] font-medium">{c.full_name ?? '(No name)'}</p>
+                          <p className="text-[#667085] text-xs">{c.email}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-[#8b92a5] hidden md:table-cell">{c.phone ?? '—'}</td>
-                    <td className="px-4 py-3 text-[#8b92a5] text-xs hidden lg:table-cell">{new Date(c.created_at).toLocaleDateString('en-IN')}</td>
+                    <td className="px-4 py-3 text-[#667085] hidden md:table-cell">{c.phone ?? '—'}</td>
+                    <td className="px-4 py-3 text-[#667085] text-xs hidden lg:table-cell">{new Date(c.created_at).toLocaleDateString('en-IN')}</td>
                     <td className="px-4 py-3 text-right">
-                      <button onClick={() => setSelected(c)} className="px-3 py-1.5 bg-[#1e2235] text-[#8b92a5] hover:text-white text-xs font-medium rounded-lg border border-[#2d3348] transition-colors">View</button>
+                      <button onClick={() => setSelected(c)} className="px-3 py-1.5 bg-[#F3F1EC] text-[#667085] hover:text-[#1F2933] text-xs font-medium rounded-lg border border-[#E6E4DF] transition-colors">View</button>
                     </td>
                   </tr>
                 ))
@@ -189,11 +189,11 @@ export default function AdminCustomersPage() {
             </tbody>
           </table>
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-[#1e2235]">
-              <p className="text-xs text-[#8b92a5]">Page {page + 1} of {totalPages}</p>
+            <div className="flex items-center justify-between px-4 py-3 border-t border-[#E6E4DF]">
+              <p className="text-xs text-[#667085]">Page {page + 1} of {totalPages}</p>
               <div className="flex gap-2">
-                <button disabled={page === 0} onClick={() => setPage(page - 1)} className="px-3 py-1.5 bg-[#1e2235] text-[#8b92a5] hover:text-white text-xs rounded-lg disabled:opacity-40 border border-[#2d3348]">← Prev</button>
-                <button disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)} className="px-3 py-1.5 bg-[#1e2235] text-[#8b92a5] hover:text-white text-xs rounded-lg disabled:opacity-40 border border-[#2d3348]">Next →</button>
+                <button disabled={page === 0} onClick={() => setPage(page - 1)} className="px-3 py-1.5 bg-white text-[#667085] hover:text-[#1F2933] text-xs rounded-lg disabled:opacity-40 border border-[#E6E4DF]">← Prev</button>
+                <button disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)} className="px-3 py-1.5 bg-white text-[#667085] hover:text-[#1F2933] text-xs rounded-lg disabled:opacity-40 border border-[#E6E4DF]">Next →</button>
               </div>
             </div>
           )}

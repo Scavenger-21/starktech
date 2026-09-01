@@ -20,10 +20,10 @@ export default function AdminProtectedRoute({ children }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0F1117] flex items-center justify-center">
+      <div className="min-h-screen bg-[#F8F7F4] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 border-4 border-[#2a2f3e] border-t-[#6366f1] rounded-full animate-spin" />
-          <p className="text-xs text-[#8b92a5] font-medium tracking-widest uppercase">
+          <div className="w-10 h-10 border-4 border-[#E6E4DF] border-t-[#5E6F52] rounded-full animate-spin" />
+          <p className="text-xs text-[#667085] font-medium tracking-widest uppercase">
             Verifying session…
           </p>
         </div>
@@ -39,22 +39,22 @@ export default function AdminProtectedRoute({ children }) {
   // Logged in but NOT an admin (normal customer)
   if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-[#0F1117] flex items-center justify-center px-6">
+      <div className="min-h-screen bg-[#F8F7F4] flex items-center justify-center px-6">
         <div className="max-w-md w-full text-center">
-          <div className="w-20 h-20 rounded-full bg-red-900/30 border border-red-500/30 flex items-center justify-center mx-auto mb-6">
+          <div className="w-20 h-20 rounded-full bg-red-50 border border-red-200 flex items-center justify-center mx-auto mb-6">
             <svg className="w-10 h-10 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
                 d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-white mb-2">Access Denied</h1>
-          <p className="text-[#8b92a5] text-sm mb-8">
+          <h1 className="text-2xl font-bold text-[#1F2933] mb-2">Access Denied</h1>
+          <p className="text-[#667085] text-sm mb-8">
             Your account does not have administrator privileges.<br />
             This area is restricted to authorized Stark Tech administrators only.
           </p>
           <a
             href="/"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[#1e2235] hover:bg-[#252a3d] text-white text-sm font-medium rounded-lg transition-colors border border-[#2d3348]"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-white hover:bg-[#F3F1EC] text-[#1F2933] text-sm font-medium rounded-lg transition-colors border border-[#E6E4DF]"
           >
             ← Return to Store
           </a>

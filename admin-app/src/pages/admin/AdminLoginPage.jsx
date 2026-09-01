@@ -55,54 +55,54 @@ export default function AdminLoginPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0F1117] flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-[#2a2f3e] border-t-[#6366f1] rounded-full animate-spin" />
+      <div className="min-h-screen bg-[#F8F7F4] flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-[#E6E4DF] border-t-[#5E6F52] rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0F1117] flex items-center justify-center px-4">
-      {/* Background grid pattern */}
+    <div className="min-h-screen bg-[#F8F7F4] flex items-center justify-center px-4">
+      {/* Background subtle dot pattern */}
       <div
-        className="fixed inset-0 opacity-[0.03]"
+        className="fixed inset-0 opacity-[0.025]"
         style={{
-          backgroundImage: `linear-gradient(#6366f1 1px, transparent 1px), linear-gradient(to right, #6366f1 1px, transparent 1px)`,
-          backgroundSize: '60px 60px',
+          backgroundImage: `radial-gradient(#1F2933 1px, transparent 1px)`,
+          backgroundSize: '28px 28px',
         }}
       />
 
       <div className="relative w-full max-w-md">
         {/* Logo */}
         <div className="flex flex-col items-center mb-10">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] flex items-center justify-center mb-4 shadow-lg shadow-indigo-500/25">
+          <div className="w-14 h-14 rounded-2xl bg-[#1F2933] flex items-center justify-center mb-4 shadow-lg shadow-[#1F2933]/10">
             <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Stark Tech</h1>
-          <p className="text-sm text-[#6366f1] font-semibold tracking-widest uppercase mt-1">Admin Portal</p>
+          <h1 className="text-2xl font-bold text-[#1F2933] tracking-tight">Stark Tech</h1>
+          <p className="text-sm text-[#5E6F52] font-semibold tracking-widest uppercase mt-1">Admin Portal</p>
         </div>
 
         {/* Card */}
-        <div className="bg-[#13151f] rounded-2xl border border-[#1e2235] p-8 shadow-2xl">
-          <h2 className="text-lg font-semibold text-white mb-1">Sign in</h2>
-          <p className="text-sm text-[#8b92a5] mb-6">Administrator accounts only</p>
+        <div className="bg-white rounded-2xl border border-[#E6E4DF] p-8 shadow-sm" style={{ boxShadow: '0 10px 30px -5px rgba(31,41,51,0.06), 0 0 1px 1px rgba(230,228,223,0.7)' }}>
+          <h2 className="text-lg font-semibold text-[#1F2933] mb-1">Sign in</h2>
+          <p className="text-sm text-[#667085] mb-6">Administrator accounts only</p>
 
           {error && (
-            <div className="mb-5 flex items-start gap-3 px-4 py-3 bg-red-900/20 border border-red-500/30 rounded-lg">
+            <div className="mb-5 flex items-start gap-3 px-4 py-3 bg-red-50 border border-red-200 rounded-lg">
               <svg className="w-4 h-4 text-red-400 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                   d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <p className="text-sm text-red-300">{error}</p>
+              <p className="text-sm text-red-600">{error}</p>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-xs font-medium text-[#8b92a5] mb-2 uppercase tracking-wider">
+              <label className="block text-xs font-medium text-[#667085] mb-2 uppercase tracking-wider">
                 Email address
               </label>
               <input
@@ -112,13 +112,13 @@ export default function AdminLoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 bg-[#0F1117] border border-[#2d3348] rounded-lg text-white text-sm placeholder-[#4b5267] focus:outline-none focus:border-[#6366f1] focus:ring-1 focus:ring-[#6366f1]/50 transition-colors"
+                className="w-full px-4 py-3 bg-[#F8F7F4] border border-[#E6E4DF] rounded-lg text-[#1F2933] text-sm placeholder-[#A0A8B0] focus:outline-none focus:border-[#5E6F52] focus:ring-1 focus:ring-[#5E6F52]/40 transition-colors"
                 placeholder="admin@starktech.in"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#8b92a5] mb-2 uppercase tracking-wider">
+              <label className="block text-xs font-medium text-[#667085] mb-2 uppercase tracking-wider">
                 Password
               </label>
               <input
@@ -128,7 +128,7 @@ export default function AdminLoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 bg-[#0F1117] border border-[#2d3348] rounded-lg text-white text-sm placeholder-[#4b5267] focus:outline-none focus:border-[#6366f1] focus:ring-1 focus:ring-[#6366f1]/50 transition-colors"
+                className="w-full px-4 py-3 bg-[#F8F7F4] border border-[#E6E4DF] rounded-lg text-[#1F2933] text-sm placeholder-[#A0A8B0] focus:outline-none focus:border-[#5E6F52] focus:ring-1 focus:ring-[#5E6F52]/40 transition-colors"
                 placeholder="••••••••"
               />
             </div>
@@ -137,7 +137,7 @@ export default function AdminLoginPage() {
               id="admin-login-btn"
               type="submit"
               disabled={submitting}
-              className="w-full py-3 bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] hover:from-[#5254cc] hover:to-[#7c3aed] text-white text-sm font-semibold rounded-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-lg shadow-indigo-500/25"
+              className="w-full py-3 bg-[#1F2933] hover:bg-[#5E6F52] text-white text-sm font-semibold rounded-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
             >
               {submitting ? (
                 <span className="flex items-center justify-center gap-2">
@@ -151,9 +151,9 @@ export default function AdminLoginPage() {
           </form>
         </div>
 
-        <p className="text-center text-xs text-[#4b5267] mt-6">
+        <p className="text-center text-xs text-[#667085] mt-6">
           Not an admin?{' '}
-          <a href="/" className="text-[#6366f1] hover:text-[#818cf8] transition-colors">
+          <a href="/" className="text-[#5E6F52] hover:text-[#4B5A41] transition-colors font-medium">
             Return to store
           </a>
         </p>

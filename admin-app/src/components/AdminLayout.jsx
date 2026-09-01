@@ -91,11 +91,11 @@ export default function AdminLayout({ children }) {
   const adminInitial = adminEmail.charAt(0).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#0F1117] text-white flex">
+    <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] flex">
       {/* ── Mobile overlay ───────────────────────────────────────────── */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-20 bg-black/60 lg:hidden"
+          className="fixed inset-0 z-20 bg-black/20 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
@@ -103,23 +103,23 @@ export default function AdminLayout({ children }) {
       {/* ── Sidebar ──────────────────────────────────────────────────── */}
       <aside
         className={`
-          fixed top-0 left-0 h-full w-64 bg-[#13151f] border-r border-[#1e2235] z-30
+          fixed top-0 left-0 h-full w-64 bg-white border-r border-[#E6E4DF] z-30
           flex flex-col transition-transform duration-300
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
           lg:translate-x-0 lg:static lg:flex
         `}
       >
         {/* Logo */}
-        <div className="flex items-center gap-3 px-6 py-5 border-b border-[#1e2235]">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] flex items-center justify-center flex-shrink-0">
+        <div className="flex items-center gap-3 px-6 py-5 border-b border-[#E6E4DF]">
+          <div className="w-8 h-8 rounded-lg bg-[#1F2933] flex items-center justify-center flex-shrink-0">
             <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
           </div>
           <div>
-            <p className="text-sm font-bold text-white tracking-wide">Stark Tech</p>
-            <p className="text-[10px] text-[#6366f1] font-semibold tracking-widest uppercase">Admin Portal</p>
+            <p className="text-sm font-bold text-[#1F2933] tracking-wide">Stark Tech</p>
+            <p className="text-[10px] text-[#5E6F52] font-semibold tracking-widest uppercase">Admin Portal</p>
           </div>
         </div>
 
@@ -133,8 +133,8 @@ export default function AdminLayout({ children }) {
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group ${
                   isActive
-                    ? 'bg-[#6366f1]/15 text-[#818cf8] border border-[#6366f1]/20'
-                    : 'text-[#8b92a5] hover:bg-[#1e2235] hover:text-white'
+                    ? 'bg-[#5E6F52]/10 text-[#5E6F52] border border-[#5E6F52]/20'
+                    : 'text-[#667085] hover:bg-[#F3F1EC] hover:text-[#1F2933]'
                 }`
               }
             >
@@ -145,19 +145,19 @@ export default function AdminLayout({ children }) {
         </nav>
 
         {/* Admin identity */}
-        <div className="border-t border-[#1e2235] p-4">
+        <div className="border-t border-[#E6E4DF] p-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[#1F2933] flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
               {adminInitial}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-white truncate">{adminEmail}</p>
-              <p className="text-[10px] text-[#6366f1] font-semibold tracking-wider">Administrator</p>
+              <p className="text-xs font-medium text-[#1F2933] truncate">{adminEmail}</p>
+              <p className="text-[10px] text-[#5E6F52] font-semibold tracking-wider">Administrator</p>
             </div>
             <button
               onClick={handleLogout}
               title="Logout"
-              className="p-1.5 rounded-md text-[#8b92a5] hover:text-red-400 hover:bg-red-900/20 transition-colors"
+              className="p-1.5 rounded-md text-[#667085] hover:text-red-500 hover:bg-red-50 transition-colors"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -171,17 +171,17 @@ export default function AdminLayout({ children }) {
       {/* ── Main content ─────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 lg:ml-0">
         {/* Top bar (mobile) */}
-        <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-[#13151f] border-b border-[#1e2235]">
+        <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-[#E6E4DF]">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="p-2 rounded-md text-[#8b92a5] hover:text-white hover:bg-[#1e2235] transition-colors"
+            className="p-2 rounded-md text-[#667085] hover:text-[#1F2933] hover:bg-[#F3F1EC] transition-colors"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <span className="text-sm font-bold text-white">Admin Portal</span>
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] flex items-center justify-center text-xs font-bold">
+          <span className="text-sm font-bold text-[#1F2933]">Admin Portal</span>
+          <div className="w-8 h-8 rounded-full bg-[#1F2933] flex items-center justify-center text-xs font-bold text-white">
             {adminInitial}
           </div>
         </header>
