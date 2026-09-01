@@ -3,7 +3,7 @@ import { X, Lock, Mail, ArrowRight, User, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function AuthModal({ isOpen, onClose, onSuccess }) {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const [activeTab, setActiveTab] = useState('login'); // 'login' | 'signup'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -44,6 +44,25 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
       }
     } catch (err) {
       setError('An unexpected error occurred. Please try again.');
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    if (isLoading) return;
+    setError('');
+    setInfoMessage('');
+    setIsLoading(true);
+
+    try {
+      const res = await loginWithGoogle('/dashboard');
+      if (res && !res.success) {
+        setError(res.error || 'Google Sign-In failed. Please try again.');
+        setIsLoading(false);
+      }
+    } catch (err) {
+      console.error('[AuthModal] Google Sign-In error:', err);
+      setError('An unexpected error occurred during Google Sign-In.');
       setIsLoading(false);
     }
   };
@@ -133,70 +152,108 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
             <p className="text-xs text-[#667085]">Redirecting to your atelier dashboard...</p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {activeTab === 'signup' && (
+          <div className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {activeTab === 'signup' && (
+                <div>
+                  <label className="block text-xs font-semibold text-[#1F2933] mb-1">Full Name</label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-[#667085] absolute left-3.5 top-3" />
+                    <input 
+                      type="text" 
+                      required
+                      disabled={isLoading}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Jane Doe"
+                      className="w-full pl-10 pr-4 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52] disabled:opacity-60"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
-                <label className="block text-xs font-semibold text-[#1F2933] mb-1">Full Name</label>
+                <label className="block text-xs font-semibold text-[#1F2933] mb-1">Email Address</label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-[#667085] absolute left-3.5 top-3" />
+                  <Mail className="w-4 h-4 text-[#667085] absolute left-3.5 top-3" />
                   <input 
-                    type="text" 
+                    type="email" 
                     required
                     disabled={isLoading}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Jane Doe"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="alex@example.com"
                     className="w-full pl-10 pr-4 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52] disabled:opacity-60"
                   />
                 </div>
               </div>
-            )}
 
-            <div>
-              <label className="block text-xs font-semibold text-[#1F2933] mb-1">Email Address</label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-[#667085] absolute left-3.5 top-3" />
-                <input 
-                  type="email" 
-                  required
-                  disabled={isLoading}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="alex@example.com"
-                  className="w-full pl-10 pr-4 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52] disabled:opacity-60"
-                />
+              <div>
+                <label className="block text-xs font-semibold text-[#1F2933] mb-1">Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-[#667085] absolute left-3.5 top-3" />
+                  <input 
+                    type="password" 
+                    required
+                    disabled={isLoading}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full pl-10 pr-4 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52] disabled:opacity-60"
+                  />
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#1F2933] mb-1">Password</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-[#667085] absolute left-3.5 top-3" />
-                <input 
-                  type="password" 
-                  required
-                  disabled={isLoading}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full pl-10 pr-4 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52] disabled:opacity-60"
-                />
+              <button 
+                type="submit"
+                disabled={isLoading}
+                className="w-full btn-pill-primary justify-center py-3 text-xs mt-2 disabled:opacity-50"
+              >
+                <span>
+                  {isLoading 
+                    ? 'Authenticating...' 
+                    : (activeTab === 'login' ? 'Sign In' : 'Create Atelier Account')}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+
+            <div className="relative my-3 text-center">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-[#E6E4DF]" />
               </div>
+              <span className="relative bg-white px-2 text-[11px] text-[#667085]">
+                or continue with
+              </span>
             </div>
 
             <button 
-              type="submit"
+              type="button"
+              onClick={handleGoogleLogin}
               disabled={isLoading}
-              className="w-full btn-pill-primary justify-center py-3 text-xs mt-2 disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-2.5 border border-[#E6E4DF] bg-[#F8F7F4] hover:bg-white hover:border-[#1F2933] rounded-xl py-2.5 px-4 text-xs font-semibold text-[#1F2933] transition-all cursor-pointer shadow-2xs disabled:opacity-50"
             >
-              <span>
-                {isLoading 
-                  ? 'Authenticating...' 
-                  : (activeTab === 'login' ? 'Sign In' : 'Create Atelier Account')}
-              </span>
-              <ArrowRight className="w-4 h-4" />
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                <path 
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" 
+                  fill="#4285F4"
+                />
+                <path 
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" 
+                  fill="#34A853"
+                />
+                <path 
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" 
+                  fill="#FBBC05"
+                />
+                <path 
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" 
+                  fill="#EA4335"
+                />
+              </svg>
+              <span>Continue with Google</span>
             </button>
-          </form>
+          </div>
         )}
 
       </div>

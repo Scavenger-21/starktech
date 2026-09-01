@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Eye, EyeOff, ArrowRight, Lock, Mail, User as UserIcon, ArrowLeft, CheckSquare, Square } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAuth();
+  const { login, loginWithGoogle, isAuthenticated } = useAuth();
 
   const [mode, setMode] = useState('login'); // 'login' | 'signup'
   const [email, setEmail] = useState('');
@@ -19,6 +19,13 @@ export default function LoginPage() {
 
   // If redirected from another page, return there upon login; default to /dashboard
   const from = location.state?.from?.pathname || '/dashboard';
+
+  // Automatically redirect if already authenticated (e.g. after OAuth redirect)
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(from, { replace: true });
+    }
+  }, [isAuthenticated, navigate, from]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -47,20 +54,22 @@ export default function LoginPage() {
     }
   };
 
-  const handleSocialLogin = (provider) => {
+  const handleGoogleLogin = async () => {
+    if (isLoading) return;
+    setError('');
     setIsLoading(true);
-    const providerName = provider === 'Google' ? 'Sanjana Padayatchi' : 'Alex Mercer';
-    const providerEmail = provider === 'Google' ? 'sanjana@example.com' : 'alex@outlook.com';
 
-    login({
-      name: providerName,
-      email: providerEmail,
-      password: 'social-auth-token'
-    }, 'login');
-
-    setTimeout(() => {
-      navigate(from, { replace: true });
-    }, 600);
+    try {
+      const res = await loginWithGoogle(from);
+      if (res && !res.success) {
+        setError(res.error || 'Google Sign-In failed. Please try again.');
+        setIsLoading(false);
+      }
+    } catch (err) {
+      console.error('[LoginPage] Google Sign-In error:', err);
+      setError('An unexpected error occurred during Google Sign-In.');
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -481,7 +490,7 @@ export default function LoginPage() {
             {/* Google Sign In Button */}
             <button 
               type="button"
-              onClick={() => handleSocialLogin('Google')}
+              onClick={handleGoogleLogin}
               disabled={isLoading}
               className="w-full flex items-center justify-center gap-2.5 border border-[#E6E4DF] bg-[#F8F7F4] hover:bg-white hover:border-[#1F2933] rounded-xl py-2.5 px-4 text-xs font-semibold text-[#1F2933] transition-all cursor-pointer shadow-2xs"
             >

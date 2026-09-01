@@ -273,6 +273,38 @@ export function AuthProvider({ children }) {
   };
 
   // --------------------------------------------------------------------------
+  // loginWithGoogle — Supabase OAuth with Google
+  // --------------------------------------------------------------------------
+  const loginWithGoogle = async (redirectToPath = '/dashboard') => {
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5174';
+      const targetPath = redirectToPath && redirectToPath.startsWith('/') ? redirectToPath : '/dashboard';
+      const redirectUrl = `${origin}${targetPath}`;
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: redirectUrl,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'select_account',
+          },
+        },
+      });
+
+      if (error) {
+        console.error('[AuthContext] Google OAuth error:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, data };
+    } catch (err) {
+      console.error('[AuthContext] loginWithGoogle unexpected error:', err);
+      return { success: false, error: err.message || 'Failed to initialize Google authentication.' };
+    }
+  };
+
+  // --------------------------------------------------------------------------
   // logout
   // --------------------------------------------------------------------------
   const logout = async () => {
@@ -348,6 +380,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(user),
     isLoading,
     login,
+    loginWithGoogle,
     logout,
     updateProfile,
     saveAddress,
