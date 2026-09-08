@@ -138,46 +138,39 @@ serve(async (req) => {
       );
     }
 
-    // 3. Signature is valid! Atomically update payment and order statuses using service_role
-    const now = new Date().toISOString();
+    // 4. Signature is valid! Call single atomic PostgreSQL RPC to verify stock, decrement stock, and update statuses
+    const { data: finalizeRes, error: finalizeErr } = await supabaseAdmin.rpc('finalize_order_payment', {
+      p_order_id: orderId,
+      p_provider_payment_id: razorpayPaymentId,
+    });
 
-    // Update payment row to captured
-    const { error: payUpdateErr } = await supabaseAdmin
-      .from('payments')
-      .update({
-        status: 'captured',
-        provider_payment_id: razorpayPaymentId,
-        updated_at: now,
-      })
-      .eq('order_id', orderId);
+    if (finalizeErr) {
+      console.error('[verify-payment] Order finalization failed in database:', finalizeErr.message);
 
-    if (payUpdateErr) {
-      console.error('[verify-payment] Payment update error:', payUpdateErr);
-    }
+      // Record failed payment attempt in database
+      await supabaseAdmin
+        .from('payments')
+        .update({
+          status: 'failed',
+          provider_payment_id: razorpayPaymentId,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('order_id', orderId)
+        .eq('provider_order_id', razorpayOrderId);
 
-    // Update order row: payment_status = 'captured', status = 'processing'
-    const { data: updatedOrder, error: orderUpdateErr } = await supabaseAdmin
-      .from('orders')
-      .update({
-        payment_status: 'captured',
-        status: 'processing',
-        updated_at: now,
-      })
-      .eq('id', orderId)
-      .select()
-      .single();
-
-    if (orderUpdateErr || !updatedOrder) {
-      throw new Error(`Failed to update order status: ${orderUpdateErr?.message}`);
+      return new Response(
+        JSON.stringify({ success: false, error: finalizeErr.message || 'Inventory allocation failed during payment verification' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     return new Response(
       JSON.stringify({
         success: true,
-        orderId: updatedOrder.id,
-        orderNumber: updatedOrder.order_number,
-        paymentStatus: updatedOrder.payment_status,
-        status: updatedOrder.status,
+        orderId: targetOrder.id,
+        paymentStatus: 'captured',
+        status: 'processing',
+        alreadyProcessed: finalizeRes?.already_processed || false,
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

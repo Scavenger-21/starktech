@@ -178,24 +178,8 @@ serve(async (req) => {
       throw new Error(`Failed to create order items: ${itemsInsErr.message}`);
     }
 
-    // 7. Decrement stock using atomic RPC function
-    try {
-      for (const vi of validatedItems) {
-        const { error: stockErr } = await supabaseAdmin.rpc('decrement_stock', {
-          p_product_id: vi.productId,
-          p_quantity: vi.quantity,
-        });
+    // 7. Stock availability validated above. Stock decrement is deferred until successful payment capture (verify-payment / razorpay-webhook).
 
-        if (stockErr) {
-          throw new Error(`Insufficient stock or inventory allocation failed for ${vi.name}: ${stockErr.message}`);
-        }
-      }
-    } catch (stockEx: any) {
-      console.error('[create-order] Stock decrement failed, rolling back order:', stockEx.message);
-      // Clean up orphaned pending order
-      await supabaseAdmin.from('orders').delete().eq('id', newOrder.id);
-      throw stockEx;
-    }
 
     return new Response(
       JSON.stringify({

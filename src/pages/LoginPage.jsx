@@ -16,6 +16,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [infoMessage, setInfoMessage] = useState('');
 
   // If redirected from another page, return there upon login; default to /dashboard
   const from = location.state?.from?.pathname || '/dashboard';
@@ -30,13 +31,14 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setInfoMessage('');
     setIsLoading(true);
 
     try {
       const res = await login({ email, password, name }, mode);
       if (res && res.success) {
         if (res.requiresConfirmation) {
-          setError(res.message || 'Account created! Please check your email to confirm your account before signing in.');
+          setInfoMessage(res.message || 'Account created. Check your email to confirm your account before signing in.');
           setIsLoading(false);
           setMode('login');
         } else {
@@ -329,7 +331,7 @@ export default function LoginPage() {
             <div className="flex bg-[#F8F7F4] border border-[#E6E4DF] p-1 rounded-xl mb-3">
               <button 
                 type="button" 
-                onClick={() => { setMode('login'); setError(''); }}
+                onClick={() => { setMode('login'); setError(''); setInfoMessage(''); }}
                 className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   mode === 'login' 
                     ? 'bg-[#1F2933] text-white shadow-xs' 
@@ -340,7 +342,7 @@ export default function LoginPage() {
               </button>
               <button 
                 type="button" 
-                onClick={() => { setMode('signup'); setError(''); }}
+                onClick={() => { setMode('signup'); setError(''); setInfoMessage(''); }}
                 className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                   mode === 'signup' 
                     ? 'bg-[#1F2933] text-white shadow-xs' 
@@ -359,6 +361,13 @@ export default function LoginPage() {
                   : 'Join Stark Tech to manage custom builds & track projects.'}
               </p>
             </div>
+
+            {/* Info / Confirmation Success Message */}
+            {infoMessage && (
+              <div className="mb-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
+                {infoMessage}
+              </div>
+            )}
 
             {/* Error Message */}
             {error && (

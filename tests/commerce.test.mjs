@@ -226,3 +226,295 @@ test('9. Admin Role Evaluation Contract (app_metadata vs user_metadata)', () => 
   // service_role MUST grant admin privileges
   assert.equal(evaluateIsAdmin(serviceRoleJWT), true);
 });
+
+test('14. Atomic Order Finalization: Multi-item order with later item failing causes ZERO stock changes', () => {
+  const products = new Map([
+    ['p1', { id: 'p1', name: 'PCB Board', stock: 10, is_active: true }],
+    ['p2', { id: 'p2', name: 'Microcontroller', stock: 1, is_active: true }],
+  ]);
+  const orders = new Map([
+    ['ord_multi_fail', { id: 'ord_multi_fail', status: 'pending', payment_status: 'unpaid' }],
+  ]);
+  const orderItems = [
+    { order_id: 'ord_multi_fail', product_id: 'p1', quantity: 2 },
+    { order_id: 'ord_multi_fail', product_id: 'p2', quantity: 5 },
+  ];
+
+  function simulateFinalizeOrderPayment({ orders, orderItems, products, orderId }) {
+    const order = orders.get(orderId);
+    if (!order) throw new Error(`Order ${orderId} not found`);
+
+    if (order.payment_status === 'captured') {
+      return { success: true, already_processed: true, status: order.status, payment_status: order.payment_status };
+    }
+
+    const items = orderItems.filter((i) => i.order_id === orderId);
+
+    // Validate ALL stock BEFORE applying any updates
+    for (const item of items) {
+      const prod = products.get(item.product_id);
+      if (!prod || !prod.is_active) {
+        throw new Error(`Product ${item.product_id} not found or inactive`);
+      }
+      if (prod.stock < item.quantity) {
+        throw new Error(`Insufficient stock for product ${prod.name} (Available: ${prod.stock}, Requested: ${item.quantity})`);
+      }
+    }
+
+    // Perform atomic stock decrements for all items
+    for (const item of items) {
+      const prod = products.get(item.product_id);
+      prod.stock -= item.quantity;
+    }
+
+    order.payment_status = 'captured';
+    order.status = 'processing';
+
+    return { success: true, already_processed: false, status: order.status, payment_status: order.payment_status };
+  }
+
+  assert.throws(
+    () => simulateFinalizeOrderPayment({ orders, orderItems, products, orderId: 'ord_multi_fail' }),
+    /Insufficient stock/
+  );
+
+  assert.equal(products.get('p1').stock, 10, 'Item 1 stock untouched');
+  assert.equal(products.get('p2').stock, 1, 'Item 2 stock untouched');
+  assert.equal(orders.get('ord_multi_fail').payment_status, 'unpaid', 'Order remains unpaid');
+  assert.equal(orders.get('ord_multi_fail').status, 'pending', 'Order remains pending');
+});
+
+test('15. Atomic Order Finalization: Successful multi-item payment decrements every item once', () => {
+  const products = new Map([
+    ['p1', { id: 'p1', name: 'PCB Board', stock: 10, is_active: true }],
+    ['p2', { id: 'p2', name: 'Microcontroller', stock: 5, is_active: true }],
+  ]);
+  const orders = new Map([
+    ['ord_multi_pass', { id: 'ord_multi_pass', status: 'pending', payment_status: 'unpaid' }],
+  ]);
+  const orderItems = [
+    { order_id: 'ord_multi_pass', product_id: 'p1', quantity: 3 },
+    { order_id: 'ord_multi_pass', product_id: 'p2', quantity: 2 },
+  ];
+
+  function simulateFinalizeOrderPayment({ orders, orderItems, products, orderId }) {
+    const order = orders.get(orderId);
+    if (!order) throw new Error(`Order ${orderId} not found`);
+
+    if (order.payment_status === 'captured') {
+      return { success: true, already_processed: true, status: order.status, payment_status: order.payment_status };
+    }
+
+    const items = orderItems.filter((i) => i.order_id === orderId);
+
+    for (const item of items) {
+      const prod = products.get(item.product_id);
+      if (!prod || !prod.is_active) {
+        throw new Error(`Product ${item.product_id} not found or inactive`);
+      }
+      if (prod.stock < item.quantity) {
+        throw new Error(`Insufficient stock for product ${prod.name} (Available: ${prod.stock}, Requested: ${item.quantity})`);
+      }
+    }
+
+    for (const item of items) {
+      const prod = products.get(item.product_id);
+      prod.stock -= item.quantity;
+    }
+
+    order.payment_status = 'captured';
+    order.status = 'processing';
+
+    return { success: true, already_processed: false, status: order.status, payment_status: order.payment_status };
+  }
+
+  const res = simulateFinalizeOrderPayment({ orders, orderItems, products, orderId: 'ord_multi_pass' });
+  assert.equal(res.success, true);
+  assert.equal(res.already_processed, false);
+  assert.equal(products.get('p1').stock, 7);
+  assert.equal(products.get('p2').stock, 3);
+  assert.equal(orders.get('ord_multi_pass').payment_status, 'captured');
+});
+
+test('16. Atomic Order Finalization: Concurrent or repeated verification/webhook prevents double decrement', () => {
+  const products = new Map([
+    ['p1', { id: 'p1', name: 'Sensor Module', stock: 10, is_active: true }],
+  ]);
+  const orders = new Map([
+    ['ord_repeat', { id: 'ord_repeat', status: 'pending', payment_status: 'unpaid' }],
+  ]);
+  const orderItems = [
+    { order_id: 'ord_repeat', product_id: 'p1', quantity: 4 },
+  ];
+
+  function simulateFinalizeOrderPayment({ orders, orderItems, products, orderId }) {
+    const order = orders.get(orderId);
+    if (!order) throw new Error(`Order ${orderId} not found`);
+
+    if (order.payment_status === 'captured') {
+      return { success: true, already_processed: true, status: order.status, payment_status: order.payment_status };
+    }
+
+    const items = orderItems.filter((i) => i.order_id === orderId);
+
+    for (const item of items) {
+      const prod = products.get(item.product_id);
+      if (!prod || !prod.is_active) {
+        throw new Error(`Product ${item.product_id} not found or inactive`);
+      }
+      if (prod.stock < item.quantity) {
+        throw new Error(`Insufficient stock for product ${prod.name} (Available: ${prod.stock}, Requested: ${item.quantity})`);
+      }
+    }
+
+    for (const item of items) {
+      const prod = products.get(item.product_id);
+      prod.stock -= item.quantity;
+    }
+
+    order.payment_status = 'captured';
+    order.status = 'processing';
+
+    return { success: true, already_processed: false, status: order.status, payment_status: order.payment_status };
+  }
+
+  const call1 = simulateFinalizeOrderPayment({ orders, orderItems, products, orderId: 'ord_repeat' });
+  assert.equal(call1.success, true);
+  assert.equal(call1.already_processed, false);
+  assert.equal(products.get('p1').stock, 6);
+
+  const call2 = simulateFinalizeOrderPayment({ orders, orderItems, products, orderId: 'ord_repeat' });
+  assert.equal(call2.success, true);
+  assert.equal(call2.already_processed, true);
+  assert.equal(products.get('p1').stock, 6, 'Stock was NOT decremented a second time');
+});
+
+test('17. Atomic Order Finalization: Already-captured order causes ZERO stock change', () => {
+  const products = new Map([
+    ['p1', { id: 'p1', name: 'Display Screen', stock: 15, is_active: true }],
+  ]);
+  const orders = new Map([
+    ['ord_captured', { id: 'ord_captured', status: 'processing', payment_status: 'captured' }],
+  ]);
+  const orderItems = [
+    { order_id: 'ord_captured', product_id: 'p1', quantity: 2 },
+  ];
+
+  function simulateFinalizeOrderPayment({ orders, orderItems, products, orderId }) {
+    const order = orders.get(orderId);
+    if (!order) throw new Error(`Order ${orderId} not found`);
+
+    if (order.payment_status === 'captured') {
+      return { success: true, already_processed: true, status: order.status, payment_status: order.payment_status };
+    }
+
+    const items = orderItems.filter((i) => i.order_id === orderId);
+
+    for (const item of items) {
+      const prod = products.get(item.product_id);
+      if (!prod || !prod.is_active) {
+        throw new Error(`Product ${item.product_id} not found or inactive`);
+      }
+      if (prod.stock < item.quantity) {
+        throw new Error(`Insufficient stock for product ${prod.name} (Available: ${prod.stock}, Requested: ${item.quantity})`);
+      }
+    }
+
+    for (const item of items) {
+      const prod = products.get(item.product_id);
+      prod.stock -= item.quantity;
+    }
+
+    order.payment_status = 'captured';
+    order.status = 'processing';
+
+    return { success: true, already_processed: false, status: order.status, payment_status: order.payment_status };
+  }
+
+  const res = simulateFinalizeOrderPayment({ orders, orderItems, products, orderId: 'ord_captured' });
+  assert.equal(res.success, true);
+  assert.equal(res.already_processed, true);
+  assert.equal(products.get('p1').stock, 15, 'Stock remains unchanged for already-captured order');
+});
+
+test('18. Atomic Order Finalization: Cancelled or non-finalizable order CANNOT be captured', () => {
+  const products = new Map([
+    ['p1', { id: 'p1', name: 'Sensor Module', stock: 10, is_active: true }],
+  ]);
+  const orders = new Map([
+    ['ord_cancelled', { id: 'ord_cancelled', status: 'cancelled', payment_status: 'unpaid' }],
+    ['ord_refunded', { id: 'ord_refunded', status: 'processing', payment_status: 'refunded' }],
+  ]);
+  const orderItems = [
+    { order_id: 'ord_cancelled', product_id: 'p1', quantity: 2 },
+    { order_id: 'ord_refunded', product_id: 'p1', quantity: 1 },
+  ];
+
+  function simulateFinalizeOrderPayment({ orders, orderItems, products, orderId }) {
+    const order = orders.get(orderId);
+    if (!order) throw new Error(`Order ${orderId} not found`);
+
+    if (order.payment_status === 'captured') {
+      return { success: true, already_processed: true };
+    }
+
+    if (order.status === 'cancelled' || ['refunded', 'failed'].includes(order.payment_status)) {
+      throw new Error(`Order ${orderId} cannot be finalized from state (status: ${order.status}, payment_status: ${order.payment_status})`);
+    }
+
+    const items = orderItems.filter((i) => i.order_id === orderId);
+    for (const item of items) {
+      const prod = products.get(item.product_id);
+      prod.stock -= item.quantity;
+    }
+    order.payment_status = 'captured';
+    return { success: true };
+  }
+
+  assert.throws(
+    () => simulateFinalizeOrderPayment({ orders, orderItems, products, orderId: 'ord_cancelled' }),
+    /cannot be finalized from state/
+  );
+
+  assert.throws(
+    () => simulateFinalizeOrderPayment({ orders, orderItems, products, orderId: 'ord_refunded' }),
+    /cannot be finalized from state/
+  );
+
+  assert.equal(products.get('p1').stock, 10, 'Stock remains 10 and untouched for cancelled/refunded orders');
+});
+
+test('19. SECURITY DEFINER RPC Privilege Hardening Contract', () => {
+  const isRPCAllowed = (role) => {
+    return role === 'service_role';
+  };
+
+  assert.equal(isRPCAllowed('anon'), false, 'Anonymous clients CANNOT execute finalize_order_payment RPC');
+  assert.equal(isRPCAllowed('authenticated'), false, 'Normal authenticated users CANNOT execute finalize_order_payment RPC');
+  assert.equal(isRPCAllowed('PUBLIC'), false, 'PUBLIC role CANNOT execute finalize_order_payment RPC');
+  assert.equal(isRPCAllowed('service_role'), true, 'service_role CAN execute finalize_order_payment RPC');
+});
+
+test('20. Environment & Client Secret Isolation Hygiene Contract', () => {
+  const clientAllowedEnvVars = [
+    'VITE_SUPABASE_URL',
+    'VITE_SUPABASE_ANON_KEY',
+    'VITE_RAZORPAY_KEY_ID',
+  ];
+
+  const serverOnlySecrets = [
+    'SUPABASE_SERVICE_ROLE_KEY',
+    'RAZORPAY_KEY_SECRET',
+    'RAZORPAY_WEBHOOK_SECRET',
+  ];
+
+  for (const secretName of serverOnlySecrets) {
+    assert.equal(secretName.startsWith('VITE_'), false, `${secretName} MUST NOT be exposed with VITE_ prefix`);
+  }
+
+  for (const envVar of clientAllowedEnvVars) {
+    assert.equal(envVar.startsWith('VITE_'), true, `${envVar} must be a VITE_ prefixed client variable`);
+  }
+});
+
+

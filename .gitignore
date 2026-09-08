@@ -15,6 +15,10 @@ dist-ssr
 .env.*
 !.env.example
 
+# Local runtime & Supabase artifacts
+.supabase
+.temp
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -25,3 +29,4 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+

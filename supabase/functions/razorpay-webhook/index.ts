@@ -113,39 +113,21 @@ serve(async (req) => {
         return new Response(JSON.stringify({ warning: 'Order record not found for webhook' }), { status: 200, headers: corsHeaders });
       }
 
-      // Check existing order status (idempotency check — avoid double processing)
-      const { data: existingOrder } = await supabaseAdmin
-        .from('orders')
-        .select('id, payment_status, status')
-        .eq('id', targetOrderId)
-        .single();
+      // Call single atomic PostgreSQL RPC to verify stock, decrement stock, and update statuses
+      const { data: finalizeRes, error: finalizeErr } = await supabaseAdmin.rpc('finalize_order_payment', {
+        p_order_id: targetOrderId,
+        p_provider_payment_id: rzpPaymentId,
+      });
 
-      if (existingOrder?.payment_status === 'captured') {
-        console.log(`[razorpay-webhook] Order ${targetOrderId} is already captured. Skipping duplicate processing.`);
-        return new Response(JSON.stringify({ success: true, message: 'Already processed' }), { status: 200, headers: corsHeaders });
+      if (finalizeErr) {
+        console.error('[razorpay-webhook] Order finalization failed in database:', finalizeErr.message);
+        return new Response(
+          JSON.stringify({ error: finalizeErr.message || 'Inventory allocation failed during webhook processing' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
       }
 
-      // Atomically update payment record
-      await supabaseAdmin
-        .from('payments')
-        .update({
-          status: 'captured',
-          provider_payment_id: rzpPaymentId,
-          updated_at: now,
-        })
-        .eq('order_id', targetOrderId);
-
-      // Update order status
-      await supabaseAdmin
-        .from('orders')
-        .update({
-          payment_status: 'captured',
-          status: 'processing',
-          updated_at: now,
-        })
-        .eq('id', targetOrderId);
-
-      console.log(`[razorpay-webhook] Order ${targetOrderId} successfully marked as captured & processing.`);
+      console.log(`[razorpay-webhook] Order ${targetOrderId} successfully finalized:`, finalizeRes);
     } else if (eventType === 'payment.failed') {
       const paymentEntity = event.payload?.payment?.entity;
       const rzpOrderId = paymentEntity?.order_id;
