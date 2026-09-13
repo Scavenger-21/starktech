@@ -8,13 +8,13 @@ import CartDrawer from '../components/CartDrawer';
 import SearchModal from '../components/SearchModal';
 import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
+import ProductReviews from '../components/ProductReviews';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { getProductBySlug, getProducts, getCategories } from '../lib/catalog';
 import { 
   Heart, 
   ShoppingBag, 
-  Star, 
   CheckCircle2, 
   ShieldCheck, 
   Sparkles, 
@@ -410,20 +410,7 @@ export default function ProductDetailPage() {
                   {product.name}
                 </h1>
 
-                {/* Rating Display (if available in catalog data) */}
-                {product.rating && (
-                  <div className="flex items-center gap-2 text-xs">
-                    <div className="flex items-center gap-1 text-[#1F2933] font-semibold">
-                      <Star className="w-4 h-4 text-[#B08D57] fill-[#B08D57]" />
-                      <span>{product.rating}</span>
-                    </div>
-                    {product.reviewsCount && (
-                      <span className="text-[#667085]">
-                        ({product.reviewsCount} catalog rating score)
-                      </span>
-                    )}
-                  </div>
-                )}
+                {/* Rating is now sourced from real database reviews in the Customer Reviews section below */}
 
                 {/* Pricing & Discounts */}
                 <div className="flex items-baseline gap-3 pt-1 border-t border-[#E6E4DF] pt-4">
@@ -644,57 +631,11 @@ export default function ProductDetailPage() {
             </div>
           )}
 
-          {/* Customer Reviews Section */}
-          <div className="bg-white rounded-[32px] p-6 sm:p-8 border border-[#E6E4DF] shadow-soft mb-12 space-y-6">
-            <div className="flex items-center justify-between border-b border-[#E6E4DF] pb-4">
-              <div>
-                <h2 className="text-xl font-serif text-[#1F2933] flex items-center gap-2">
-                  <Star className="w-5 h-5 text-[#B08D57] fill-[#B08D57]" />
-                  <span>Customer Reviews</span>
-                </h2>
-                <p className="text-xs text-[#667085] mt-0.5">
-                  {product.reviews && product.reviews.length > 0 
-                    ? `${product.reviews.length} verified review${product.reviews.length > 1 ? 's' : ''} for ${product.name}`
-                    : 'Customer feedback and verified ratings'}
-                </p>
-              </div>
-
-              {product.rating && (
-                <div className="flex items-center gap-1.5 bg-[#F8F7F4] border border-[#E6E4DF] px-3 py-1.5 rounded-full text-xs font-bold text-[#1F2933]">
-                  <Star className="w-4 h-4 text-[#B08D57] fill-[#B08D57]" />
-                  <span>{product.rating} / 5.0</span>
-                </div>
-              )}
-            </div>
-
-            {product.reviews && product.reviews.length > 0 ? (
-              <div className="space-y-4">
-                {product.reviews.map((rev, idx) => (
-                  <div key={idx} className="p-4 rounded-2xl bg-[#F8F7F4] border border-[#E6E4DF] space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-xs text-[#1F2933]">{rev.author}</span>
-                      <span className="text-[10px] text-[#667085]">{rev.date}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {[...Array(5)].map((_, i) => (
-                        <Star 
-                          key={i} 
-                          className={`w-3 h-3 ${i < (rev.rating || 5) ? 'text-[#B08D57] fill-[#B08D57]' : 'text-[#E6E4DF]'}`} 
-                        />
-                      ))}
-                    </div>
-                    <p className="text-xs text-[#667085] leading-relaxed">{rev.comment}</p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="py-8 text-center space-y-2 bg-[#F8F7F4] rounded-2xl border border-[#E6E4DF]">
-                <Star className="w-8 h-8 text-[#E6E4DF] mx-auto" />
-                <p className="font-serif font-bold text-sm text-[#1F2933]">No reviews yet</p>
-                <p className="text-xs text-[#667085]">Be the first to leave a review for this product.</p>
-              </div>
-            )}
-          </div>
+          {/* Customer Reviews — real-time data from Supabase product_reviews table */}
+          <ProductReviews
+            product={product}
+            onOpenAuth={() => setIsAuthOpen(true)}
+          />
 
           {/* Related Products Section */}
           {relatedProducts.length > 0 && (

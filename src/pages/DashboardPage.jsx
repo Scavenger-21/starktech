@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useLocation, useNavigate, Link, Outlet } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import AuthModal from '../components/AuthModal';
@@ -15,6 +15,8 @@ import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 import { useOrders } from '../context/OrderContext';
+import { getMyReviews, updateReview, deleteReview } from '../lib/reviews';
+import { products } from '../data/products';
 
 import {
   User,
@@ -30,7 +32,8 @@ import {
   ShoppingBag,
   ExternalLink,
   ShieldCheck,
-  AlertCircle
+  AlertCircle,
+  Star
 } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
@@ -43,7 +46,82 @@ function DashboardOverviewTab({ onNavigateTab }) {
   const { items: wishlistItems } = useWishlist();
   const [selectedOrder, setSelectedOrder] = useState(null);
 
+  // User reviews state
+  const [myReviews, setMyReviews] = useState([]);
+  const [isLoadingReviews, setIsLoadingReviews] = useState(true);
+  const [editingReviewId, setEditingReviewId] = useState(null);
+  const [editRating, setEditRating] = useState(5);
+  const [editBody, setEditBody] = useState('');
+  const [editError, setEditError] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [deletingReviewId, setDeletingReviewId] = useState(null);
+
   const displayName = profile?.full_name || user?.name || user?.email?.split('@')[0] || 'Engineer';
+
+  const productMap = useMemo(() => {
+    const map = {};
+    (products || []).forEach((p) => {
+      map[p.id] = p;
+    });
+    return map;
+  }, []);
+
+  useEffect(() => {
+    async function loadReviews() {
+      setIsLoadingReviews(true);
+      const data = await getMyReviews();
+      setMyReviews(data || []);
+      setIsLoadingReviews(false);
+    }
+    if (user) {
+      loadReviews();
+    } else {
+      setMyReviews([]);
+      setIsLoadingReviews(false);
+    }
+  }, [user]);
+
+  const handleStartEdit = (rev) => {
+    setEditingReviewId(rev.id);
+    setEditRating(rev.rating);
+    setEditBody(rev.body || '');
+    setEditError('');
+  };
+
+  const handleSaveEdit = async (reviewId) => {
+    if (!editBody.trim()) {
+      setEditError('Review text cannot be empty.');
+      return;
+    }
+    setIsSavingEdit(true);
+    setEditError('');
+    const res = await updateReview(reviewId, { rating: editRating, body: editBody });
+    setIsSavingEdit(false);
+    if (res.error) {
+      setEditError(res.error);
+    } else if (res.data) {
+      setMyReviews((prev) =>
+        prev.map((r) =>
+          r.id === reviewId
+            ? { ...r, rating: res.data.rating, body: res.data.body, updated_at: res.data.updated_at }
+            : r
+        )
+      );
+      setEditingReviewId(null);
+    }
+  };
+
+  const handleDelete = async (reviewId) => {
+    if (!window.confirm('Are you sure you want to delete this review?')) return;
+    setDeletingReviewId(reviewId);
+    const res = await deleteReview(reviewId);
+    setDeletingReviewId(null);
+    if (res.error) {
+      alert(res.error);
+    } else {
+      setMyReviews((prev) => prev.filter((r) => r.id !== reviewId));
+    }
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in-50 duration-200">
@@ -203,10 +281,231 @@ function DashboardOverviewTab({ onNavigateTab }) {
 
       </div>
 
+      {/* Full-width My Reviews Card */}
+      <div className="bg-white border border-[#E6E4DF] rounded-3xl p-6 sm:p-8 shadow-xs">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-[#5E6F52]/10 border border-[#5E6F52]/20 flex items-center justify-center text-[#5E6F52]">
+              <Star className="w-4 h-4 fill-current" />
+            </div>
+            <div>
+              <h3 className="font-serif text-lg sm:text-xl font-bold text-[#1F2933]">
+                My Product Reviews
+              </h3>
+              <p className="text-xs text-[#667085]">
+                Manage reviews you've submitted for purchased products
+              </p>
+            </div>
+          </div>
+          <span className="text-xs font-bold bg-[#F8F7F4] border border-[#E6E4DF] text-[#1F2933] px-3 py-1 rounded-full">
+            {myReviews.length} {myReviews.length === 1 ? 'Review' : 'Reviews'}
+          </span>
+        </div>
+
+        {isLoadingReviews ? (
+          <div className="py-12 text-center">
+            <div className="w-6 h-6 border-2 border-[#5E6F52] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+            <p className="text-xs text-[#667085]">Loading your reviews...</p>
+          </div>
+        ) : myReviews.length > 0 ? (
+          <div className="space-y-4">
+            {myReviews.map((rev) => {
+              const prod = productMap[rev.product_id] || {
+                id: rev.product_id,
+                name: `Product #${rev.product_id}`,
+                slug: rev.product_id,
+                image: null,
+              };
+              const isEditing = editingReviewId === rev.id;
+
+              return (
+                <div
+                  key={rev.id}
+                  className="bg-[#F8F7F4] border border-[#E6E4DF] rounded-2xl p-5 transition-colors"
+                >
+                  {isEditing ? (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between border-b border-[#E6E4DF] pb-3">
+                        <h4 className="text-xs font-bold text-[#1F2933]">
+                          Editing Review for {prod.name}
+                        </h4>
+                        <button
+                          onClick={() => setEditingReviewId(null)}
+                          className="text-[#667085] hover:text-[#1F2933] text-xs font-semibold"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+
+                      {editError && (
+                        <div className="text-xs text-red-600 font-semibold bg-red-50 p-2.5 rounded-xl border border-red-200">
+                          {editError}
+                        </div>
+                      )}
+
+                      {/* Rating selection */}
+                      <div>
+                        <label className="block text-xs font-semibold text-[#1F2933] mb-1">
+                          Rating
+                        </label>
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => setEditRating(star)}
+                              className="p-1 focus:outline-none transition-transform hover:scale-110"
+                            >
+                              <Star
+                                className={`w-5 h-5 ${
+                                  star <= editRating
+                                    ? 'text-amber-400 fill-amber-400'
+                                    : 'text-gray-300'
+                                }`}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Review body selection */}
+                      <div>
+                        <label className="block text-xs font-semibold text-[#1F2933] mb-1">
+                          Review Text
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={editBody}
+                          onChange={(e) => setEditBody(e.target.value)}
+                          className="w-full bg-white border border-[#E6E4DF] rounded-xl p-3 text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52]"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingReviewId(null)}
+                          className="border border-[#E6E4DF] rounded-full px-4 py-1.5 text-xs font-semibold text-[#1F2933] hover:bg-white"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isSavingEdit}
+                          onClick={() => handleSaveEdit(rev.id)}
+                          className="btn-pill-primary text-xs py-1.5 px-4 shadow-xs"
+                        >
+                          {isSavingEdit ? 'Saving...' : 'Save Changes'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                      <div className="flex items-start gap-3.5 flex-1 min-w-0">
+                        {prod.image ? (
+                          <img
+                            src={prod.image}
+                            alt={prod.name}
+                            className="w-14 h-14 object-cover rounded-xl border border-[#E6E4DF] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-14 h-14 bg-[#E6E4DF]/50 rounded-xl border border-[#E6E4DF] flex items-center justify-center text-[#667085] shrink-0">
+                            <ShoppingBag className="w-6 h-6" />
+                          </div>
+                        )}
+
+                        <div className="space-y-1 min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to={`/product/${prod.slug || prod.id}`}
+                              className="font-serif text-base font-bold text-[#1F2933] hover:text-[#5E6F52] transition-colors truncate flex items-center gap-1 group"
+                            >
+                              <span>{prod.name}</span>
+                              <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-[#5E6F52]" />
+                            </Link>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {/* Rating Stars */}
+                            <div className="flex items-center gap-0.5">
+                              {[1, 2, 3, 4, 5].map((star) => (
+                                <Star
+                                  key={star}
+                                  className={`w-3.5 h-3.5 ${
+                                    star <= rev.rating
+                                      ? 'text-amber-400 fill-amber-400'
+                                      : 'text-gray-300'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+
+                            {/* Verified Badge */}
+                            {rev.is_verified_purchase && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-[#5E6F52]/10 text-[#5E6F52] border border-[#5E6F52]/20 px-2 py-0.5 rounded-full">
+                                <Check className="w-3 h-3" />
+                                <span>Verified Purchase</span>
+                              </span>
+                            )}
+
+                            <span className="text-[11px] text-[#667085]">
+                              Reviewed on {new Date(rev.created_at).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })}
+                            </span>
+                          </div>
+
+                          {rev.body && (
+                            <p className="text-xs text-[#1F2933] mt-2 leading-relaxed bg-white/60 p-3 rounded-xl border border-[#E6E4DF]/60">
+                              "{rev.body}"
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-2 self-end sm:self-start shrink-0">
+                        <button
+                          onClick={() => handleStartEdit(rev)}
+                          className="p-2 rounded-xl border border-[#E6E4DF] bg-white text-[#1F2933] hover:bg-[#F8F7F4] hover:border-[#5E6F52] transition-colors flex items-center gap-1.5 text-xs font-semibold shadow-2xs"
+                          title="Edit review"
+                        >
+                          <Edit2 className="w-3.5 h-3.5 text-[#5E6F52]" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          onClick={() => handleDelete(rev.id)}
+                          disabled={deletingReviewId === rev.id}
+                          className="p-2 rounded-xl border border-[#E6E4DF] bg-white text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors flex items-center gap-1.5 text-xs font-semibold shadow-2xs"
+                          title="Delete review"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>{deletingReviewId === rev.id ? 'Deleting...' : 'Delete'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="py-10 text-center bg-[#F8F7F4] border border-dashed border-[#E6E4DF] rounded-2xl">
+            <Star className="w-8 h-8 text-[#9CA3AF] mx-auto mb-2" />
+            <p className="text-xs font-semibold text-[#1F2933]">No Reviews Submitted Yet</p>
+            <p className="text-[11px] text-[#667085] mt-1 max-w-md mx-auto">
+              Share your experience on products you've purchased. Verified reviews help other engineers make informed choices.
+            </p>
+            <Link to="/products" className="btn-pill-primary text-xs py-2 px-4 mt-3 inline-flex">
+              Explore Store Catalog
+            </Link>
+          </div>
+        )}
+      </div>
+
       <OrderDetailModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />
     </div>
   );
 }
+
 
 function DashboardOrdersTab() {
   const { orders } = useOrders();
