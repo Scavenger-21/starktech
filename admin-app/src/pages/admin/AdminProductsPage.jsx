@@ -1,13 +1,8 @@
-import React, { useEffect, useState, useCallback } from 'react';
+﻿import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import AdminLayout from '../../components/AdminLayout';
 
 const PAGE_SIZE = 20;
-
-const STATUS_COLORS = {
-  active:   'bg-emerald-50 text-emerald-600 border-emerald-200',
-  inactive: 'bg-[#F3F1EC] text-[#667085] border-[#E6E4DF]',
-};
 
 // ── Product Form Modal ────────────────────────────────────────────────────────
 function ProductFormModal({ product, categories, onClose, onSaved }) {
@@ -66,62 +61,61 @@ function ProductFormModal({ product, categories, onClose, onSaved }) {
     }
   };
 
-  const inputClass = "w-full px-3 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-lg text-[#1F2933] text-sm placeholder-[#A0A8B0] focus:outline-none focus:border-[#5E6F52] focus:ring-1 focus:ring-[#5E6F52]/40 transition-colors";
-  const labelClass = "block text-xs font-medium text-[#667085] mb-1.5 uppercase tracking-wider";
+  const labelClass = "block text-[10px] font-semibold text-[#6B7280] mb-1 uppercase tracking-wider";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20">
-      <div className="bg-white border border-[#E6E4DF] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#E6E4DF]">
-          <h2 className="text-base font-semibold text-[#1F2933]">{isEdit ? 'Edit Product' : 'New Product'}</h2>
-          <button onClick={onClose} className="p-1.5 rounded-md text-[#667085] hover:text-[#1F2933] hover:bg-[#F3F1EC] transition-colors">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-xs">
+      <div className="bg-white border border-[#E8E6E0] rounded-lg w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-xl">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E8E6E0]">
+          <h2 className="text-sm font-semibold text-[#172330]">{isEdit ? 'Edit Product' : 'New Product'}</h2>
+          <button onClick={onClose} className="p-1 rounded text-[#6B7280] hover:text-[#172330] hover:bg-[#F7F7F4] transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
           {error && (
-            <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">{error}</div>
+            <div className="px-3.5 py-2 bg-red-50 border border-red-200 rounded text-red-700 text-xs">{error}</div>
           )}
           {!isEdit && (
             <div>
               <label className={labelClass}>Product ID</label>
-              <input required className={inputClass} value={form.id} onChange={(e) => set('id', e.target.value)} placeholder="e.g. p-pcb-001" />
+              <input required className="admin-input w-full" value={form.id} onChange={(e) => set('id', e.target.value)} placeholder="e.g. p-pcb-001" />
             </div>
           )}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>Name</label>
-              <input required className={inputClass} value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Product name" />
+              <label className={labelClass}>Product Name</label>
+              <input required className="admin-input w-full" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Product name" />
             </div>
             <div>
               <label className={labelClass}>Slug</label>
-              <input required className={inputClass} value={form.slug} onChange={(e) => set('slug', e.target.value)} placeholder="product-slug" />
+              <input required className="admin-input w-full" value={form.slug} onChange={(e) => set('slug', e.target.value)} placeholder="product-slug" />
             </div>
           </div>
           <div>
             <label className={labelClass}>Description</label>
-            <textarea rows={3} className={inputClass} value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="Product description…" />
+            <textarea rows={3} className="admin-input w-full resize-none" value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="Detailed description…" />
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-3">
             <div>
               <label className={labelClass}>Price (₹)</label>
-              <input required type="number" min="0" step="0.01" className={inputClass} value={form.price} onChange={(e) => set('price', e.target.value)} />
+              <input required type="number" min="0" step="0.01" className="admin-input w-full" value={form.price} onChange={(e) => set('price', e.target.value)} />
             </div>
             <div>
               <label className={labelClass}>Original Price (₹)</label>
-              <input type="number" min="0" step="0.01" className={inputClass} value={form.original_price} onChange={(e) => set('original_price', e.target.value)} />
+              <input type="number" min="0" step="0.01" className="admin-input w-full" value={form.original_price} onChange={(e) => set('original_price', e.target.value)} />
             </div>
             <div>
-              <label className={labelClass}>Stock</label>
-              <input required type="number" min="0" className={inputClass} value={form.stock} onChange={(e) => set('stock', e.target.value)} />
+              <label className={labelClass}>Stock Quantity</label>
+              <input required type="number" min="0" className="admin-input w-full" value={form.stock} onChange={(e) => set('stock', e.target.value)} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Category</label>
-              <select className={inputClass} value={form.category_id} onChange={(e) => set('category_id', e.target.value)}>
-                <option value="">— None —</option>
+              <select className="admin-input w-full" value={form.category_id} onChange={(e) => set('category_id', e.target.value)}>
+                <option value="">— Select Category —</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
@@ -129,29 +123,29 @@ function ProductFormModal({ product, categories, onClose, onSaved }) {
             </div>
             <div>
               <label className={labelClass}>Tag</label>
-              <input className={inputClass} value={form.tag} onChange={(e) => set('tag', e.target.value)} placeholder="e.g. New, Sale…" />
+              <input className="admin-input w-full" value={form.tag} onChange={(e) => set('tag', e.target.value)} placeholder="e.g. New, Sale" />
             </div>
           </div>
           <div>
             <label className={labelClass}>Image URL</label>
-            <input className={inputClass} value={form.image} onChange={(e) => set('image', e.target.value)} placeholder="https://…" />
+            <input className="admin-input w-full" value={form.image} onChange={(e) => set('image', e.target.value)} placeholder="https://…" />
           </div>
-          <div className="flex items-center gap-6">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={form.is_active} onChange={(e) => set('is_active', e.target.checked)} className="w-4 h-4 accent-[#5E6F52]" />
-              <span className="text-sm text-[#667085]">Active (visible to customers)</span>
+          <div className="flex items-center gap-6 pt-1">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-[#172330]">
+              <input type="checkbox" checked={form.is_active} onChange={(e) => set('is_active', e.target.checked)} className="rounded text-[#172330]" />
+              <span>Active in Store</span>
             </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={form.featured} onChange={(e) => set('featured', e.target.checked)} className="w-4 h-4 accent-[#5E6F52]" />
-              <span className="text-sm text-[#667085]">Featured</span>
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-[#172330]">
+              <input type="checkbox" checked={form.featured} onChange={(e) => set('featured', e.target.checked)} className="rounded text-[#172330]" />
+              <span>Featured</span>
             </label>
           </div>
 
-          <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 py-2.5 bg-white hover:bg-[#F3F1EC] text-[#667085] text-sm font-medium rounded-lg transition-colors border border-[#E6E4DF]">
+          <div className="flex gap-2.5 pt-3 border-t border-[#E8E6E0]">
+            <button type="button" onClick={onClose} className="admin-btn-secondary flex-1 justify-center">
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="flex-1 py-2.5 bg-[#1F2933] hover:bg-[#5E6F52] text-white text-sm font-semibold rounded-lg transition-all disabled:opacity-60">
+            <button type="submit" disabled={saving} className="admin-btn-primary flex-1 justify-center disabled:opacity-50">
               {saving ? 'Saving…' : isEdit ? 'Update Product' : 'Create Product'}
             </button>
           </div>
@@ -164,15 +158,15 @@ function ProductFormModal({ product, categories, onClose, onSaved }) {
 // ── Confirm Dialog ─────────────────────────────────────────────────────────────
 function ConfirmDialog({ message, onConfirm, onCancel, busy }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20">
-      <div className="bg-white border border-[#E6E4DF] rounded-xl w-full max-w-sm p-6 shadow-2xl">
-        <p className="text-sm text-[#1F2933] mb-6">{message}</p>
-        <div className="flex gap-3">
-          <button onClick={onCancel} className="flex-1 py-2.5 bg-white text-[#667085] text-sm font-medium rounded-lg border border-[#E6E4DF] hover:bg-[#F3F1EC] transition-colors">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-xs">
+      <div className="bg-white border border-[#E8E6E0] rounded-lg w-full max-w-sm p-5 shadow-xl space-y-4">
+        <p className="text-xs font-medium text-[#172330]">{message}</p>
+        <div className="flex gap-2">
+          <button onClick={onCancel} className="admin-btn-secondary flex-1 justify-center text-xs">
             Cancel
           </button>
-          <button onClick={onConfirm} disabled={busy} className="flex-1 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-60">
-            {busy ? 'Deleting…' : 'Confirm Delete'}
+          <button onClick={onConfirm} disabled={busy} className="admin-btn-primary flex-1 justify-center text-xs bg-red-600 hover:bg-red-700 disabled:opacity-50">
+            {busy ? 'Deleting…' : 'Delete'}
           </button>
         </div>
       </div>
@@ -256,15 +250,13 @@ export default function AdminProductsPage() {
 
   return (
     <AdminLayout>
-      <div className="max-w-7xl mx-auto">
-        {/* Toast */}
+      <div className="space-y-6">
         {toast && (
-          <div className="fixed bottom-6 right-6 z-50 px-4 py-3 bg-[#5E6F52] text-white text-sm font-medium rounded-lg shadow-lg">
+          <div className="fixed bottom-5 right-5 z-50 px-3.5 py-2 bg-[#172330] text-white text-xs font-medium rounded-md shadow-lg">
             {toast}
           </div>
         )}
 
-        {/* Modals */}
         {modal && (
           <ProductFormModal
             product={modal === 'create' ? null : modal}
@@ -282,39 +274,43 @@ export default function AdminProductsPage() {
           />
         )}
 
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-[#1F2933]">Products</h1>
-            <p className="text-sm text-[#667085] mt-1">{total} product{total !== 1 ? 's' : ''} total</p>
+            <h1 className="text-xl font-bold text-[#172330] tracking-tight">Products</h1>
+            <p className="text-xs text-[#6B7280] mt-0.5">{total} catalog items recorded</p>
           </div>
-          <button
-            onClick={() => setModal('create')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#1F2933] hover:bg-[#5E6F52] text-white text-sm font-semibold rounded-lg transition-all"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/></svg>
-            New Product
+          <button onClick={() => setModal('create')} className="admin-btn-primary self-start sm:self-auto">
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 4v16m8-8H4"/></svg>
+            Add Product
           </button>
         </div>
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-6">
+        <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A0A8B0]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
             <input
               type="search"
-              placeholder="Search products…"
+              placeholder="Search products by name…"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(0); }}
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#E6E4DF] rounded-lg text-[#1F2933] text-sm placeholder-[#A0A8B0] focus:outline-none focus:border-[#5E6F52] transition-colors"
+              className="admin-input w-full pl-9"
             />
           </div>
-          <div className="flex rounded-lg overflow-hidden border border-[#E6E4DF]">
+
+          <div className="flex bg-[#F4F4F0] p-0.5 rounded-md border border-[#E8E6E0]">
             {['all', 'active', 'inactive'].map((f) => (
               <button
                 key={f}
                 onClick={() => { setFilterActive(f); setPage(0); }}
-                className={`px-4 py-2.5 text-xs font-semibold capitalize transition-colors ${filterActive === f ? 'bg-[#1F2933] text-white' : 'bg-white text-[#667085] hover:text-[#1F2933] hover:bg-[#F3F1EC]'}`}
+                className={`px-3 py-1 text-xs font-medium rounded capitalize transition-all cursor-pointer ${
+                  filterActive === f
+                    ? 'bg-white text-[#172330] shadow-2xs font-semibold'
+                    : 'text-[#6B7280] hover:text-[#172330]'
+                }`}
               >
                 {f}
               </button>
@@ -322,71 +318,69 @@ export default function AdminProductsPage() {
           </div>
         </div>
 
-        {/* Error */}
-        {error && <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">{error}</div>}
+        {error && <div className="px-3.5 py-2.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-md">{error}</div>}
 
-        {/* Table */}
-        <div className="bg-white border border-[#E6E4DF] rounded-xl overflow-hidden" style={{ boxShadow: '0 4px 16px -4px rgba(31,41,51,0.04)' }}>
+        {/* Table Container */}
+        <div className="admin-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-xs text-left">
               <thead>
-                <tr className="text-[#667085] text-xs uppercase tracking-wider border-b border-[#E6E4DF] bg-[#F8F7F4]">
-                  <th className="text-left px-4 py-3 font-medium">Product</th>
-                  <th className="text-right px-4 py-3 font-medium">Price</th>
-                  <th className="text-right px-4 py-3 font-medium">Stock</th>
-                  <th className="text-center px-4 py-3 font-medium">Status</th>
-                  <th className="text-right px-4 py-3 font-medium">Actions</th>
+                <tr className="text-[#6B7280] text-[10px] uppercase tracking-wider border-b border-[#E8E6E0] bg-[#F7F7F4]">
+                  <th className="px-4 py-3 font-semibold">Product</th>
+                  <th className="px-4 py-3 text-right font-semibold">Price</th>
+                  <th className="px-4 py-3 text-right font-semibold">Stock</th>
+                  <th className="px-4 py-3 text-center font-semibold">Status</th>
+                  <th className="px-4 py-3 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E4DF]">
+              <tbody className="divide-y divide-[#E8E6E0]/60">
                 {isLoading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <tr key={i}>
                       {Array.from({ length: 5 }).map((_, j) => (
-                        <td key={j} className="px-4 py-3">
-                          <div className="h-4 bg-[#F3F1EC] rounded animate-pulse" />
-                        </td>
+                        <td key={j} className="px-4 py-3"><div className="h-4 bg-[#F7F7F4] rounded animate-pulse" /></td>
                       ))}
                     </tr>
                   ))
                 ) : products.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-[#667085]">No products found.</td>
-                  </tr>
+                  <tr><td colSpan={5} className="px-4 py-8 text-center text-[#6B7280]">No products found.</td></tr>
                 ) : (
                   products.map((p) => (
-                    <tr key={p.id} className="hover:bg-[#F8F7F4] transition-colors">
+                    <tr key={p.id} className="hover:bg-[#F7F7F4]/50 transition-colors">
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          {p.image && <img src={p.image} alt="" className="w-9 h-9 rounded-lg object-cover bg-[#F3F1EC]" onError={(e) => { e.target.style.display = 'none'; }} />}
+                        <div className="flex items-center gap-2.5">
+                          {p.image && <img src={p.image} alt="" className="w-7 h-7 rounded object-cover bg-[#F7F7F4] border border-[#E8E6E0]" onError={(e) => { e.target.style.display = 'none'; }} />}
                           <div>
-                            <p className="text-[#1F2933] font-medium truncate max-w-[200px]">{p.name}</p>
-                            <p className="text-[#A0A8B0] text-xs font-mono">{p.id}</p>
+                            <p className="text-[#172330] font-medium truncate max-w-[220px]">{p.name}</p>
+                            <p className="text-[#6B7280] text-[11px] font-mono">{p.id}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-right text-[#1F2933] font-medium">
+                      <td className="px-4 py-3 text-right text-[#172330] font-semibold">
                         ₹{Number(p.price).toLocaleString('en-IN')}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <span className={`font-mono ${p.stock === 0 ? 'text-red-500' : p.stock <= 5 ? 'text-amber-600' : 'text-[#1F2933]'}`}>
+                        <span className={`font-mono font-medium ${p.stock === 0 ? 'text-red-600' : p.stock <= 5 ? 'text-amber-600' : 'text-[#172330]'}`}>
                           {p.stock}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border ${STATUS_COLORS[p.is_active ? 'active' : 'inactive']}`}>
+                        <span className={`admin-badge ${p.is_active ? 'admin-badge-success' : 'admin-badge-neutral'}`}>
                           {p.is_active ? 'Active' : 'Inactive'}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button onClick={() => setModal(p)} className="px-3 py-1.5 bg-[#F3F1EC] hover:bg-[#E6E4DF] text-[#667085] hover:text-[#1F2933] text-xs font-medium rounded-lg transition-colors border border-[#E6E4DF]">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button onClick={() => setModal(p)} className="admin-btn-secondary py-1 px-2.5 text-[11px]">
                             Edit
                           </button>
-                          <button onClick={() => handleToggleActive(p)} className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors border ${p.is_active ? 'bg-amber-50 text-amber-600 border-amber-200 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-600 border-emerald-200 hover:bg-emerald-100'}`}>
+                          <button
+                            onClick={() => handleToggleActive(p)}
+                            className={`admin-badge cursor-pointer ${p.is_active ? 'admin-badge-warning' : 'admin-badge-success'}`}
+                          >
                             {p.is_active ? 'Deactivate' : 'Activate'}
                           </button>
-                          <button onClick={() => setDeleteTarget(p)} className="px-3 py-1.5 bg-red-50 text-red-500 border border-red-200 text-xs font-medium rounded-lg hover:bg-red-100 transition-colors">
+                          <button onClick={() => setDeleteTarget(p)} className="admin-badge admin-badge-danger cursor-pointer">
                             Delete
                           </button>
                         </div>
@@ -398,15 +392,12 @@ export default function AdminProductsPage() {
             </table>
           </div>
 
-          {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-[#E6E4DF]">
-              <p className="text-xs text-[#667085]">
-                Page {page + 1} of {totalPages} · {total} results
-              </p>
-              <div className="flex gap-2">
-                <button disabled={page === 0} onClick={() => setPage(page - 1)} className="px-3 py-1.5 bg-white text-[#667085] hover:text-[#1F2933] text-xs rounded-lg disabled:opacity-40 transition-colors border border-[#E6E4DF]">← Prev</button>
-                <button disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)} className="px-3 py-1.5 bg-white text-[#667085] hover:text-[#1F2933] text-xs rounded-lg disabled:opacity-40 transition-colors border border-[#E6E4DF]">Next →</button>
+            <div className="flex items-center justify-between px-4 py-3 border-t border-[#E8E6E0] bg-[#F7F7F4]/40">
+              <span className="text-xs text-[#6B7280]">Page {page + 1} of {totalPages}</span>
+              <div className="flex gap-1.5">
+                <button disabled={page === 0} onClick={() => setPage(page - 1)} className="admin-btn-secondary py-1 px-2.5 text-xs disabled:opacity-40">← Prev</button>
+                <button disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)} className="admin-btn-secondary py-1 px-2.5 text-xs disabled:opacity-40">Next →</button>
               </div>
             </div>
           )}

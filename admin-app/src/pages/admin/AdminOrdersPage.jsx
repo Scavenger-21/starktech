@@ -1,23 +1,23 @@
-import React, { useEffect, useState, useCallback } from 'react';
+﻿import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import AdminLayout from '../../components/AdminLayout';
 
 const PAGE_SIZE = 20;
 
-const STATUS_COLORS = {
-  pending:    'bg-amber-50 text-amber-600 border-amber-200',
-  processing: 'bg-blue-50 text-blue-600 border-blue-200',
-  shipped:    'bg-purple-50 text-purple-600 border-purple-200',
-  delivered:  'bg-emerald-50 text-emerald-600 border-emerald-200',
-  cancelled:  'bg-red-50 text-red-500 border-red-200',
+const STATUS_BADGES = {
+  pending:    'admin-badge-warning',
+  processing: 'admin-badge-neutral',
+  shipped:    'admin-badge-neutral',
+  delivered:  'admin-badge-success',
+  cancelled:  'admin-badge-danger',
 };
 
-const PAYMENT_STATUS_COLORS = {
-  unpaid:     'bg-[#F3F1EC] text-[#667085]',
-  authorized: 'bg-blue-50 text-blue-600',
-  captured:   'bg-emerald-50 text-emerald-600',
-  failed:     'bg-red-50 text-red-500',
-  refunded:   'bg-purple-50 text-purple-600',
+const PAYMENT_STATUS_BADGES = {
+  unpaid:     'admin-badge-neutral',
+  authorized: 'admin-badge-neutral',
+  captured:   'admin-badge-success',
+  failed:     'admin-badge-danger',
+  refunded:   'admin-badge-neutral',
 };
 
 const ALLOWED_STATUSES = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
@@ -85,114 +85,107 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/20" onClick={onClose} />
-      <div className="relative bg-white border-l border-[#E6E4DF] w-full max-w-xl overflow-y-auto shadow-2xl flex flex-col">
+      <div className="absolute inset-0 bg-black/30 backdrop-blur-xs" onClick={onClose} />
+      <div className="relative bg-white border-l border-[#E8E6E0] w-full max-w-lg overflow-y-auto shadow-xl flex flex-col z-10">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#E6E4DF] flex-shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E8E6E0] flex-shrink-0">
           <div>
-            <p className="text-xs text-[#5E6F52] font-mono mb-1">{order.order_number}</p>
-            <h2 className="text-base font-semibold text-[#1F2933]">{order.customer_name}</h2>
+            <span className="text-[10px] text-[#6B7280] font-mono tracking-wider uppercase block">{order.order_number}</span>
+            <h2 className="text-sm font-semibold text-[#172330] mt-0.5">{order.customer_name}</h2>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-md text-[#667085] hover:text-[#1F2933] hover:bg-[#F3F1EC]">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg>
+          <button onClick={onClose} className="p-1 rounded text-[#6B7280] hover:text-[#172330] hover:bg-[#F7F7F4] transition-colors">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
           {/* Status badges */}
-          <div className="flex gap-2 flex-wrap">
-            <span className={`px-3 py-1 rounded-full text-xs font-semibold border capitalize ${STATUS_COLORS[order.status] ?? 'bg-[#F3F1EC] text-[#667085]'}`}>
-              {order.status}
+          <div className="flex gap-2 flex-wrap items-center">
+            <span className={`admin-badge capitalize ${STATUS_BADGES[order.status] ?? 'admin-badge-neutral'}`}>
+              Order: {order.status}
             </span>
-            <span className={`px-3 py-1 rounded-full text-xs font-semibold capitalize ${PAYMENT_STATUS_COLORS[order.payment_status] ?? 'bg-[#F3F1EC] text-[#667085]'}`}>
+            <span className={`admin-badge capitalize ${PAYMENT_STATUS_BADGES[order.payment_status] ?? 'admin-badge-neutral'}`}>
               Payment: {order.payment_status}
             </span>
           </div>
 
           {/* Customer info */}
-          <div className="bg-[#F8F7F4] border border-[#E6E4DF] rounded-lg p-4 space-y-1.5">
-            <h3 className="text-xs font-semibold text-[#667085] uppercase tracking-wider mb-3">Customer</h3>
-            <p className="text-sm text-[#1F2933]">{order.customer_name}</p>
-            <p className="text-sm text-[#667085]">{order.customer_email}</p>
-            <p className="text-sm text-[#667085]">{order.customer_phone}</p>
+          <div className="bg-[#F7F7F4] border border-[#E8E6E0] rounded-md p-3.5 space-y-1">
+            <span className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider block mb-1">Customer Info</span>
+            <p className="text-xs font-medium text-[#172330]">{order.customer_name}</p>
+            <p className="text-xs text-[#6B7280]">{order.customer_email}</p>
+            <p className="text-xs text-[#6B7280]">{order.customer_phone}</p>
           </div>
 
           {/* Shipping address */}
-          <div className="bg-[#F8F7F4] border border-[#E6E4DF] rounded-lg p-4">
-            <h3 className="text-xs font-semibold text-[#667085] uppercase tracking-wider mb-3">Shipping Address</h3>
-            <p className="text-sm text-[#1F2933]">{addr.full_name ?? addr.address1 ?? '—'}</p>
-            <p className="text-sm text-[#667085]">{addr.address_line_1 ?? addr.address1}</p>
-            {addr.address_line_2 && <p className="text-sm text-[#667085]">{addr.address_line_2}</p>}
-            <p className="text-sm text-[#667085]">{[addr.city, addr.state, addr.postal_code ?? addr.pin].filter(Boolean).join(', ')}</p>
-            <p className="text-sm text-[#667085]">{addr.country ?? 'India'}</p>
+          <div className="bg-[#F7F7F4] border border-[#E8E6E0] rounded-md p-3.5 space-y-1">
+            <span className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider block mb-1">Shipping Destination</span>
+            <p className="text-xs font-medium text-[#172330]">{addr.full_name ?? addr.address1 ?? '—'}</p>
+            <p className="text-xs text-[#6B7280]">{addr.address_line_1 ?? addr.address1}</p>
+            {addr.address_line_2 && <p className="text-xs text-[#6B7280]">{addr.address_line_2}</p>}
+            <p className="text-xs text-[#6B7280]">{[addr.city, addr.state, addr.postal_code ?? addr.pin].filter(Boolean).join(', ')}</p>
+            <p className="text-xs text-[#6B7280]">{addr.country ?? 'India'}</p>
           </div>
 
           {/* Order items */}
-          <div>
-            <h3 className="text-xs font-semibold text-[#667085] uppercase tracking-wider mb-3">Items</h3>
+          <div className="space-y-2">
+            <span className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider block">Line Items</span>
             {loading ? (
               <div className="space-y-2">
-                {[1, 2].map((i) => <div key={i} className="h-12 bg-[#F3F1EC] rounded animate-pulse" />)}
+                {[1, 2].map((i) => <div key={i} className="h-10 bg-[#F7F7F4] rounded animate-pulse" />)}
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {orderItems.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between bg-[#F8F7F4] border border-[#E6E4DF] rounded-lg px-4 py-3">
+                  <div key={item.id} className="flex items-center justify-between bg-[#F7F7F4] border border-[#E8E6E0] rounded-md px-3.5 py-2.5">
                     <div>
-                      <p className="text-sm text-[#1F2933] font-medium">{item.product_name}</p>
-                      <p className="text-xs text-[#667085]">Qty: {item.quantity} · ₹{Number(item.unit_price).toLocaleString('en-IN')} each</p>
+                      <p className="text-xs text-[#172330] font-medium">{item.product_name}</p>
+                      <p className="text-[11px] text-[#6B7280]">Qty: {item.quantity} · ₹{Number(item.unit_price).toLocaleString('en-IN')}</p>
                     </div>
-                    <p className="text-sm text-[#1F2933] font-medium">₹{Number(item.subtotal).toLocaleString('en-IN')}</p>
+                    <p className="text-xs text-[#172330] font-semibold">₹{Number(item.subtotal).toLocaleString('en-IN')}</p>
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Order totals (read-only) */}
-          <div className="bg-[#F8F7F4] border border-[#E6E4DF] rounded-lg p-4 space-y-2">
-            <h3 className="text-xs font-semibold text-[#667085] uppercase tracking-wider mb-3">Order Totals (Immutable)</h3>
+          {/* Order totals */}
+          <div className="bg-[#F7F7F4] border border-[#E8E6E0] rounded-md p-3.5 space-y-1.5">
+            <span className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider block mb-1">Financial Summary</span>
             {[
               ['Subtotal', order.subtotal],
               ['Shipping', order.shipping_amount],
               ['Tax', order.tax_amount],
               ['Discount', order.discount_amount],
             ].map(([l, v]) => (
-              <div key={l} className="flex justify-between text-sm">
-                <span className="text-[#667085]">{l}</span>
-                <span className="text-[#1F2933]">₹{Number(v ?? 0).toLocaleString('en-IN')}</span>
+              <div key={l} className="flex justify-between text-xs text-[#6B7280]">
+                <span>{l}</span>
+                <span className="text-[#172330]">₹{Number(v ?? 0).toLocaleString('en-IN')}</span>
               </div>
             ))}
-            <div className="flex justify-between text-sm font-bold border-t border-[#E6E4DF] pt-2 mt-2">
-              <span className="text-[#1F2933]">Total</span>
-              <span className="text-[#1F2933]">₹{Number(order.total_amount).toLocaleString('en-IN')}</span>
+            <div className="flex justify-between text-xs font-bold text-[#172330] border-t border-[#E8E6E0] pt-2 mt-2">
+              <span>Grand Total</span>
+              <span>₹{Number(order.total_amount).toLocaleString('en-IN')}</span>
             </div>
           </div>
 
-          {/* Payment record (read-only) */}
+          {/* Payment record */}
           {payment && (
-            <div className="bg-[#F8F7F4] border border-[#E6E4DF] rounded-lg p-4">
-              <h3 className="text-xs font-semibold text-[#667085] uppercase tracking-wider mb-3">Payment Record (Read-only)</h3>
-              <div className="space-y-1.5 text-sm">
-                <div className="flex justify-between"><span className="text-[#667085]">Provider</span><span className="text-[#1F2933] capitalize">{payment.provider}</span></div>
-                <div className="flex justify-between"><span className="text-[#667085]">Provider Order ID</span><span className="text-[#1F2933] font-mono text-xs">{payment.provider_order_id ?? '—'}</span></div>
-                <div className="flex justify-between"><span className="text-[#667085]">Provider Payment ID</span><span className="text-[#1F2933] font-mono text-xs">{payment.provider_payment_id ?? '—'}</span></div>
-                <div className="flex justify-between"><span className="text-[#667085]">Status</span>
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-semibold capitalize ${PAYMENT_STATUS_COLORS[payment.status] ?? 'text-[#1F2933]'}`}>{payment.status}</span>
-                </div>
-              </div>
-              <p className="text-[10px] text-[#A0A8B0] mt-3">Payment records are controlled by Razorpay webhooks only. Admin cannot modify payment status.</p>
+            <div className="bg-[#F7F7F4] border border-[#E8E6E0] rounded-md p-3.5 space-y-1.5">
+              <span className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider block mb-1">Payment Reference</span>
+              <div className="flex justify-between text-xs"><span className="text-[#6B7280]">Provider</span><span className="text-[#172330] capitalize">{payment.provider}</span></div>
+              <div className="flex justify-between text-xs"><span className="text-[#6B7280]">Order ID</span><span className="text-[#172330] font-mono text-[11px]">{payment.provider_order_id ?? '—'}</span></div>
+              <div className="flex justify-between text-xs"><span className="text-[#6B7280]">Payment ID</span><span className="text-[#172330] font-mono text-[11px]">{payment.provider_payment_id ?? '—'}</span></div>
             </div>
           )}
 
-          {/* Status update — via Edge Function */}
-          <div className="bg-[#F8F7F4] border border-[#E6E4DF] rounded-lg p-4">
-            <h3 className="text-xs font-semibold text-[#667085] uppercase tracking-wider mb-3">Update Order Status</h3>
-            <p className="text-[10px] text-[#A0A8B0] mb-3">Status changes are routed through the update-order-status Edge Function. Financial fields cannot be modified.</p>
+          {/* Status update */}
+          <div className="bg-[#F7F7F4] border border-[#E8E6E0] rounded-md p-3.5 space-y-2.5">
+            <span className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider block">Update Order Status</span>
             <select
               value={newStatus}
               onChange={(e) => setNewStatus(e.target.value)}
-              className="w-full px-3 py-2.5 bg-white border border-[#E6E4DF] rounded-lg text-[#1F2933] text-sm mb-3 focus:outline-none focus:border-[#5E6F52] focus:ring-1 focus:ring-[#5E6F52]/40"
+              className="admin-input w-full text-xs"
             >
               {ALLOWED_STATUSES.map((s) => (
                 <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
@@ -200,19 +193,19 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
             </select>
             <textarea
               rows={2}
-              placeholder="Optional notes for this order…"
+              placeholder="Optional fulfillment notes…"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3 py-2.5 bg-white border border-[#E6E4DF] rounded-lg text-[#1F2933] text-sm mb-3 placeholder-[#A0A8B0] focus:outline-none focus:border-[#5E6F52] resize-none"
+              className="admin-input w-full text-xs resize-none"
             />
-            {updateError && <p className="text-xs text-red-500 mb-2">{updateError}</p>}
-            {updateSuccess && <p className="text-xs text-emerald-600 mb-2">{updateSuccess}</p>}
+            {updateError && <p className="text-xs text-red-600 font-medium">{updateError}</p>}
+            {updateSuccess && <p className="text-xs text-emerald-600 font-medium">{updateSuccess}</p>}
             <button
               onClick={handleStatusUpdate}
               disabled={updating || newStatus === order.status}
-              className="w-full py-2.5 bg-[#1F2933] hover:bg-[#5E6F52] text-white text-sm font-semibold rounded-lg disabled:opacity-50 transition-all"
+              className="admin-btn-primary w-full justify-center disabled:opacity-50"
             >
-              {updating ? 'Updating…' : 'Update Status'}
+              {updating ? 'Updating…' : 'Save Status Update'}
             </button>
           </div>
         </div>
@@ -261,7 +254,7 @@ export default function AdminOrdersPage() {
 
   return (
     <AdminLayout>
-      <div className="max-w-7xl mx-auto">
+      <div className="space-y-6">
         {selected && (
           <OrderDetailDrawer
             order={selected}
@@ -270,71 +263,99 @@ export default function AdminOrdersPage() {
           />
         )}
 
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-[#1F2933]">Orders</h1>
-          <p className="text-sm text-[#667085] mt-1">{total} orders total</p>
+        {/* Page Header */}
+        <div>
+          <h1 className="text-xl font-bold text-[#172330] tracking-tight">Orders</h1>
+          <p className="text-xs text-[#6B7280] mt-0.5">{total} total orders recorded</p>
         </div>
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-6">
+        <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A0A8B0]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            <input type="search" placeholder="Search by order #, name, email…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }}
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#E6E4DF] rounded-lg text-[#1F2933] text-sm placeholder-[#A0A8B0] focus:outline-none focus:border-[#5E6F52] transition-colors" />
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input
+              type="search"
+              placeholder="Search by order #, customer name, email…"
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(0); }}
+              className="admin-input w-full pl-9"
+            />
           </div>
-          <div className="flex rounded-lg overflow-hidden border border-[#E6E4DF]">
+
+          <div className="flex bg-[#F4F4F0] p-0.5 rounded-md border border-[#E8E6E0]">
             {['all', ...ALLOWED_STATUSES].map((s) => (
-              <button key={s} onClick={() => { setFilterStatus(s); setPage(0); }}
-                className={`px-3 py-2.5 text-xs font-semibold capitalize transition-colors ${filterStatus === s ? 'bg-[#1F2933] text-white' : 'bg-white text-[#667085] hover:text-[#1F2933] hover:bg-[#F3F1EC]'}`}>
+              <button
+                key={s}
+                onClick={() => { setFilterStatus(s); setPage(0); }}
+                className={`px-2.5 py-1 text-xs font-medium rounded capitalize transition-all cursor-pointer ${
+                  filterStatus === s
+                    ? 'bg-white text-[#172330] shadow-2xs font-semibold'
+                    : 'text-[#6B7280] hover:text-[#172330]'
+                }`}
+              >
                 {s}
               </button>
             ))}
           </div>
         </div>
 
-        {error && <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">{error}</div>}
+        {error && <div className="px-3.5 py-2.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-md">{error}</div>}
 
-        <div className="bg-white border border-[#E6E4DF] rounded-xl overflow-hidden" style={{ boxShadow: '0 4px 16px -4px rgba(31,41,51,0.04)' }}>
+        {/* Table Container */}
+        <div className="admin-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-xs text-left">
               <thead>
-                <tr className="text-[#667085] text-xs uppercase tracking-wider border-b border-[#E6E4DF] bg-[#F8F7F4]">
-                  <th className="text-left px-4 py-3 font-medium">Order</th>
-                  <th className="text-left px-4 py-3 font-medium">Customer</th>
-                  <th className="text-left px-4 py-3 font-medium hidden lg:table-cell">Date</th>
-                  <th className="text-right px-4 py-3 font-medium">Total</th>
-                  <th className="text-center px-4 py-3 font-medium">Payment</th>
-                  <th className="text-center px-4 py-3 font-medium">Status</th>
-                  <th className="text-right px-4 py-3 font-medium">Details</th>
+                <tr className="text-[#6B7280] text-[10px] uppercase tracking-wider border-b border-[#E8E6E0] bg-[#F7F7F4]">
+                  <th className="px-4 py-3 font-semibold">Order</th>
+                  <th className="px-4 py-3 font-semibold">Customer</th>
+                  <th className="px-4 py-3 font-semibold hidden lg:table-cell">Date</th>
+                  <th className="px-4 py-3 text-right font-semibold">Total</th>
+                  <th className="px-4 py-3 text-center font-semibold">Payment</th>
+                  <th className="px-4 py-3 text-center font-semibold">Status</th>
+                  <th className="px-4 py-3 text-right font-semibold">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E4DF]">
+              <tbody className="divide-y divide-[#E8E6E0]/60">
                 {isLoading ? (
                   Array.from({ length: 5 }).map((_, i) => (
-                    <tr key={i}>{Array.from({ length: 7 }).map((_, j) => (
-                      <td key={j} className="px-4 py-3"><div className="h-4 bg-[#F3F1EC] rounded animate-pulse" /></td>
-                    ))}</tr>
+                    <tr key={i}>
+                      {Array.from({ length: 7 }).map((_, j) => (
+                        <td key={j} className="px-4 py-3"><div className="h-4 bg-[#F7F7F4] rounded animate-pulse" /></td>
+                      ))}
+                    </tr>
                   ))
                 ) : orders.length === 0 ? (
-                  <tr><td colSpan={7} className="px-4 py-10 text-center text-[#667085]">No orders found.</td></tr>
+                  <tr><td colSpan={7} className="px-4 py-8 text-center text-[#6B7280]">No matching orders found.</td></tr>
                 ) : (
                   orders.map((o) => (
-                    <tr key={o.id} className="hover:bg-[#F8F7F4] transition-colors">
-                      <td className="px-4 py-3 text-[#5E6F52] font-mono text-xs">{o.order_number}</td>
+                    <tr key={o.id} className="hover:bg-[#F7F7F4]/50 transition-colors">
+                      <td className="px-4 py-3 font-mono font-medium text-[#172330]">{o.order_number}</td>
                       <td className="px-4 py-3">
-                        <p className="text-[#1F2933] font-medium truncate max-w-[140px]">{o.customer_name}</p>
-                        <p className="text-[#A0A8B0] text-xs truncate max-w-[140px]">{o.customer_email}</p>
+                        <p className="text-[#172330] font-medium truncate max-w-[150px]">{o.customer_name}</p>
+                        <p className="text-[#6B7280] text-[11px] truncate max-w-[150px]">{o.customer_email}</p>
                       </td>
-                      <td className="px-4 py-3 text-[#667085] text-xs hidden lg:table-cell">{new Date(o.created_at).toLocaleDateString('en-IN')}</td>
-                      <td className="px-4 py-3 text-right text-[#1F2933] font-medium">₹{Number(o.total_amount).toLocaleString('en-IN')}</td>
+                      <td className="px-4 py-3 text-[#6B7280] hidden lg:table-cell">{new Date(o.created_at).toLocaleDateString('en-IN')}</td>
+                      <td className="px-4 py-3 text-right text-[#172330] font-semibold">₹{Number(o.total_amount).toLocaleString('en-IN')}</td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold capitalize ${PAYMENT_STATUS_COLORS[o.payment_status] ?? 'text-[#1F2933]'}`}>{o.payment_status}</span>
+                        <span className={`admin-badge capitalize ${PAYMENT_STATUS_BADGES[o.payment_status] ?? 'admin-badge-neutral'}`}>
+                          {o.payment_status}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border capitalize ${STATUS_COLORS[o.status] ?? 'bg-[#F3F1EC] text-[#667085]'}`}>{o.status}</span>
+                        <span className={`admin-badge capitalize ${STATUS_BADGES[o.status] ?? 'admin-badge-neutral'}`}>
+                          {o.status}
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button onClick={() => setSelected(o)} className="px-3 py-1.5 bg-[#F3F1EC] text-[#667085] hover:text-[#1F2933] text-xs font-medium rounded-lg border border-[#E6E4DF] transition-colors">View</button>
+                        <button
+                          onClick={() => setSelected(o)}
+                          className="admin-btn-secondary py-1 px-2.5 text-[11px]"
+                        >
+                          View
+                        </button>
                       </td>
                     </tr>
                   ))
@@ -342,12 +363,25 @@ export default function AdminOrdersPage() {
               </tbody>
             </table>
           </div>
+
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-[#E6E4DF]">
-              <p className="text-xs text-[#667085]">Page {page + 1} of {totalPages}</p>
-              <div className="flex gap-2">
-                <button disabled={page === 0} onClick={() => setPage(page - 1)} className="px-3 py-1.5 bg-white text-[#667085] hover:text-[#1F2933] text-xs rounded-lg disabled:opacity-40 border border-[#E6E4DF]">← Prev</button>
-                <button disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)} className="px-3 py-1.5 bg-white text-[#667085] hover:text-[#1F2933] text-xs rounded-lg disabled:opacity-40 border border-[#E6E4DF]">Next →</button>
+            <div className="flex items-center justify-between px-4 py-3 border-t border-[#E8E6E0] bg-[#F7F7F4]/40">
+              <span className="text-xs text-[#6B7280]">Page {page + 1} of {totalPages}</span>
+              <div className="flex gap-1.5">
+                <button
+                  disabled={page === 0}
+                  onClick={() => setPage(page - 1)}
+                  className="admin-btn-secondary py-1 px-2.5 text-xs disabled:opacity-40"
+                >
+                  ← Prev
+                </button>
+                <button
+                  disabled={page + 1 >= totalPages}
+                  onClick={() => setPage(page + 1)}
+                  className="admin-btn-secondary py-1 px-2.5 text-xs disabled:opacity-40"
+                >
+                  Next →
+                </button>
               </div>
             </div>
           )}

@@ -7,9 +7,9 @@ const NAV_ITEMS = [
     label: 'Dashboard',
     path: '/admin/dashboard',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
-          d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+          d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
       </svg>
     ),
   },
@@ -17,9 +17,9 @@ const NAV_ITEMS = [
     label: 'Orders',
     path: '/admin/orders',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
-          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+          d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
       </svg>
     ),
   },
@@ -27,8 +27,8 @@ const NAV_ITEMS = [
     label: 'Products',
     path: '/admin/products',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
           d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
       </svg>
     ),
@@ -37,8 +37,8 @@ const NAV_ITEMS = [
     label: 'Categories',
     path: '/admin/categories',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
           d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z" />
       </svg>
     ),
@@ -47,9 +47,9 @@ const NAV_ITEMS = [
     label: 'Customers',
     path: '/admin/customers',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
-          d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+          d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
       </svg>
     ),
   },
@@ -57,11 +57,9 @@ const NAV_ITEMS = [
     label: 'Customizations',
     path: '/admin/customizations',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
-          d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
-          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
       </svg>
     ),
   },
@@ -69,8 +67,8 @@ const NAV_ITEMS = [
     label: 'Payments',
     path: '/admin/payments',
     icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
           d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
       </svg>
     ),
@@ -87,80 +85,91 @@ export default function AdminLayout({ children }) {
     navigate('/admin/login');
   };
 
-  const adminEmail = adminUser?.email ?? '';
+  const adminEmail   = adminUser?.email ?? 'admin@starktech.com';
   const adminInitial = adminEmail.charAt(0).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] flex">
-      {/* ── Mobile overlay ───────────────────────────────────────────── */}
+    <div className="min-h-screen bg-[#F7F7F4] text-[#172330] flex">
+
+      {/* Mobile Backdrop Overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-20 bg-black/20 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/30 backdrop-blur-xs lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* ── Sidebar ──────────────────────────────────────────────────── */}
+      {/* ── FULL-HEIGHT SIDEBAR ─────────────────────────────────────────────── */}
       <aside
         className={`
-          fixed top-0 left-0 h-full w-64 bg-white border-r border-[#E6E4DF] z-30
-          flex flex-col transition-transform duration-300
+          fixed top-0 left-0 bottom-0 h-screen w-60 bg-white border-r border-[#E8E6E0] z-50
+          flex flex-col transition-transform duration-200 ease-in-out
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:translate-x-0 lg:static lg:flex
+          lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:flex-shrink-0
         `}
       >
-        {/* Logo */}
-        <div className="flex items-center gap-3 px-6 py-5 border-b border-[#E6E4DF]">
-          <div className="w-8 h-8 rounded-lg bg-[#1F2933] flex items-center justify-center flex-shrink-0">
-            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
+        {/* Brand Header */}
+        <div className="px-5 py-5 border-b border-[#E8E6E0] flex items-center gap-3">
+          {/* Logo mark — deep navy (20%) */}
+          <div className="w-7 h-7 rounded bg-[#172330] text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
+            S
           </div>
-          <div>
-            <p className="text-sm font-bold text-[#1F2933] tracking-wide">Stark Tech</p>
-            <p className="text-[10px] text-[#5E6F52] font-semibold tracking-widest uppercase">Admin Portal</p>
+          <div className="flex flex-col justify-center">
+            <span className="font-semibold text-xs text-[#172330] tracking-tight leading-none">
+              STARK TECH
+            </span>
+            <span className="text-[9px] font-semibold text-[#6B7280] tracking-widest uppercase mt-1">
+              ADMIN PORTAL
+            </span>
           </div>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-0.5">
+        {/* Navigation Menu */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.path}
               to={item.path}
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group ${
+                `flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors relative ${
                   isActive
-                    ? 'bg-[#5E6F52]/10 text-[#5E6F52] border border-[#5E6F52]/20'
-                    : 'text-[#667085] hover:bg-[#F3F1EC] hover:text-[#1F2933]'
+                    /* Active: warm bg + left olive accent indicator */
+                    ? 'bg-[#F4F4F0] text-[#172330] font-semibold pl-[10px] border-l-2 border-[#6F7658]'
+                    : 'text-[#6B7280] hover:bg-[#F7F7F4] hover:text-[#172330] pl-3'
                 }`
               }
             >
-              {item.icon}
-              {item.label}
+              <span className="text-current opacity-80">{item.icon}</span>
+              <span>{item.label}</span>
             </NavLink>
           ))}
         </nav>
 
-        {/* Admin identity */}
-        <div className="border-t border-[#E6E4DF] p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-[#1F2933] flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
-              {adminInitial}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-[#1F2933] truncate">{adminEmail}</p>
-              <p className="text-[10px] text-[#5E6F52] font-semibold tracking-wider">Administrator</p>
+        {/* Bottom: Administrator Profile + Logout */}
+        <div className="mt-auto border-t border-[#E8E6E0] p-3.5 bg-white">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {/* Avatar — deep navy (20%) */}
+              <div className="w-7 h-7 rounded-full bg-[#172330] text-white flex items-center justify-center text-xs font-semibold flex-shrink-0">
+                {adminInitial}
+              </div>
+              <div className="flex flex-col truncate">
+                <span className="text-xs font-medium text-[#172330] truncate leading-tight">
+                  Administrator
+                </span>
+                <span className="text-[10px] text-[#6B7280] truncate">
+                  {adminEmail}
+                </span>
+              </div>
             </div>
             <button
               onClick={handleLogout}
               title="Logout"
-              className="p-1.5 rounded-md text-[#667085] hover:text-red-500 hover:bg-red-50 transition-colors"
+              className="p-1.5 rounded text-[#6B7280] hover:text-red-600 hover:bg-red-50 transition-colors flex-shrink-0 cursor-pointer"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
                   d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
             </button>
@@ -168,26 +177,27 @@ export default function AdminLayout({ children }) {
         </div>
       </aside>
 
-      {/* ── Main content ─────────────────────────────────────────────── */}
-      <div className="flex-1 flex flex-col min-w-0 lg:ml-0">
-        {/* Top bar (mobile) */}
-        <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-[#E6E4DF]">
+      {/* ── MAIN CONTENT AREA ──────────────────────────────────────────────── */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+
+        {/* Mobile Header Bar */}
+        <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-[#E8E6E0] sticky top-0 z-30">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="p-2 rounded-md text-[#667085] hover:text-[#1F2933] hover:bg-[#F3F1EC] transition-colors"
+            className="p-1.5 rounded-md text-[#6B7280] hover:text-[#172330] hover:bg-[#F7F7F4] transition-colors"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <span className="text-sm font-bold text-[#1F2933]">Admin Portal</span>
-          <div className="w-8 h-8 rounded-full bg-[#1F2933] flex items-center justify-center text-xs font-bold text-white">
+          <span className="text-xs font-bold text-[#172330] tracking-tight">STARK TECH ADMIN</span>
+          <div className="w-7 h-7 rounded-full bg-[#172330] text-white flex items-center justify-center text-xs font-semibold">
             {adminInitial}
           </div>
         </header>
 
-        {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-6">
+        {/* Page Content */}
+        <main className="flex-1 p-5 sm:p-8 max-w-7xl w-full mx-auto">
           {children}
         </main>
       </div>
