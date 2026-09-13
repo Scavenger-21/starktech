@@ -18,7 +18,7 @@ export default function App() {
   const navigate = useNavigate();
   const [cart, setCart] = useState([]);
   const [isProjectWizardOpen, setIsProjectWizardOpen] = useState(false);
-  const [wizardConfig, setWizardConfig] = useState({ initialStep: 1, category: '3D Custom Print', title: '' });
+  const [wizardConfig, setWizardConfig] = useState({ initialStep: 1, category: '3D Printing Services', title: '' });
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -29,7 +29,7 @@ export default function App() {
     if (config && config.initialStep) {
       setWizardConfig(config);
     } else {
-      setWizardConfig({ initialStep: 1, category: '3D Custom Print', title: '' });
+      setWizardConfig({ initialStep: 1, category: '3D Printing Services', title: '' });
     }
     setIsProjectWizardOpen(true);
   };

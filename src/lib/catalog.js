@@ -2,6 +2,23 @@ import { supabase } from './supabase';
 import { products as mockProducts } from '../data/products';
 import { businessCategories as mockBusinessCategories } from '../data/categories';
 
+const APPROVED_SLUGS = new Set(mockBusinessCategories.map((c) => c.slug));
+
+const LEGACY_CATEGORY_MAP = {
+  'engineering-projects': { name: 'Automation Works', slug: 'automation-works' },
+  'home-automation': { name: 'Automation Works', slug: 'automation-works' },
+  '3d-printed-products': { name: '3D Printing Services', slug: '3d-printing-services' },
+  'customized-products': { name: 'Laser Engraving Services', slug: 'laser-engraving-services' },
+  'sensors-electronics': { name: 'Components Sourcing', slug: 'components-sourcing' },
+  'other-electronics': { name: 'Components Sourcing', slug: 'components-sourcing' },
+  'Engineering Projects': { name: 'Automation Works', slug: 'automation-works' },
+  'Home Automation Systems': { name: 'Automation Works', slug: 'automation-works' },
+  '3D Printed Products': { name: '3D Printing Services', slug: '3d-printing-services' },
+  'Customized Products': { name: 'Laser Engraving Services', slug: 'laser-engraving-services' },
+  'Sensors, Circuit Boards & Electronics': { name: 'Components Sourcing', slug: 'components-sourcing' },
+  'Other Electronics': { name: 'Components Sourcing', slug: 'components-sourcing' },
+};
+
 /**
  * Normalizes a database product row and its variants into the frontend-compatible product object shape.
  *
@@ -11,13 +28,25 @@ import { businessCategories as mockBusinessCategories } from '../data/categories
  */
 export function normalizeProduct(p, variants = []) {
   if (!p) return null;
+
+  let rawCat = p.source_category_label || (p.categories ? p.categories.name : '');
+  let rawSlug = p.categories?.slug || null;
+
+  if (LEGACY_CATEGORY_MAP[rawSlug]) {
+    rawCat = LEGACY_CATEGORY_MAP[rawSlug].name;
+    rawSlug = LEGACY_CATEGORY_MAP[rawSlug].slug;
+  } else if (LEGACY_CATEGORY_MAP[rawCat]) {
+    rawSlug = LEGACY_CATEGORY_MAP[rawCat].slug;
+    rawCat = LEGACY_CATEGORY_MAP[rawCat].name;
+  }
+
   return {
     id: p.id,
     slug: p.slug,
     name: p.name,
-    category: p.source_category_label || (p.categories ? p.categories.name : ''),
+    category: rawCat,
     subCategory: p.sub_category || '',
-    categorySlug: p.categories?.slug || null,
+    categorySlug: rawSlug,
     priceDisplay: p.price_display || `₹${Number(p.price).toLocaleString('en-IN')}`,
     price: Number(p.price),
     originalPrice: p.original_price ? Number(p.original_price) : null,
@@ -69,12 +98,18 @@ export async function getCategories() {
     const { data, error } = await supabase
       .from('categories')
       .select('*')
-      .eq('is_active', true)
-      .order('name', { ascending: true });
+      .eq('is_active', true);
 
     if (error) throw error;
     if (!data || data.length === 0) return mockBusinessCategories;
-    return data.map(normalizeCategory);
+
+    const normalized = data.map(normalizeCategory);
+    const approvedOnly = normalized.filter((c) => APPROVED_SLUGS.has(c.slug));
+
+    if (approvedOnly.length < mockBusinessCategories.length) {
+      return mockBusinessCategories;
+    }
+    return approvedOnly;
   } catch (err) {
     console.warn('[Catalog] Supabase category fetch failed, using local catalog fallback:', err.message || err);
     return mockBusinessCategories;
@@ -96,7 +131,6 @@ export async function getProducts() {
     if (productsError) throw productsError;
     if (!productsData || productsData.length === 0) return mockProducts;
 
-    // Fetch variants for all products to attach them during normalization
     const { data: variantsData } = await supabase
       .from('product_variants')
       .select('*');
@@ -142,7 +176,6 @@ export async function getProductBySlug(slugOrId) {
       return foundMock || null;
     }
 
-    // Fetch variants for this product
     const { data: variantsData } = await supabase
       .from('product_variants')
       .select('*')

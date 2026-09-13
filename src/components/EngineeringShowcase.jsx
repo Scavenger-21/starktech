@@ -6,6 +6,7 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedProject, setSelectedProject] = useState(null);
+  const [addedItems, setAddedItems] = useState({});
 
   useEffect(() => {
     async function loadFeatured() {
@@ -17,8 +18,35 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
     loadFeatured();
   }, []);
 
+  const handleAdd = (proj) => {
+    const cartProduct = {
+      id: proj.id,
+      name: proj.title || proj.name,
+      category: proj.category,
+      priceDisplay: proj.priceDisplay || `₹${Number(proj.price).toLocaleString('en-IN')}`,
+      price: typeof proj.price === 'number' ? proj.price : (parseInt(proj.priceDisplay?.replace(/[^0-9]/g, '')) || 2999),
+      image: proj.image,
+      tag: proj.level || proj.tag
+    };
+    if (onAddToCart) onAddToCart(cartProduct);
+    setAddedItems((prev) => ({ ...prev, [proj.id]: true }));
+    setTimeout(() => {
+      setAddedItems((prev) => ({ ...prev, [proj.id]: false }));
+    }, 1200);
+  };
+
+  const handleCustomiseClick = (proj) => {
+    if (onOpenProjectWizard) {
+      onOpenProjectWizard({
+        initialStep: 2,
+        category: proj.category || 'Automation Works',
+        title: proj.title || proj.name
+      });
+    }
+  };
+
   return (
-    <section id="engineering-projects" className="py-20 bg-[#F8F7F4] relative">
+    <section id="automation-works" className="py-20 bg-[#F8F7F4] relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
@@ -42,6 +70,18 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
               const priceDisplay = proj.priceDisplay || `₹${Number(proj.price).toLocaleString('en-IN')}`;
               const shortDescription = proj.description || '';
               const techStack = Array.isArray(proj.specs) ? proj.specs : [];
+              const deliverables = Array.isArray(proj.specifications) 
+                ? proj.specifications.map((s) => `${s.label}: ${s.value}`)
+                : [];
+
+              const projModalData = {
+                ...proj,
+                title,
+                level,
+                priceDisplay,
+                shortDescription,
+                deliverables,
+              };
 
               return (
                 <div 
@@ -51,7 +91,7 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
                   <div>
                     {/* Visual Image with Hover Zoom */}
                     <div 
-                      onClick={() => setSelectedProject({ ...proj, title, level, priceDisplay, shortDescription })}
+                      onClick={() => setSelectedProject(projModalData)}
                       className="relative rounded-2xl overflow-hidden h-40 sm:h-44 mb-3.5 bg-[#F3F1EC] border border-[#E6E4DF]/60 cursor-pointer"
                     >
                       <img 
@@ -66,14 +106,14 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
                       </div>
 
                       {/* Pricing Badge */}
-                      <div className="absolute bottom-2.5 right-2.5 bg-[#1F2933]/90 backdrop-blur-md text-white px-2.5 py-0.5 rounded-full text-[10px] font-medium">
+                      <div className="absolute bottom-2.5 right-2.5 bg-[#1F2933]/90 backdrop-blur-md text-[#1F2933] px-2.5 py-0.5 rounded-full text-[10px] font-medium">
                         {priceDisplay}
                       </div>
                     </div>
 
                     {/* Title */}
                     <h3 
-                      onClick={() => setSelectedProject({ ...proj, title, level, priceDisplay, shortDescription })}
+                      onClick={() => setSelectedProject(projModalData)}
                       className="font-serif text-base sm:text-lg text-[#1F2933] mb-1.5 leading-snug group-hover:text-[#5E6F52] transition-colors cursor-pointer"
                     >
                       {title}
@@ -103,7 +143,6 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
         ) : null}
 
       </div>
-
 
       {/* Project Details Modal */}
       {selectedProject && (
@@ -138,16 +177,27 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
               {selectedProject.shortDescription}
             </p>
 
-            <div className="mb-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#1F2933] mb-2">Deliverables Included</h4>
-              <div className="grid grid-cols-2 gap-2">
-                {selectedProject.deliverables.map((del, idx) => (
-                  <div key={idx} className="flex items-center gap-2 bg-[#F8F7F4] p-2 rounded-xl border border-[#E6E4DF] text-xs text-[#1F2933]">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#5E6F52]" />
-                    <span>{del}</span>
-                  </div>
-                ))}
+            {selectedProject.deliverables && selectedProject.deliverables.length > 0 && (
+              <div className="mb-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#1F2933] mb-2">Deliverables Included</h4>
+                <div className="grid grid-cols-2 gap-2">
+                  {selectedProject.deliverables.map((del, idx) => (
+                    <div key={idx} className="flex items-center gap-2 bg-[#F8F7F4] p-2 rounded-xl border border-[#E6E4DF] text-xs text-[#1F2933]">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#5E6F52]" />
+                      <span>{del}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
+            )}
+
+            <div className="pt-4 border-t border-[#E6E4DF] mt-4 flex items-center justify-end gap-3">
+              <button
+                onClick={() => handleCustomiseClick(selectedProject)}
+                className="btn-pill-primary text-xs py-2 px-4 shadow-xs"
+              >
+                Customize Project
+              </button>
             </div>
 
           </div>

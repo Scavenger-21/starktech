@@ -20,7 +20,7 @@ export default function Footer({ onOpenProjectWizard }) {
             </div>
 
             <p className="text-xs text-white/70 leading-relaxed max-w-sm">
-              We design, customize, and build 3D printed home decor, personalized gifts, engineering IoT solutions, and lab microelectronics.
+              Custom Drones, Satellite Ground Stations, Laser Engraving, Automation Works, Components Sourcing &amp; 3D Printing Services.
             </p>
 
             <div className="pt-2 flex items-center gap-3">
@@ -51,8 +51,8 @@ export default function Footer({ onOpenProjectWizard }) {
           <div>
             <h4 className="font-serif text-xs font-bold text-white mb-4 uppercase tracking-wider">Engineering</h4>
             <ul className="space-y-2 text-xs text-white/70">
-              <li><a href="#engineering-projects" className="hover:text-[#5E6F52] transition-colors">Arduino & ESP32 Projects</a></li>
-              <li><a href="#engineering-projects" className="hover:text-[#5E6F52] transition-colors">College Final Year Projects</a></li>
+              <li><a href="#automation-works" className="hover:text-[#5E6F52] transition-colors">Arduino &amp; ESP32 Projects</a></li>
+              <li><a href="#automation-works" className="hover:text-[#5E6F52] transition-colors">College Final Year Projects</a></li>
               <li><a href="#components-store" className="hover:text-[#5E6F52] transition-colors">Sensors & Dev Boards</a></li>
               <li><button onClick={onOpenProjectWizard} className="hover:text-[#5E6F52] transition-colors text-left">Custom PCB Prototyping</button></li>
             </ul>

@@ -530,7 +530,7 @@ export default function CheckoutPage() {
                       name="name"
                       type="text"
                       autoComplete="name"
-                      placeholder="e.g. Atharva Khan"
+                      placeholder="e.g. Tony Stark"
                       required
                       value={customer.name}
                       onChange={handleCustomerChange}
@@ -673,7 +673,7 @@ export default function CheckoutPage() {
               <div className="bg-white rounded-[24px] border border-[#E6E4DF] shadow-soft p-6">
                 <SectionHeader icon={CreditCard} step="3" title="Payment Method" />
 
-                {/* Razorpay option — not yet active */}
+                {/* Razorpay option — active/live */}
                 <div className="flex items-start gap-3 p-4 rounded-2xl border-2 border-[#5E6F52] bg-[#5E6F52]/5">
                   <div className="w-5 h-5 rounded-full border-2 border-[#5E6F52] flex items-center justify-center shrink-0 mt-0.5">
                     <div className="w-2.5 h-2.5 rounded-full bg-[#5E6F52]" />
@@ -681,15 +681,12 @@ export default function CheckoutPage() {
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold text-[#1F2933]">Razorpay</span>
-                      <span className="text-[10px] font-semibold bg-[#B08D57]/15 text-[#B08D57] px-2 py-0.5 rounded-full uppercase tracking-wide">
-                        Coming Soon
+                      <span className="text-[10px] font-semibold bg-[#5E6F52]/15 text-[#5E6F52] px-2 py-0.5 rounded-full uppercase tracking-wide">
+                        Active
                       </span>
                     </div>
                     <p className="text-xs text-[#667085] mt-1">
                       UPI, Credit/Debit Cards, Net Banking &amp; Wallets via Razorpay.
-                    </p>
-                    <p className="text-xs text-[#5E6F52] font-medium mt-2">
-                      Online payment integration will be activated in the next update.
                     </p>
                   </div>
                 </div>

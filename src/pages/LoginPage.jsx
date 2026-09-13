@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Eye, EyeOff, ArrowRight, Lock, Mail, User as UserIcon, ArrowLeft, CheckSquare, Square } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Lock, Mail, User as UserIcon, ArrowLeft, CheckSquare, Square, CheckCircle2, HelpCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, loginWithGoogle, isAuthenticated } = useAuth();
+  const { login, loginWithGoogle, resetPassword, isAuthenticated } = useAuth();
 
-  const [mode, setMode] = useState('login'); // 'login' | 'signup'
+  const [mode, setMode] = useState('login'); // 'login' | 'signup' | 'forgot_password'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
+  const [resetSent, setResetSent] = useState(false);
 
   // If redirected from another page, return there upon login; default to /dashboard
   const from = location.state?.from?.pathname || '/dashboard';
@@ -33,6 +34,24 @@ export default function LoginPage() {
     setError('');
     setInfoMessage('');
     setIsLoading(true);
+
+    if (mode === 'forgot_password') {
+      try {
+        const res = await resetPassword(email);
+        if (res && res.success) {
+          setResetSent(true);
+          setInfoMessage('Password reset link sent! Check your email inbox to update your password.');
+        } else {
+          setError(res?.error || 'Failed to send password reset email. Please verify your email address.');
+        }
+      } catch (err) {
+        console.error('[LoginPage] Reset password error:', err);
+        setError('An unexpected error occurred while requesting password reset.');
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
 
     try {
       const res = await login({ email, password, name }, mode);
@@ -328,163 +347,213 @@ export default function LoginPage() {
             </div>
 
             {/* Login / Sign Up Pill Tab Toggle */}
-            <div className="flex bg-[#F8F7F4] border border-[#E6E4DF] p-1 rounded-xl mb-3">
-              <button 
-                type="button" 
-                onClick={() => { setMode('login'); setError(''); setInfoMessage(''); }}
-                className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                  mode === 'login' 
-                    ? 'bg-[#1F2933] text-white shadow-xs' 
-                    : 'text-[#667085] hover:text-[#1F2933]'
-                }`}
-              >
-                Sign In
-              </button>
-              <button 
-                type="button" 
-                onClick={() => { setMode('signup'); setError(''); setInfoMessage(''); }}
-                className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                  mode === 'signup' 
-                    ? 'bg-[#1F2933] text-white shadow-xs' 
-                    : 'text-[#667085] hover:text-[#1F2933]'
-                }`}
-              >
-                Create Account
-              </button>
-            </div>
+            {mode !== 'forgot_password' && (
+              <div className="flex bg-[#F8F7F4] border border-[#E6E4DF] p-1 rounded-xl mb-3">
+                <button 
+                  type="button" 
+                  onClick={() => { setMode('login'); setError(''); setInfoMessage(''); setResetSent(false); }}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                    mode === 'login' 
+                      ? 'bg-[#1F2933] text-white shadow-xs' 
+                      : 'text-[#667085] hover:text-[#1F2933]'
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button 
+                  type="button" 
+                  onClick={() => { setMode('signup'); setError(''); setInfoMessage(''); setResetSent(false); }}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                    mode === 'signup' 
+                      ? 'bg-[#1F2933] text-white shadow-xs' 
+                      : 'text-[#667085] hover:text-[#1F2933]'
+                  }`}
+                >
+                  Create Account
+                </button>
+              </div>
+            )}
 
             {/* Subtitle */}
             <div className="text-center mb-3">
               <p className="text-xs text-[#667085]">
                 {mode === 'login' 
                   ? 'Sign in to access your Stark Tech workspace & orders.' 
-                  : 'Join Stark Tech to manage custom builds & track projects.'}
+                  : mode === 'signup'
+                  ? 'Join Stark Tech to manage custom builds & track projects.'
+                  : 'Reset your Stark Tech account password'}
               </p>
             </div>
 
+            {/* Google OAuth Notice for Forgot Password */}
+            {mode === 'forgot_password' && (
+              <div className="mb-3 p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800 flex items-start gap-2">
+                <HelpCircle className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <p className="leading-snug">
+                  <span className="font-semibold">Signing in with Google?</span> Google OAuth users do not require a separate password. Use <strong>"Continue with Google"</strong> below to sign in directly.
+                </p>
+              </div>
+            )}
+
             {/* Info / Confirmation Success Message */}
             {infoMessage && (
-              <div className="mb-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
-                {infoMessage}
+              <div className="mb-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <p className="leading-snug">{infoMessage}</p>
               </div>
             )}
 
             {/* Error Message */}
             {error && (
-              <div className="mb-3 p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+              <div className="mb-3 p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
                 {error}
               </div>
             )}
 
             {/* Form Fields */}
-            <form onSubmit={handleSubmit} className="space-y-3">
-              
-              {/* Full Name (Sign Up only) */}
-              {mode === 'signup' && (
+            {mode === 'forgot_password' && resetSent ? (
+              /* State 4: Reset email sent confirmation */
+              <div className="py-4 text-center space-y-3">
+                <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200">
+                  <Mail className="w-6 h-6" />
+                </div>
+                <h4 className="font-serif font-bold text-sm text-[#1F2933]">
+                  Password Reset Link Sent!
+                </h4>
+                <p className="text-xs text-[#667085] leading-relaxed">
+                  We have sent a recovery email to <strong className="text-[#1F2933]">{email}</strong>. Please click the reset link inside the email to set a new password.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => { setMode('login'); setResetSent(false); setError(''); setInfoMessage(''); }}
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#1F2933] text-white font-semibold text-xs hover:bg-[#5E6F52] transition-all cursor-pointer shadow-xs mt-2"
+                >
+                  Return to Sign In
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-3">
+                
+                {/* Full Name (Sign Up only) */}
+                {mode === 'signup' && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#1F2933] mb-1">
+                      Full Name
+                    </label>
+                    <div className="relative">
+                      <UserIcon className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input 
+                        type="text" 
+                        required
+                        disabled={isLoading}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Sanjana Padayatchi"
+                        className="w-full pl-9 pr-3.5 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs sm:text-sm text-[#1F2933] placeholder:text-[#667085]/60 focus:outline-none focus:border-[#5E6F52] focus:bg-white transition-all disabled:opacity-60"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Email Address */}
                 <div>
                   <label className="block text-[11px] font-semibold text-[#1F2933] mb-1">
-                    Full Name
+                    Email Address
                   </label>
                   <div className="relative">
-                    <UserIcon className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Mail className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
                     <input 
-                      type="text" 
+                      type="email" 
                       required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Sanjana Padayatchi"
-                      className="w-full pl-9 pr-3.5 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs sm:text-sm text-[#1F2933] placeholder:text-[#667085]/60 focus:outline-none focus:border-[#5E6F52] focus:bg-white transition-all"
+                      disabled={isLoading}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full pl-9 pr-3.5 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs sm:text-sm text-[#1F2933] placeholder:text-[#667085]/60 focus:outline-none focus:border-[#5E6F52] focus:bg-white transition-all disabled:opacity-60"
                     />
                   </div>
                 </div>
-              )}
 
-              {/* Email Address */}
-              <div>
-                <label className="block text-[11px] font-semibold text-[#1F2933] mb-1">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input 
-                    type="email" 
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full pl-9 pr-3.5 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs sm:text-sm text-[#1F2933] placeholder:text-[#667085]/60 focus:outline-none focus:border-[#5E6F52] focus:bg-white transition-all"
-                  />
-                </div>
-              </div>
-
-              {/* Password */}
-              <div>
-                <label className="block text-[11px] font-semibold text-[#1F2933] mb-1">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input 
-                    type={showPassword ? 'text' : 'password'} 
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full pl-9 pr-10 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs sm:text-sm text-[#1F2933] placeholder:text-[#667085]/60 focus:outline-none focus:border-[#5E6F52] focus:bg-white transition-all"
-                  />
-                  <button 
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667085] hover:text-[#1F2933] transition-colors p-1"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Remember Me & Forgot Password Row */}
-              {mode === 'login' && (
-                <div className="flex items-center justify-between pt-0.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setRememberMe(!rememberMe)}
-                    className="flex items-center gap-1.5 text-[#667085] hover:text-[#1F2933] transition-colors cursor-pointer select-none"
-                  >
-                    {rememberMe ? (
-                      <CheckSquare className="w-3.5 h-3.5 text-[#5E6F52]" />
-                    ) : (
-                      <Square className="w-3.5 h-3.5 text-[#E6E4DF]" />
-                    )}
-                    <span className="text-[11px]">Remember me</span>
-                  </button>
-
-                  <a 
-                    href="#forgot-password" 
-                    onClick={(e) => { e.preventDefault(); alert('A password reset link will be sent to your email.'); }}
-                    className="text-[11px] font-semibold text-[#5E6F52] hover:text-[#4B5A41] hover:underline"
-                  >
-                    Forgot password?
-                  </a>
-                </div>
-              )}
-
-              {/* Primary Submit Button */}
-              <button 
-                type="submit"
-                disabled={isLoading}
-                className="w-full py-2.5 px-5 rounded-xl bg-[#1F2933] text-white font-semibold text-xs sm:text-sm hover:bg-[#5E6F52] active:scale-[0.99] transition-all duration-200 shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 mt-1"
-              >
-                {isLoading ? (
-                  <span>Authenticating...</span>
-                ) : (
-                  <>
-                    <span>{mode === 'login' ? 'Sign In' : 'Create Account'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </>
+                {/* Password (Login & Signup only) */}
+                {mode !== 'forgot_password' && (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#1F2933] mb-1">
+                      Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input 
+                        type={showPassword ? 'text' : 'password'} 
+                        required
+                        disabled={isLoading}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full pl-9 pr-10 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs sm:text-sm text-[#1F2933] placeholder:text-[#667085]/60 focus:outline-none focus:border-[#5E6F52] focus:bg-white transition-all disabled:opacity-60"
+                      />
+                      <button 
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667085] hover:text-[#1F2933] transition-colors p-1"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                  </div>
                 )}
-              </button>
-            </form>
+
+                {/* Remember Me & Forgot Password Row */}
+                {mode === 'login' && (
+                  <div className="flex items-center justify-between pt-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setRememberMe(!rememberMe)}
+                      className="flex items-center gap-1.5 text-[#667085] hover:text-[#1F2933] transition-colors cursor-pointer select-none"
+                    >
+                      {rememberMe ? (
+                        <CheckSquare className="w-3.5 h-3.5 text-[#5E6F52]" />
+                      ) : (
+                        <Square className="w-3.5 h-3.5 text-[#E6E4DF]" />
+                      )}
+                      <span className="text-[11px]">Remember me</span>
+                    </button>
+
+                    <button 
+                      type="button"
+                      onClick={() => { setMode('forgot_password'); setError(''); setInfoMessage(''); setResetSent(false); }}
+                      className="text-[11px] font-semibold text-[#5E6F52] hover:text-[#4B5A41] hover:underline cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
+
+                {/* Primary Submit Button */}
+                <button 
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full py-2.5 px-5 rounded-xl bg-[#1F2933] text-white font-semibold text-xs sm:text-sm hover:bg-[#5E6F52] active:scale-[0.99] transition-all duration-200 shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 mt-1"
+                >
+                  {isLoading ? (
+                    <span>
+                      {mode === 'forgot_password' ? 'Sending Reset Email...' : 'Authenticating...'}
+                    </span>
+                  ) : (
+                    <>
+                      <span>
+                        {mode === 'login' 
+                          ? 'Sign In' 
+                          : mode === 'signup' 
+                          ? 'Create Account' 
+                          : 'Send Reset Email'}
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
 
             {/* Social Separator */}
             <div className="relative my-3 text-center">
@@ -531,21 +600,32 @@ export default function LoginPage() {
                   Don't have an account?{' '}
                   <button 
                     type="button"
-                    onClick={() => { setMode('signup'); setError(''); }}
+                    onClick={() => { setMode('signup'); setError(''); setInfoMessage(''); setResetSent(false); }}
                     className="font-bold text-[#5E6F52] hover:text-[#4B5A41] hover:underline cursor-pointer"
                   >
                     Create one
                   </button>
                 </p>
-              ) : (
+              ) : mode === 'signup' ? (
                 <p className="text-xs text-[#667085]">
                   Already have an account?{' '}
                   <button 
                     type="button"
-                    onClick={() => { setMode('login'); setError(''); }}
+                    onClick={() => { setMode('login'); setError(''); setInfoMessage(''); setResetSent(false); }}
                     className="font-bold text-[#5E6F52] hover:text-[#4B5A41] hover:underline cursor-pointer"
                   >
                     Sign in
+                  </button>
+                </p>
+              ) : (
+                <p className="text-xs text-[#667085]">
+                  Remember your password?{' '}
+                  <button 
+                    type="button"
+                    onClick={() => { setMode('login'); setError(''); setInfoMessage(''); setResetSent(false); }}
+                    className="font-bold text-[#5E6F52] hover:text-[#4B5A41] hover:underline cursor-pointer"
+                  >
+                    Back to Sign In
                   </button>
                 </p>
               )}

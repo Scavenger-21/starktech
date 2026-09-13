@@ -104,7 +104,7 @@ export async function openRazorpayCheckout({
       supabase_order_id: orderId,
     },
     theme: {
-      color: '#5E6F52', // Stark Tech green
+      color: '#6F7658', // Stark Tech green
     },
     modal: {
       ondismiss: () => {

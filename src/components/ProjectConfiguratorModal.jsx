@@ -111,24 +111,29 @@ export default function ProjectConfiguratorModal({
             {step === 1 && (
               <div className="space-y-4">
                 <label className="text-sm font-semibold text-[#1F2933] block">Select Core Service Category</label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-60 overflow-y-auto pr-1">
                   {[
-                    { title: '3D Custom Print', desc: 'Lamps, Lithophanes, Frames & Porsche Models', icon: <Sparkles className="w-5 h-5 text-[#B08D57]" /> },
-                    { title: 'Engineering & IoT', desc: 'Home automation, Arduino, ESP32 & Projects', icon: <Cpu className="w-5 h-5 text-[#5E6F52]" /> },
-                    { title: 'Custom Circuit / PCB', desc: 'Firmware, sensor design & component supply', icon: <Layers className="w-5 h-5 text-[#1F2933]" /> }
+                    { title: 'Custom Drones Building and Training', desc: 'Drone assembly, UAV builds & flight training', icon: <Cpu className="w-4 h-4 text-[#5E6F52]" /> },
+                    { title: 'Satellite Ground Station Setup', desc: 'SDR antennas, tracking rotators & telemetry', icon: <Layers className="w-4 h-4 text-[#5E6F52]" /> },
+                    { title: 'Laser Engraving Services', desc: 'Laser marking on wood, acrylic & metal', icon: <Sparkles className="w-4 h-4 text-[#B08D57]" /> },
+                    { title: 'Automation Works', desc: 'Smart home, industrial IoT & PLC controllers', icon: <Cpu className="w-4 h-4 text-[#5E6F52]" /> },
+                    { title: 'Components Sourcing', desc: 'Sensors, microcontrollers, ICs & PCBs', icon: <Layers className="w-4 h-4 text-[#1F2933]" /> },
+                    { title: '3D Printing Services', desc: 'FDM/SLA resin prints, enclosures & models', icon: <Sparkles className="w-4 h-4 text-[#B08D57]" /> },
+                    { title: 'Prototype / Project Development & Training', desc: 'R&D prototype engineering & projects', icon: <Cpu className="w-4 h-4 text-[#5E6F52]" /> }
                   ].map((cat) => (
                     <button
                       key={cat.title}
+                      type="button"
                       onClick={() => setProjectType(cat.title)}
-                      className={`p-4 rounded-2xl border text-left transition-all ${
+                      className={`p-3.5 rounded-2xl border text-left transition-all ${
                         projectType === cat.title 
                           ? 'border-[#5E6F52] bg-[#5E6F52]/5 ring-2 ring-[#5E6F52]/20' 
                           : 'border-[#E6E4DF] bg-white hover:border-[#1F2933]'
                       }`}
                     >
-                      <div className="mb-2">{cat.icon}</div>
-                      <h4 className="font-serif font-bold text-sm text-[#1F2933]">{cat.title}</h4>
-                      <p className="text-[11px] text-[#667085] mt-1">{cat.desc}</p>
+                      <div className="mb-1.5">{cat.icon}</div>
+                      <h4 className="font-serif font-bold text-xs text-[#1F2933] leading-snug">{cat.title}</h4>
+                      <p className="text-[10px] text-[#667085] mt-0.5 leading-tight">{cat.desc}</p>
                     </button>
                   ))}
                 </div>
