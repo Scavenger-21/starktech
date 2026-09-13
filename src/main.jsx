@@ -14,6 +14,7 @@ import CheckoutPage from './pages/CheckoutPage.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import OrderConfirmationPage from './pages/OrderConfirmationPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx'
 import ScrollToTop from './components/ScrollToTop.jsx'
 
 import './index.css'
@@ -32,6 +33,7 @@ createRoot(document.getElementById('root')).render(
                 <Route path="/" element={<App />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<LoginPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/categories" element={<ProtectedRoute><CategoriesPage /></ProtectedRoute>} />
                 <Route path="/products" element={<ProductsPage />} />
                 <Route path="/products/:id" element={<ProtectedRoute><ProductDetailPage /></ProtectedRoute>} />

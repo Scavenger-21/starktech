@@ -12,7 +12,7 @@ import { businessCategories } from '../data/categories';
 
 export default function OurStory() {
   const navigate = useNavigate();
-  const [activeTabSlug, setActiveTabSlug] = useState('engineering-projects');
+  const [activeTabSlug, setActiveTabSlug] = useState('custom-drones-building-and-training');
 
   const activeCategory = businessCategories.find(c => c.slug === activeTabSlug) || businessCategories[0];
 
@@ -29,13 +29,6 @@ export default function OurStory() {
   return (
     <section id="our-story" className="py-12 sm:py-20 bg-[#D9DEC9] border-b border-[#C8CDB8] relative overflow-hidden">
       
-      {/* Top Section Label */}
-      <div className="text-center mb-6">
-        <span className="text-xs font-mono text-[#525E4A] tracking-wide">
-          / stark tech website
-        </span>
-      </div>
-
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* MAIN EDITORIAL BROCHURE CONTAINER */}
@@ -273,13 +266,6 @@ export default function OurStory() {
 
           </div>
 
-        </div>
-
-        {/* Bottom Annotation Label */}
-        <div className="text-center mt-6">
-          <span className="text-xs font-mono text-[#525E4A] tracking-wide">
-            / starktech.atelier
-          </span>
         </div>
 
       </div>

@@ -251,6 +251,51 @@ export function AuthProvider({ children }) {
   };
 
   // --------------------------------------------------------------------------
+  // resetPassword — send password reset email via Supabase Auth
+  // --------------------------------------------------------------------------
+  const resetPassword = async (email) => {
+    try {
+      const origin = typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'http://localhost:5174';
+      const redirectTo = `${origin}/reset-password`;
+
+      const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo,
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, data };
+    } catch (err) {
+      console.error('[AuthContext] resetPassword error:', err);
+      return { success: false, error: err.message || 'Failed to send password reset email.' };
+    }
+  };
+
+  // --------------------------------------------------------------------------
+  // updatePassword — update user password for recovery / active session
+  // --------------------------------------------------------------------------
+  const updatePassword = async (newPassword) => {
+    try {
+      const { data, error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, data };
+    } catch (err) {
+      console.error('[AuthContext] updatePassword error:', err);
+      return { success: false, error: err.message || 'Failed to update password.' };
+    }
+  };
+
+  // --------------------------------------------------------------------------
   // Context value
   // --------------------------------------------------------------------------
   const value = {
@@ -262,6 +307,8 @@ export function AuthProvider({ children }) {
     login,
     loginWithGoogle,
     logout,
+    resetPassword,
+    updatePassword,
     updateProfile,
     saveAddress,
     removeAddress,

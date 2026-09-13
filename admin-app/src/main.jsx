@@ -6,6 +6,7 @@ import AdminProtectedRoute from './components/AdminProtectedRoute'
 
 // Admin pages
 import AdminLoginPage from './pages/admin/AdminLoginPage'
+import AdminResetPasswordPage from './pages/admin/AdminResetPasswordPage'
 import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import AdminProductsPage from './pages/admin/AdminProductsPage'
 import AdminCategoriesPage from './pages/admin/AdminCategoriesPage'
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')).render(
           <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route path="/admin/reset-password" element={<AdminResetPasswordPage />} />
           <Route path="/admin/dashboard" element={<AdminProtectedRoute><AdminDashboardPage /></AdminProtectedRoute>} />
           <Route path="/admin/products" element={<AdminProtectedRoute><AdminProductsPage /></AdminProtectedRoute>} />
           <Route path="/admin/categories" element={<AdminProtectedRoute><AdminCategoriesPage /></AdminProtectedRoute>} />

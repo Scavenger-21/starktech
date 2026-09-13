@@ -1,9 +1,10 @@
-﻿import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import AdminLayout from '../../components/AdminLayout';
 
 const PAGE_SIZE = 20;
 
+// ── Product Form Modal ────────────────────────────────────────────────────────
 // ── Product Form Modal ────────────────────────────────────────────────────────
 function ProductFormModal({ product, categories, onClose, onSaved }) {
   const isEdit = Boolean(product);
@@ -21,16 +22,114 @@ function ProductFormModal({ product, categories, onClose, onSaved }) {
     image: product?.image ?? '',
     tag: product?.tag ?? '',
   });
+
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(product?.image ?? '');
+  const [showUrlInput, setShowUrlInput] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+  const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setError('');
+    if (!ALLOWED_TYPES.includes(file.type.toLowerCase())) {
+      setError('Invalid image format. Allowed formats: JPG, PNG, WebP.');
+      return;
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      setError('Image file size exceeds the 5MB limit.');
+      return;
+    }
+
+    setSelectedFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleRemoveImage = () => {
+    setSelectedFile(null);
+    setPreviewUrl('');
+    set('image', '');
+  };
+
+  const uploadProductImage = async (file) => {
+    const fileExt = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const cleanSlug = (form.slug || form.name || form.id || 'prod')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '-');
+    const fileName = `${cleanSlug}-${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
+    const filePath = `${fileName}`;
+
+    let bucketName = 'product-images';
+
+    // 1. Attempt upload to product-images
+    let { data, error: uploadErr } = await supabase.storage
+      .from(bucketName)
+      .upload(filePath, file, { cacheControl: '3600', upsert: true });
+
+    // 2. Fallback to 'products' bucket if product-images doesn't exist
+    if (uploadErr) {
+      bucketName = 'products';
+      const fb = await supabase.storage
+        .from(bucketName)
+        .upload(filePath, file, { cacheControl: '3600', upsert: true });
+
+      if (fb.error) {
+        console.error('[Storage Upload Error]', uploadErr, fb.error);
+        throw new Error(
+          'Image upload failed. Please ensure a public bucket named "product-images" exists in your Supabase Storage.'
+        );
+      }
+    }
+
+    // 3. Obtain public URL
+    const { data: publicUrlData } = supabase.storage
+      .from(bucketName)
+      .getPublicUrl(filePath);
+
+    if (!publicUrlData || !publicUrlData.publicUrl) {
+      throw new Error('Could not generate public URL for uploaded image.');
+    }
+
+    return publicUrlData.publicUrl;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSaving(true);
+
     try {
+      let imageUrl = form.image;
+
+      // Upload selected file if a new one was picked
+      if (selectedFile) {
+        setUploading(true);
+        try {
+          imageUrl = await uploadProductImage(selectedFile);
+        } catch (uploadErr) {
+          setError(uploadErr.message || 'Image upload failed. Product was not saved.');
+          setSaving(false);
+          setUploading(false);
+          return;
+        }
+        setUploading(false);
+      }
+
+      if (!imageUrl && !form.image) {
+        setError('Please upload a product image or provide an image URL.');
+        setSaving(false);
+        return;
+      }
+
       const payload = {
         name: form.name,
         slug: form.slug,
@@ -41,7 +140,7 @@ function ProductFormModal({ product, categories, onClose, onSaved }) {
         category_id: form.category_id || null,
         is_active: form.is_active,
         featured: form.featured,
-        image: form.image,
+        image: imageUrl,
         tag: form.tag || null,
         updated_at: new Date().toISOString(),
       };
@@ -52,6 +151,7 @@ function ProductFormModal({ product, categories, onClose, onSaved }) {
       } else {
         ({ error: err } = await supabase.from('products').insert({ ...payload, id: form.id }));
       }
+
       if (err) throw err;
       onSaved();
     } catch (err) {
@@ -75,12 +175,12 @@ function ProductFormModal({ product, categories, onClose, onSaved }) {
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
           {error && (
-            <div className="px-3.5 py-2 bg-red-50 border border-red-200 rounded text-red-700 text-xs">{error}</div>
+            <div className="px-3.5 py-2 bg-red-50 border border-red-200 rounded text-red-700 text-xs font-medium">{error}</div>
           )}
           {!isEdit && (
             <div>
               <label className={labelClass}>Product ID</label>
-              <input required className="admin-input w-full" value={form.id} onChange={(e) => set('id', e.target.value)} placeholder="e.g. p-pcb-001" />
+              <input required className="admin-input w-full" value={form.id} onChange={(e) => set('id', e.target.value)} placeholder="e.g. p-drone-001" />
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -126,10 +226,84 @@ function ProductFormModal({ product, categories, onClose, onSaved }) {
               <input className="admin-input w-full" value={form.tag} onChange={(e) => set('tag', e.target.value)} placeholder="e.g. New, Sale" />
             </div>
           </div>
-          <div>
-            <label className={labelClass}>Image URL</label>
-            <input className="admin-input w-full" value={form.image} onChange={(e) => set('image', e.target.value)} placeholder="https://…" />
+
+          {/* Product Image Upload Section */}
+          <div className="space-y-2">
+            <label className={labelClass}>Product Image</label>
+            
+            {previewUrl ? (
+              <div className="flex items-start gap-4 p-3 bg-[#F7F7F4] border border-[#E8E6E0] rounded-lg">
+                <img
+                  src={previewUrl}
+                  alt="Product preview"
+                  className="w-20 h-20 rounded object-cover border border-[#E8E6E0] bg-white shrink-0"
+                  onError={(e) => { e.target.src = 'https://placehold.co/100x100?text=No+Image'; }}
+                />
+                <div className="flex-1 space-y-2">
+                  <p className="text-xs font-semibold text-[#172330]">
+                    {selectedFile ? selectedFile.name : 'Current Image'}
+                  </p>
+                  {selectedFile && (
+                    <p className="text-[11px] text-[#6B7280]">
+                      {(selectedFile.size / 1024).toFixed(1)} KB • {selectedFile.type}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2 pt-1">
+                    <label className="admin-btn-secondary text-[11px] py-1 px-2.5 cursor-pointer">
+                      Change Image
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png,image/webp"
+                        className="hidden"
+                        onChange={handleFileChange}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleRemoveImage}
+                      className="text-xs text-red-600 hover:text-red-700 font-medium px-2 py-1"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-[#E8E6E0] hover:border-[#6F7658] bg-[#F7F7F4]/50 rounded-lg p-4 cursor-pointer transition-colors group">
+                <svg className="w-8 h-8 text-[#6B7280] group-hover:text-[#6F7658] mb-1.5 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span className="text-xs font-semibold text-[#172330]">Upload image from computer</span>
+                <span className="text-[10px] text-[#6B7280] mt-0.5">JPG, PNG, or WebP (Max 5MB)</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png,image/webp"
+                  className="hidden"
+                  onChange={handleFileChange}
+                />
+              </label>
+            )}
+
+            {/* Manual URL Input toggle for override / fallback */}
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowUrlInput(!showUrlInput)}
+                className="text-[11px] font-medium text-[#6F7658] hover:underline"
+              >
+                {showUrlInput ? '— Hide Image URL input' : '+ Or paste image URL manually'}
+              </button>
+              {showUrlInput && (
+                <input
+                  className="admin-input w-full mt-1.5"
+                  value={form.image}
+                  onChange={(e) => { set('image', e.target.value); setPreviewUrl(e.target.value); }}
+                  placeholder="https://images.unsplash.com/…"
+                />
+              )}
+            </div>
           </div>
+
           <div className="flex items-center gap-6 pt-1">
             <label className="flex items-center gap-2 cursor-pointer text-xs text-[#172330]">
               <input type="checkbox" checked={form.is_active} onChange={(e) => set('is_active', e.target.checked)} className="rounded text-[#172330]" />
@@ -142,11 +316,11 @@ function ProductFormModal({ product, categories, onClose, onSaved }) {
           </div>
 
           <div className="flex gap-2.5 pt-3 border-t border-[#E8E6E0]">
-            <button type="button" onClick={onClose} className="admin-btn-secondary flex-1 justify-center">
+            <button type="button" onClick={onClose} disabled={saving || uploading} className="admin-btn-secondary flex-1 justify-center disabled:opacity-50">
               Cancel
             </button>
-            <button type="submit" disabled={saving} className="admin-btn-primary flex-1 justify-center disabled:opacity-50">
-              {saving ? 'Saving…' : isEdit ? 'Update Product' : 'Create Product'}
+            <button type="submit" disabled={saving || uploading} className="admin-btn-primary flex-1 justify-center disabled:opacity-50">
+              {uploading ? 'Uploading image…' : saving ? 'Saving…' : isEdit ? 'Update Product' : 'Create Product'}
             </button>
           </div>
         </form>
@@ -194,9 +368,29 @@ export default function AdminProductsPage() {
     setTimeout(() => setToast(''), 3000);
   };
 
+const DEFAULT_7_CATEGORIES = [
+  { id: 'c1000000-0000-0000-0000-000000000001', name: 'Custom Drones Building and Training', slug: 'custom-drones-building-and-training' },
+  { id: 'c1000000-0000-0000-0000-000000000002', name: 'Satellite Ground Station Setup', slug: 'satellite-ground-station-setup' },
+  { id: 'c1000000-0000-0000-0000-000000000003', name: 'Laser Engraving Services', slug: 'laser-engraving-services' },
+  { id: 'c1000000-0000-0000-0000-000000000004', name: 'Automation Works', slug: 'automation-works' },
+  { id: 'c1000000-0000-0000-0000-000000000005', name: 'Components Sourcing', slug: 'components-sourcing' },
+  { id: 'c1000000-0000-0000-0000-000000000006', name: '3D Printing Services', slug: '3d-printing-services' },
+  { id: 'c1000000-0000-0000-0000-000000000007', name: 'Prototype / Project Development & Training', slug: 'prototype-project-development-and-training' }
+];
+
   const loadCategories = useCallback(async () => {
-    const { data } = await supabase.from('categories').select('id, name').order('name');
-    setCategories(data ?? []);
+    try {
+      const { data } = await supabase.from('categories').select('id, name, slug').order('name');
+      const approvedSlugs = new Set(DEFAULT_7_CATEGORIES.map(c => c.slug));
+      const filtered = (data ?? []).filter(c => approvedSlugs.has(c.slug));
+      if (filtered.length < DEFAULT_7_CATEGORIES.length) {
+        setCategories(DEFAULT_7_CATEGORIES);
+      } else {
+        setCategories(filtered);
+      }
+    } catch (err) {
+      setCategories(DEFAULT_7_CATEGORIES);
+    }
   }, []);
 
   const loadProducts = useCallback(async () => {

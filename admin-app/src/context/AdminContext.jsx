@@ -55,6 +55,51 @@ export function AdminProvider({ children }) {
   }, []);
 
   // -------------------------------------------------------------------------
+  // resetPassword — send admin password reset email via Supabase Auth
+  // -------------------------------------------------------------------------
+  const resetPassword = async (email) => {
+    try {
+      const origin = typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'http://localhost:5173';
+      const redirectTo = `${origin}/admin/reset-password`;
+
+      const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo,
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, data };
+    } catch (err) {
+      console.error('[AdminContext] resetPassword error:', err);
+      return { success: false, error: err.message || 'Failed to send password reset email.' };
+    }
+  };
+
+  // -------------------------------------------------------------------------
+  // updatePassword — update password during recovery session
+  // -------------------------------------------------------------------------
+  const updatePassword = async (newPassword) => {
+    try {
+      const { data, error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      return { success: true, data };
+    } catch (err) {
+      console.error('[AdminContext] updatePassword error:', err);
+      return { success: false, error: err.message || 'Failed to update password.' };
+    }
+  };
+
+  // -------------------------------------------------------------------------
   // Context value
   // -------------------------------------------------------------------------
   const value = {
@@ -62,6 +107,8 @@ export function AdminProvider({ children }) {
     isAdmin,
     isLoading,
     logout,
+    resetPassword,
+    updatePassword,
   };
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;

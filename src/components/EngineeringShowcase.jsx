@@ -27,7 +27,7 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
     if (onOpenProjectWizard) {
       onOpenProjectWizard({
         initialStep: 2,
-        category: 'Engineering & IoT',
+        category: 'Automation Works',
         title: proj.title
       });
     }
@@ -37,7 +37,7 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
     {
       id: "proj-1",
       title: "Smart Home Automation System",
-      category: "Home Automation",
+      category: "Automation Works",
       level: "Commercial / Final Year",
       priceDisplay: "Starting from ₹3,999",
       techStack: ["ESP32", "MQTT", "React Mobile", "Relay PCB"],
@@ -49,7 +49,7 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
     {
       id: "proj-2",
       title: "Autonomous Bluetooth Robot",
-      category: "Robotics",
+      category: "Automation Works",
       level: "College Mini Project",
       priceDisplay: "Starting from ₹2,499",
       techStack: ["Arduino Uno", "HC-05 BLE", "Motor Driver", "Sonar"],
@@ -61,7 +61,7 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
     {
       id: "proj-3",
       title: "IoT Agriculture & Smart Irrigation",
-      category: "IoT Sensors",
+      category: "Components Sourcing",
       level: "Final Year Project",
       priceDisplay: "Starting from ₹4,500",
       techStack: ["Raspberry Pi", "ESP8266", "Blynk Cloud", "Moisture Sensor"],
@@ -73,7 +73,7 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
     {
       id: "proj-4",
       title: "Biometric Door Access Control",
-      category: "Security Systems",
+      category: "Automation Works",
       level: "Embedded Systems",
       priceDisplay: "Starting from ₹3,800",
       techStack: ["ESP32-CAM", "RFID RC522", "Fingerprint", "Solenoid Lock"],
@@ -85,7 +85,7 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
   ];
 
   return (
-    <section id="engineering-projects" className="py-20 bg-[#F8F7F4] relative">
+    <section id="automation-works" className="py-20 bg-[#F8F7F4] relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}

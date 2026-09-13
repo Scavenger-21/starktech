@@ -8,12 +8,13 @@
 -- ----------------------------------------------------------------------------
 INSERT INTO public.categories (id, slug, name, tagline, description, image_url, item_count, is_active)
 VALUES
-  ('c1000000-0000-0000-0000-000000000001', 'engineering-projects', 'Engineering Projects', 'Academic, IoT & Embedded Systems', 'Ready-to-build academic, final-year, and robotics project kits with schematics and source code.', 'https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=1000&auto=format&fit=crop', 3, true),
-  ('c1000000-0000-0000-0000-000000000002', 'home-automation', 'Home Automation Systems', 'Smart Control & Monitoring', 'IoT relay modules, smart switches, ambient sensor controllers, and mobile-connected home systems.', 'https://images.unsplash.com/photo-1558002038-1055907df827?q=80&w=1000&auto=format&fit=crop', 2, true),
-  ('c1000000-0000-0000-0000-000000000003', '3d-printed-products', '3D Printed Products', 'Custom Enclosures & Precision Prints', 'High-resolution SLA resin scale models, photo lithophanes, decorative desk sculptures, and enclosures.', 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?q=80&w=1000&auto=format&fit=crop', 3, true),
-  ('c1000000-0000-0000-0000-000000000004', 'customized-products', 'Customized Products', 'Personalized Engravings & CAD Builds', 'Bespoke acrylic nameplates, lithophane memory frames, engraved keychains, and custom electronics.', 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?q=80&w=1000&auto=format&fit=crop', 4, true),
-  ('c1000000-0000-0000-0000-000000000005', 'sensors-electronics', 'Sensors, Circuit Boards & Electronics', 'Sensors, Boards & Modules', 'ESP32, Arduino, Raspberry Pi, environmental sensors, motor drivers, and PCBs.', 'https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?q=80&w=1000&auto=format&fit=crop', 4, true),
-  ('c1000000-0000-0000-0000-000000000006', 'other-electronics', 'Other Electronics', 'Components & Accessories', 'Power modules, connectors, relays, hardware prototyping components, and electronic accessories.', 'https://images.unsplash.com/photo-1555680202-c86f0e12f086?q=80&w=1000&auto=format&fit=crop', 0, true)
+  ('c1000000-0000-0000-0000-000000000001', 'custom-drones-building-and-training', 'Custom Drones Building and Training', 'Custom UAV & Drone Engineering', 'Drone assembly, custom UAV builds, flight controller configuration, and pilot training workshops.', 'https://images.unsplash.com/photo-1527977966376-1c8408f9f108?q=80&w=1000&auto=format&fit=crop', 0, true),
+  ('c1000000-0000-0000-0000-000000000002', 'satellite-ground-station-setup', 'Satellite Ground Station Setup', 'SDR & Telemetry Systems', 'SDR antennas, satellite tracking rotators, weather satellite telemetry & ground station builds.', 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?q=80&w=1000&auto=format&fit=crop', 0, true),
+  ('c1000000-0000-0000-0000-000000000003', 'laser-engraving-services', 'Laser Engraving Services', 'Precision Marking & Cut Services', 'High-precision CO2 and fiber laser engraving on wood, acrylic, anodized aluminum, and metal.', 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?q=80&w=1000&auto=format&fit=crop', 3, true),
+  ('c1000000-0000-0000-0000-000000000004', 'automation-works', 'Automation Works', 'Smart Control & Industrial Systems', 'Smart home controllers, industrial IoT automation, PLC relays, and sensor-driven hardware systems.', 'https://images.unsplash.com/photo-1558002038-1055907df827?q=80&w=1000&auto=format&fit=crop', 4, true),
+  ('c1000000-0000-0000-0000-000000000005', 'components-sourcing', 'Components Sourcing', 'Sensors, Boards & Hard-to-Find ICs', 'Microcontrollers, sensors, ICs, PCBs, electronic modules, and hard-to-find hardware sourcing.', 'https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?q=80&w=1000&auto=format&fit=crop', 4, true),
+  ('c1000000-0000-0000-0000-000000000006', '3d-printing-services', '3D Printing Services', 'Rapid Prototyping & SLA/FDM Prints', 'High-resolution FDM and SLA resin 3D printing, custom enclosures, lithophanes, and prototypes.', 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?q=80&w=1000&auto=format&fit=crop', 4, true),
+  ('c1000000-0000-0000-0000-000000000007', 'prototype-project-development-and-training', 'Prototype / Project Development & Training', 'Academic & Industry Prototypes', 'Custom prototype engineering, R&D build services, final-year academic projects, and hands-on technical training.', 'https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=1000&auto=format&fit=crop', 1, true)
 ON CONFLICT (slug) DO UPDATE SET
   name = EXCLUDED.name,
   tagline = EXCLUDED.tagline,
@@ -32,8 +33,8 @@ INSERT INTO public.products (
 VALUES
   (
     'p1',
-    'c1000000-0000-0000-0000-000000000003',
-    '3D Custom Prints',
+    'c1000000-0000-0000-0000-000000000006',
+    '3D Printing Services',
     'Lamps & Lighting',
     'Architectural Lithophane Ambient Lamp',
     'architectural-lithophane-ambient-lamp',
@@ -48,8 +49,8 @@ VALUES
   ),
   (
     'p2',
-    'c1000000-0000-0000-0000-000000000004',
-    '3D Custom Prints',
+    'c1000000-0000-0000-0000-000000000003',
+    'Laser Engraving Services',
     'Name Plates',
     'Custom Precision Acrylic Nameplate',
     'custom-precision-acrylic-nameplate',
@@ -64,8 +65,8 @@ VALUES
   ),
   (
     'p3',
-    'c1000000-0000-0000-0000-000000000003',
-    '3D Custom Prints',
+    'c1000000-0000-0000-0000-000000000006',
+    '3D Printing Services',
     'Porsche Models',
     'Porsche 911 GT3 Scale Model',
     'porsche-911-gt3-scale-model',
@@ -80,8 +81,8 @@ VALUES
   ),
   (
     'p4',
-    'c1000000-0000-0000-0000-000000000004',
-    '3D Custom Prints',
+    'c1000000-0000-0000-0000-000000000006',
+    '3D Printing Services',
     'Customized Photo Frames',
     'Custom Memory Frame Lithophane',
     'custom-memory-frame-lithophane',
@@ -96,8 +97,8 @@ VALUES
   ),
   (
     'p5',
-    'c1000000-0000-0000-0000-000000000004',
-    '3D Custom Prints',
+    'c1000000-0000-0000-0000-000000000003',
+    'Laser Engraving Services',
     'Keychains',
     'Minimalist Custom Monogram Keychains (Pack of 3)',
     'minimalist-custom-monogram-keychains',
@@ -112,8 +113,8 @@ VALUES
   ),
   (
     'p6',
-    'c1000000-0000-0000-0000-000000000001',
-    'Engineering Projects',
+    'c1000000-0000-0000-0000-000000000004',
+    'Automation Works',
     'ESP32 Projects',
     'ESP32 WiFi Smart Relay Pro Kit',
     'esp32-wifi-smart-relay-pro-kit',
@@ -128,8 +129,8 @@ VALUES
   ),
   (
     'p7',
-    'c1000000-0000-0000-0000-000000000001',
-    'Engineering Projects',
+    'c1000000-0000-0000-0000-000000000004',
+    'Automation Works',
     'Arduino Projects',
     'Arduino Smart Irrigation System',
     'arduino-smart-irrigation-system',
@@ -144,8 +145,8 @@ VALUES
   ),
   (
     'p8',
-    'c1000000-0000-0000-0000-000000000001',
-    'Engineering Projects',
+    'c1000000-0000-0000-0000-000000000007',
+    'Prototype / Project Development & Training',
     'Raspberry Pi Projects',
     'Raspberry Pi 4 IoT Gateway Kit',
     'raspberry-pi-4-iot-gateway-kit',
@@ -161,7 +162,7 @@ VALUES
   (
     'p9',
     'c1000000-0000-0000-0000-000000000005',
-    'Electronics Store',
+    'Components Sourcing',
     'ESP32',
     'ESP32-WROOM-32D Board (Pack of 2)',
     'esp32-wroom-32d-board-pack-of-2',
@@ -177,7 +178,7 @@ VALUES
   (
     'p10',
     'c1000000-0000-0000-0000-000000000005',
-    'Electronics Store',
+    'Components Sourcing',
     'Sensors',
     'Precision Multi-Sensor Kit (16 Modules)',
     'precision-multi-sensor-kit-16-modules',
@@ -193,7 +194,7 @@ VALUES
   (
     'p11',
     'c1000000-0000-0000-0000-000000000005',
-    'Electronics Store',
+    'Components Sourcing',
     'Arduino',
     'Arduino UNO R4 WiFi Microcontroller',
     'arduino-uno-r4-wifi-microcontroller',
@@ -208,8 +209,8 @@ VALUES
   ),
   (
     'p12',
-    'c1000000-0000-0000-0000-000000000003',
-    '3D Custom Prints',
+    'c1000000-0000-0000-0000-000000000006',
+    '3D Printing Services',
     'Decorative Objects',
     'Parametric Desk Sculpture',
     'parametric-desk-sculpture',
@@ -224,8 +225,8 @@ VALUES
   ),
   (
     'p13',
-    'c1000000-0000-0000-0000-000000000002',
-    'Home Automation',
+    'c1000000-0000-0000-0000-000000000004',
+    'Automation Works',
     'Controllers',
     'Smart Touch WiFi Wall Switch Controller Node',
     'smart-touch-wifi-wall-switch-node',
@@ -240,8 +241,8 @@ VALUES
   ),
   (
     'p14',
-    'c1000000-0000-0000-0000-000000000004',
-    '3D Custom Prints',
+    'c1000000-0000-0000-0000-000000000003',
+    'Laser Engraving Services',
     'Customized Gifts',
     'Custom Engraved Desk Charging Station & Dock',
     'custom-engraved-desk-organizer-station',
@@ -256,8 +257,8 @@ VALUES
   ),
   (
     'p15',
-    'c1000000-0000-0000-0000-000000000002',
-    'Home Automation',
+    'c1000000-0000-0000-0000-000000000004',
+    'Automation Works',
     'Lighting',
     'Smart Ambient RGB Light Strip Controller',
     'smart-ambient-rgb-lighting-controller',
@@ -273,7 +274,7 @@ VALUES
   (
     'p16',
     'c1000000-0000-0000-0000-000000000005',
-    'Electronics Store',
+    'Components Sourcing',
     'Power Modules',
     'Breadboard Dual Output Power Supply Module (5V / 3.3V)',
     'breadboard-power-supply-module-5v-3v3',

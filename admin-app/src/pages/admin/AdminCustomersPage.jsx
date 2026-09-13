@@ -1,6 +1,12 @@
-﻿import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
+import { useAdmin } from '../../context/AdminContext';
 import AdminLayout from '../../components/AdminLayout';
+import {
+  exportCustomersToCSV,
+  exportCustomersToExcel,
+  exportCustomersToPDF,
+} from '../../lib/customerExport';
 
 const PAGE_SIZE = 20;
 
@@ -125,6 +131,7 @@ function CustomerDetailDrawer({ customer, onClose }) {
 }
 
 export default function AdminCustomersPage() {
+  const { isAdmin } = useAdmin();
   const [customers, setCustomers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError]         = useState('');
@@ -132,6 +139,27 @@ export default function AdminCustomersPage() {
   const [page, setPage]           = useState(0);
   const [total, setTotal]         = useState(0);
   const [selected, setSelected]   = useState(null);
+
+  const [isExportOpen, setIsExportOpen] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState(null); // 'csv' | 'excel' | 'pdf' | null
+  const [toast, setToast] = useState('');
+  const exportMenuRef = useRef(null);
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3500);
+  };
+
+  // Close export dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target)) {
+        setIsExportOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const loadCustomers = useCallback(async () => {
     setIsLoading(true);
@@ -153,17 +181,157 @@ export default function AdminCustomersPage() {
 
   useEffect(() => { loadCustomers(); }, [loadCustomers]);
 
+  /**
+   * Fetches full customer profile dataset (matching current search) with order aggregates
+   * and triggers requested export format (CSV, Excel, PDF).
+   */
+  const handleExport = async (format) => {
+    if (!isAdmin) {
+      showToast('Unauthorized: Export is restricted to administrators.');
+      return;
+    }
+
+    setIsExportOpen(false);
+    setExportingFormat(format);
+
+    try {
+      // 1. Fetch matching profiles
+      let query = supabase.from('profiles').select('*');
+      if (search) {
+        query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%`);
+      }
+      query = query.order('created_at', { ascending: false });
+
+      const { data: profilesData, error: profilesErr } = await query;
+      if (profilesErr) throw profilesErr;
+
+      if (!profilesData || profilesData.length === 0) {
+        showToast('No customer records found to export.');
+        setExportingFormat(null);
+        return;
+      }
+
+      // 2. Fetch order metrics to calculate order count & total spent per customer
+      const userIds = profilesData.map((p) => p.id);
+      const { data: ordersData } = await supabase
+        .from('orders')
+        .select('user_id, total_amount, status')
+        .in('user_id', userIds);
+
+      const orderStats = {};
+      if (ordersData) {
+        ordersData.forEach((o) => {
+          if (!orderStats[o.user_id]) {
+            orderStats[o.user_id] = { count: 0, totalSpent: 0 };
+          }
+          if (o.status !== 'cancelled') {
+            orderStats[o.user_id].count += 1;
+            orderStats[o.user_id].totalSpent += Number(o.total_amount || 0);
+          }
+        });
+      }
+
+      // 3. Merge profiles with order stats
+      const enrichedCustomers = profilesData.map((p) => ({
+        ...p,
+        order_count: orderStats[p.id]?.count ?? 0,
+        total_spent: orderStats[p.id]?.totalSpent ?? 0,
+      }));
+
+      // 4. Trigger format-specific download
+      if (format === 'csv') {
+        exportCustomersToCSV(enrichedCustomers);
+        showToast('✅ Customer list exported as CSV');
+      } else if (format === 'excel') {
+        exportCustomersToExcel(enrichedCustomers);
+        showToast('✅ Customer list exported as Excel (.xlsx)');
+      } else if (format === 'pdf') {
+        exportCustomersToPDF(enrichedCustomers);
+        showToast('✅ Customer list exported as PDF (.pdf)');
+      }
+    } catch (err) {
+      console.error('[CustomerExport Error]', err);
+      showToast(`Export failed: ${err.message || 'An unexpected error occurred.'}`);
+    } finally {
+      setExportingFormat(null);
+    }
+  };
+
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
   return (
     <AdminLayout>
       <div className="space-y-6">
+        {toast && (
+          <div className="fixed bottom-5 right-5 z-50 px-3.5 py-2.5 bg-[#172330] text-white text-xs font-medium rounded-lg shadow-xl border border-white/10">
+            {toast}
+          </div>
+        )}
+
         {selected && <CustomerDetailDrawer customer={selected} onClose={() => setSelected(null)} />}
 
         {/* Page Header */}
-        <div>
-          <h1 className="text-xl font-bold text-[#172330] tracking-tight">Customers</h1>
-          <p className="text-xs text-[#6B7280] mt-0.5">{total} registered customers</p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-bold text-[#172330] tracking-tight">Customers</h1>
+            <p className="text-xs text-[#6B7280] mt-0.5">{total} registered customers</p>
+          </div>
+
+          {/* Compact Export Menu */}
+          <div className="relative self-start sm:self-auto" ref={exportMenuRef}>
+            <button
+              type="button"
+              disabled={Boolean(exportingFormat)}
+              onClick={() => setIsExportOpen(!isExportOpen)}
+              className="admin-btn-secondary py-2 px-3.5 text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+            >
+              {exportingFormat ? (
+                <>
+                  <span className="w-3.5 h-3.5 border-2 border-[#172330] border-t-transparent rounded-full animate-spin" />
+                  <span className="capitalize">Exporting {exportingFormat}…</span>
+                </>
+              ) : (
+                <>
+                  <svg className="w-4 h-4 text-[#6B7280]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  <span>Export</span>
+                  <svg className="w-3.5 h-3.5 text-[#6B7280] ml-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </>
+              )}
+            </button>
+
+            {isExportOpen && (
+              <div className="absolute right-0 mt-1.5 w-48 bg-white border border-[#E8E6E0] rounded-lg shadow-lg py-1 z-30 animate-in fade-in zoom-in-95 duration-100">
+                <button
+                  type="button"
+                  onClick={() => handleExport('csv')}
+                  className="w-full text-left px-4 py-2.5 text-xs font-medium text-[#172330] hover:bg-[#F7F7F4] flex items-center justify-between cursor-pointer"
+                >
+                  <span>Export CSV</span>
+                  <span className="text-[10px] text-[#6B7280] uppercase tracking-wider font-mono">.csv</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExport('excel')}
+                  className="w-full text-left px-4 py-2.5 text-xs font-medium text-[#172330] hover:bg-[#F7F7F4] flex items-center justify-between cursor-pointer border-t border-[#E8E6E0]/60"
+                >
+                  <span>Export Excel</span>
+                  <span className="text-[10px] text-emerald-700 font-bold uppercase tracking-wider font-mono">.xlsx</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExport('pdf')}
+                  className="w-full text-left px-4 py-2.5 text-xs font-medium text-[#172330] hover:bg-[#F7F7F4] flex items-center justify-between cursor-pointer border-t border-[#E8E6E0]/60"
+                >
+                  <span>Export PDF</span>
+                  <span className="text-[10px] text-red-600 font-bold uppercase tracking-wider font-mono">.pdf</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Search */}
