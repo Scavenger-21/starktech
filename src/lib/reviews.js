@@ -227,3 +227,26 @@ export function computeReviewStats(reviews) {
     distribution,
   };
 }
+
+/**
+ * Fetch customer reviews marked as featured, ordered by featured_order.
+ * Authoritative selection; returns empty array if no reviews are featured by admin.
+ *
+ * @returns {Promise<Array>} List of featured review objects
+ */
+export async function getFeaturedReviews() {
+  try {
+    const { data, error } = await supabase
+      .from('product_reviews')
+      .select('id, product_id, user_id, rating, body, is_verified_purchase, author_display_name, is_featured, featured_order, created_at, updated_at')
+      .eq('is_featured', true)
+      .order('featured_order', { ascending: true });
+
+    if (error) throw error;
+    return data || [];
+  } catch (err) {
+    console.error('[Reviews] Failed to fetch featured reviews:', err.message || err);
+    return [];
+  }
+}
+

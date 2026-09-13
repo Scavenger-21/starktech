@@ -13,6 +13,7 @@ import AdminOrdersPage from './pages/admin/AdminOrdersPage'
 import AdminCustomersPage from './pages/admin/AdminCustomersPage'
 import AdminCustomizationsPage from './pages/admin/AdminCustomizationsPage'
 import AdminPaymentsPage from './pages/admin/AdminPaymentsPage'
+import AdminFeaturedPage from './pages/admin/AdminFeaturedPage'
 
 import './index.css'
 
@@ -31,9 +32,11 @@ createRoot(document.getElementById('root')).render(
           <Route path="/admin/customers" element={<AdminProtectedRoute><AdminCustomersPage /></AdminProtectedRoute>} />
           <Route path="/admin/customizations" element={<AdminProtectedRoute><AdminCustomizationsPage /></AdminProtectedRoute>} />
           <Route path="/admin/payments" element={<AdminProtectedRoute><AdminPaymentsPage /></AdminProtectedRoute>} />
+          <Route path="/admin/featured" element={<AdminProtectedRoute><AdminFeaturedPage /></AdminProtectedRoute>} />
           <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
         </Routes>
       </BrowserRouter>
     </AdminProvider>
   </StrictMode>,
 )
+

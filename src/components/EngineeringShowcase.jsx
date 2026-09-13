@@ -1,88 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Cpu, ArrowRight, CheckCircle2, X, ShoppingBag, Sliders, Check } from 'lucide-react';
+import { getFeaturedProducts } from '../lib/catalog';
 
 export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }) {
+  const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedProject, setSelectedProject] = useState(null);
-  const [addedItems, setAddedItems] = useState({});
 
-  const handleAdd = (proj) => {
-    // Map project structure to cart product item structure
-    const cartProduct = {
-      id: proj.id,
-      name: proj.title,
-      category: proj.category,
-      priceDisplay: proj.priceDisplay,
-      price: parseInt(proj.priceDisplay.replace(/[^0-9]/g, '')) || 2999,
-      image: proj.image,
-      tag: proj.level
-    };
-    if (onAddToCart) onAddToCart(cartProduct);
-    setAddedItems(prev => ({ ...prev, [proj.id]: true }));
-    setTimeout(() => {
-      setAddedItems(prev => ({ ...prev, [proj.id]: false }));
-    }, 1200);
-  };
-
-  const handleCustomiseClick = (proj) => {
-    if (onOpenProjectWizard) {
-      onOpenProjectWizard({
-        initialStep: 2,
-        category: 'Engineering & IoT',
-        title: proj.title
-      });
+  useEffect(() => {
+    async function loadFeatured() {
+      setIsLoading(true);
+      const data = await getFeaturedProducts();
+      setFeaturedProducts(data || []);
+      setIsLoading(false);
     }
-  };
-
-  const featuredEngineering = [
-    {
-      id: "proj-1",
-      title: "Smart Home Automation System",
-      category: "Home Automation",
-      level: "Commercial / Final Year",
-      priceDisplay: "Starting from ₹3,999",
-      techStack: ["ESP32", "MQTT", "React Mobile", "Relay PCB"],
-      image: "https://images.unsplash.com/photo-1558002038-1055907df827?q=80&w=1000&auto=format&fit=crop",
-      shortDescription: "Switch 8 heavy AC appliances via smartphone app or local web dashboard with energy monitoring.",
-      deliverables: ["Custom PCB Board", "Source Code & APK", "3D Enclosure", "Schematics"],
-      highlights: ["OTA Firmware Updates", "Google Voice & Alexa", "<100ms Switching"]
-    },
-    {
-      id: "proj-2",
-      title: "Autonomous Bluetooth Robot",
-      category: "Robotics",
-      level: "College Mini Project",
-      priceDisplay: "Starting from ₹2,499",
-      techStack: ["Arduino Uno", "HC-05 BLE", "Motor Driver", "Sonar"],
-      image: "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?q=80&w=1000&auto=format&fit=crop",
-      shortDescription: "Dual-mode robotic vehicle controllable via smartphone or autonomous obstacle collision avoidance mode.",
-      deliverables: ["Chassis & Motors", "Arduino Code", "Android APK", "Wiring Diagram"],
-      highlights: ["Low Latency BLE 4.0", "Precision Sonar", "3D Printed Wheel Hubs"]
-    },
-    {
-      id: "proj-3",
-      title: "IoT Agriculture & Smart Irrigation",
-      category: "IoT Sensors",
-      level: "Final Year Project",
-      priceDisplay: "Starting from ₹4,500",
-      techStack: ["Raspberry Pi", "ESP8266", "Blynk Cloud", "Moisture Sensor"],
-      image: "https://images.unsplash.com/photo-1586771107445-d3ca888129ff?q=80&w=1000&auto=format&fit=crop",
-      shortDescription: "Automated drip irrigation system measuring soil moisture, ambient humidity, and solar battery status.",
-      deliverables: ["Hardware Prototype", "Project Synopsis", "Circuit Diagrams", "Sensor Code"],
-      highlights: ["Solar Charge Management", "Moisture Push Alerts", "Analytics Dashboard"]
-    },
-    {
-      id: "proj-4",
-      title: "Biometric Door Access Control",
-      category: "Security Systems",
-      level: "Embedded Systems",
-      priceDisplay: "Starting from ₹3,800",
-      techStack: ["ESP32-CAM", "RFID RC522", "Fingerprint", "Solenoid Lock"],
-      image: "https://images.unsplash.com/photo-1557597774-9d273605dfa9?q=80&w=1000&auto=format&fit=crop",
-      shortDescription: "Multi-factor door access lock featuring camera face snapshot, RFID keyfob, and smartphone remote unlock.",
-      deliverables: ["Hardware Lock Module", "C++ Source Code", "Web Interface", "Documentation"],
-      highlights: ["Photo capture on unauthorized entry", "Encrypted RFID", "Backup PIN Keypad"]
-    }
-  ];
+    loadFeatured();
+  }, []);
 
   return (
     <section id="engineering-projects" className="py-20 bg-[#F8F7F4] relative">
@@ -97,67 +30,80 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
         </div>
 
         {/* 4 Cards Grid - 4 per row on Desktop (lg:grid-cols-4) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          {featuredEngineering.map((proj) => {
-            return (
-              <div 
-                key={proj.id}
-                className="group bg-white rounded-[24px] p-4.5 border border-[#E6E4DF] shadow-soft shadow-soft-hover transition-all duration-300 flex flex-col justify-between"
-              >
-                <div>
-                  {/* Visual Image with Hover Zoom */}
-                  <div 
-                    onClick={() => setSelectedProject(proj)}
-                    className="relative rounded-2xl overflow-hidden h-40 sm:h-44 mb-3.5 bg-[#F3F1EC] border border-[#E6E4DF]/60 cursor-pointer"
-                  >
-                    <img 
-                      src={proj.image} 
-                      alt={proj.title}
-                      className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out"
-                    />
+        {isLoading ? (
+          <div className="py-12 text-center text-xs text-[#667085]">
+            Loading featured products...
+          </div>
+        ) : featuredProducts.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {featuredProducts.map((proj) => {
+              const title = proj.name;
+              const level = proj.tag || proj.category || 'Featured';
+              const priceDisplay = proj.priceDisplay || `₹${Number(proj.price).toLocaleString('en-IN')}`;
+              const shortDescription = proj.description || '';
+              const techStack = Array.isArray(proj.specs) ? proj.specs : [];
 
-                    {/* Level Pill */}
-                    <div className="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-md px-2.5 py-0.5 rounded-full border border-[#E6E4DF] text-[10px] font-semibold text-[#1F2933]">
-                      {proj.level}
+              return (
+                <div 
+                  key={proj.id}
+                  className="group bg-white rounded-[24px] p-4.5 border border-[#E6E4DF] shadow-soft shadow-soft-hover transition-all duration-300 flex flex-col justify-between"
+                >
+                  <div>
+                    {/* Visual Image with Hover Zoom */}
+                    <div 
+                      onClick={() => setSelectedProject({ ...proj, title, level, priceDisplay, shortDescription })}
+                      className="relative rounded-2xl overflow-hidden h-40 sm:h-44 mb-3.5 bg-[#F3F1EC] border border-[#E6E4DF]/60 cursor-pointer"
+                    >
+                      <img 
+                        src={proj.image} 
+                        alt={title}
+                        className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out"
+                      />
+
+                      {/* Level Pill */}
+                      <div className="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-md px-2.5 py-0.5 rounded-full border border-[#E6E4DF] text-[10px] font-semibold text-[#1F2933]">
+                        {level}
+                      </div>
+
+                      {/* Pricing Badge */}
+                      <div className="absolute bottom-2.5 right-2.5 bg-[#1F2933]/90 backdrop-blur-md text-white px-2.5 py-0.5 rounded-full text-[10px] font-medium">
+                        {priceDisplay}
+                      </div>
                     </div>
 
-                    {/* Pricing Badge */}
-                    <div className="absolute bottom-2.5 right-2.5 bg-[#1F2933]/90 backdrop-blur-md text-white px-2.5 py-0.5 rounded-full text-[10px] font-medium">
-                      {proj.priceDisplay}
+                    {/* Title */}
+                    <h3 
+                      onClick={() => setSelectedProject({ ...proj, title, level, priceDisplay, shortDescription })}
+                      className="font-serif text-base sm:text-lg text-[#1F2933] mb-1.5 leading-snug group-hover:text-[#5E6F52] transition-colors cursor-pointer"
+                    >
+                      {title}
+                    </h3>
+
+                    {/* Description */}
+                    <p className="text-xs text-[#667085] leading-relaxed mb-3 line-clamp-2">
+                      {shortDescription}
+                    </p>
+
+                    {/* Tech Stack Pills */}
+                    <div className="flex flex-wrap gap-1">
+                      {techStack.map((tech, i) => (
+                        <span 
+                          key={i}
+                          className="bg-[#F8F7F4] border border-[#E6E4DF] text-[#1F2933] text-[10px] font-medium px-2 py-0.5 rounded-full"
+                        >
+                          {tech}
+                        </span>
+                      ))}
                     </div>
-                  </div>
-
-                  {/* Title */}
-                  <h3 
-                    onClick={() => setSelectedProject(proj)}
-                    className="font-serif text-base sm:text-lg text-[#1F2933] mb-1.5 leading-snug group-hover:text-[#5E6F52] transition-colors cursor-pointer"
-                  >
-                    {proj.title}
-                  </h3>
-
-                  {/* Description */}
-                  <p className="text-xs text-[#667085] leading-relaxed mb-3 line-clamp-2">
-                    {proj.shortDescription}
-                  </p>
-
-                  {/* Tech Stack Pills */}
-                  <div className="flex flex-wrap gap-1">
-                    {proj.techStack.map((tech, i) => (
-                      <span 
-                        key={i}
-                        className="bg-[#F8F7F4] border border-[#E6E4DF] text-[#1F2933] text-[10px] font-medium px-2 py-0.5 rounded-full"
-                      >
-                        {tech}
-                      </span>
-                    ))}
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        ) : null}
 
       </div>
+
 
       {/* Project Details Modal */}
       {selectedProject && (

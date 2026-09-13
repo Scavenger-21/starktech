@@ -155,3 +155,44 @@ export async function getProductBySlug(slugOrId) {
     return foundMock || null;
   }
 }
+
+/**
+ * Fetch featured active products from Supabase ordered by featured_order.
+ * Authoritative selection; returns empty array if no products are marked featured by admin.
+ *
+ * @returns {Promise<Array>} List of featured normalized products
+ */
+export async function getFeaturedProducts() {
+  try {
+    const { data: productsData, error: productsError } = await supabase
+      .from('products')
+      .select('*, categories(slug, name)')
+      .eq('is_active', true)
+      .eq('featured', true)
+      .order('featured_order', { ascending: true });
+
+    if (productsError) throw productsError;
+    if (!productsData || productsData.length === 0) return [];
+
+    // Fetch variants for all products
+    const { data: variantsData } = await supabase
+      .from('product_variants')
+      .select('*');
+
+    const variantsMap = {};
+    if (variantsData) {
+      variantsData.forEach((v) => {
+        if (!variantsMap[v.product_id]) {
+          variantsMap[v.product_id] = [];
+        }
+        variantsMap[v.product_id].push(v);
+      });
+    }
+
+    return productsData.map((p) => normalizeProduct(p, variantsMap[p.id] || []));
+  } catch (err) {
+    console.warn('[Catalog] Supabase featured products fetch failed:', err.message || err);
+    return [];
+  }
+}
+
