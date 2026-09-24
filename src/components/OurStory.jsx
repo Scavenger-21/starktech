@@ -197,22 +197,23 @@ export default function OurStory() {
             {/* 3-Column Interactive Layout: 6 Category Pills | Active Image | Detail Card */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
               
-              {/* Left Column (5 Cols): Vertical Pill Tabs for 6 Categories */}
-              <div className="lg:col-span-5 flex flex-col justify-center gap-2">
+              {/* Left Column (5 Cols): Editorial Category Selector Menu */}
+              <div className="lg:col-span-5 flex flex-col justify-center divide-y divide-[#E1DDD3]">
                 {businessCategories.map((cat) => {
                   const isActive = activeTabSlug === cat.slug;
                   return (
                     <button
                       key={cat.id}
+                      type="button"
                       onClick={() => setActiveTabSlug(cat.slug)}
-                      className={`w-full text-left px-4 py-3 rounded-2xl font-semibold text-xs sm:text-sm transition-all duration-200 cursor-pointer flex items-center justify-between ${
+                      className={`w-full text-left py-3 px-3 transition-all duration-200 cursor-pointer flex items-center justify-between text-xs sm:text-sm ${
                         isActive
-                          ? 'bg-[#2E3E2B] text-white shadow-md'
-                          : 'bg-[#E8E5DC] text-[#1C2B1E] hover:bg-[#DFDBCF]'
+                          ? 'border-l-4 border-[#2E3E2B] bg-[#E8E5DC]/70 font-bold text-[#1C2B1E] rounded-r-xl'
+                          : 'text-[#525E4A] hover:text-[#1C2B1E] font-medium hover:bg-[#E8E5DC]/30 rounded-r-xl'
                       }`}
                     >
                       <span>{cat.name}</span>
-                      <span className="text-[10px] opacity-80">{cat.itemCount} Items</span>
+                      <span className="text-[10px] text-[#525E4A] font-normal ml-2">{cat.itemCount} items</span>
                     </button>
                   );
                 })}

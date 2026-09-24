@@ -100,14 +100,9 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
                         className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out"
                       />
 
-                      {/* Level Pill */}
-                      <div className="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-md px-2.5 py-0.5 rounded-full border border-[#E6E4DF] text-[10px] font-semibold text-[#1F2933]">
+                      {/* Level Pill - Single primary status badge */}
+                      <div className="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-md px-2.5 py-0.5 rounded-full border border-[#E6E4DF] text-[10px] font-semibold text-[#1F2933] shadow-xs">
                         {level}
-                      </div>
-
-                      {/* Pricing Badge */}
-                      <div className="absolute bottom-2.5 right-2.5 bg-[#1F2933]/90 backdrop-blur-md text-[#1F2933] px-2.5 py-0.5 rounded-full text-[10px] font-medium">
-                        {priceDisplay}
                       </div>
                     </div>
 
@@ -124,18 +119,39 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
                       {shortDescription}
                     </p>
 
-                    {/* Tech Stack Pills */}
-                    <div className="flex flex-wrap gap-1">
-                      {techStack.map((tech, i) => (
-                        <span 
-                          key={i}
-                          className="bg-[#F8F7F4] border border-[#E6E4DF] text-[#1F2933] text-[10px] font-medium px-2 py-0.5 rounded-full"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
+                    {/* Tech Stack Metadata Tags */}
+                    {techStack.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mb-1">
+                        {techStack.map((tech, i) => (
+                          <span 
+                            key={i}
+                            className="bg-[#F8F7F4] border border-[#E6E4DF] text-[#1F2933] text-[10px] font-medium px-2 py-0.5 rounded-full"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
+
+                  {/* Pricing & Details Action Footer */}
+                  <div className="pt-3 mt-3 border-t border-[#E6E4DF] flex items-center justify-between">
+                    <div>
+                      <span className="text-[9px] uppercase tracking-wider text-[#667085] block">Price</span>
+                      <span className="text-sm sm:text-base font-serif font-bold text-[#1F2933]">
+                        {priceDisplay}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProject(projModalData)}
+                      className="text-xs font-semibold text-[#5E6F52] group-hover:underline cursor-pointer"
+                    >
+                      View Details →
+                    </button>
+                  </div>
+
                 </div>
               );
             })}

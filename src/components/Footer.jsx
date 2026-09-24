@@ -3,7 +3,7 @@ import { Mail, Phone, MapPin, Globe, Code, Share2 } from 'lucide-react';
 
 export default function Footer({ onOpenProjectWizard }) {
   return (
-    <footer id="contact" className="bg-[#1C232B] text-white pt-16 pb-12 border-t border-white/10">
+    <footer id="contact" className="bg-[#1C232B] text-white pt-20 pb-12 border-t border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-16 border-b border-white/10">
@@ -11,7 +11,7 @@ export default function Footer({ onOpenProjectWizard }) {
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#5E6F52] text-white flex items-center justify-center font-serif text-lg font-bold">
+              <div className="w-9 h-9 rounded-xl bg-[#5E6F52] text-white flex items-center justify-center font-serif text-lg font-bold shadow-xs">
                 S
               </div>
               <div className="flex flex-col justify-center">
@@ -38,7 +38,7 @@ export default function Footer({ onOpenProjectWizard }) {
 
           {/* Column 1: Services */}
           <div>
-            <h4 className="font-serif text-xs font-bold text-white mb-4 uppercase tracking-wider">Services</h4>
+            <h4 className="font-serif text-xs font-semibold text-white mb-4 uppercase tracking-wider">Services</h4>
             <ul className="space-y-2 text-xs text-white/70">
               <li><a href="#custom-prints" className="hover:text-[#B08D57] transition-colors">Lithophane Lamps</a></li>
               <li><a href="#custom-prints" className="hover:text-[#B08D57] transition-colors">Porsche Scale Models</a></li>
@@ -49,7 +49,7 @@ export default function Footer({ onOpenProjectWizard }) {
 
           {/* Column 2: Engineering */}
           <div>
-            <h4 className="font-serif text-xs font-bold text-white mb-4 uppercase tracking-wider">Engineering</h4>
+            <h4 className="font-serif text-xs font-semibold text-white mb-4 uppercase tracking-wider">Engineering</h4>
             <ul className="space-y-2 text-xs text-white/70">
               <li><a href="#automation-works" className="hover:text-[#5E6F52] transition-colors">Arduino &amp; ESP32 Projects</a></li>
               <li><a href="#automation-works" className="hover:text-[#5E6F52] transition-colors">College Final Year Projects</a></li>
@@ -60,7 +60,7 @@ export default function Footer({ onOpenProjectWizard }) {
 
           {/* Column 3: Contact */}
           <div>
-            <h4 className="font-serif text-xs font-bold text-white mb-4 uppercase tracking-wider">Workshop Contact</h4>
+            <h4 className="font-serif text-xs font-semibold text-white mb-4 uppercase tracking-wider">Workshop Contact</h4>
             <ul className="space-y-2.5 text-xs text-white/70">
               <li className="flex items-center gap-2">
                 <MapPin className="w-3.5 h-3.5 text-[#B08D57] shrink-0" />

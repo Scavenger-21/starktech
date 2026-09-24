@@ -35,7 +35,7 @@ export default function ServiceCards() {
           </button>
         </div>
 
-        {/* 6 Category Cards Grid */}
+        {/* 6 Category Showcase Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {businessCategories.map((cat) => (
             <div 
@@ -44,16 +44,13 @@ export default function ServiceCards() {
               className="group bg-white rounded-[24px] p-5 border border-[#E6E4DF] shadow-soft hover:shadow-soft-hover transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1"
             >
               <div>
-                {/* Category Banner Image */}
-                <div className="relative rounded-2xl overflow-hidden h-40 bg-[#F3F1EC] border border-[#E6E4DF]/60 mb-4">
+                {/* Category Banner Image - Clean & Prominent */}
+                <div className="relative rounded-2xl overflow-hidden h-44 bg-[#F3F1EC] border border-[#E6E4DF]/60 mb-4">
                   <img 
                     src={cat.image} 
                     alt={cat.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                   />
-                  <div className="absolute top-2.5 right-2.5 bg-white/90 backdrop-blur-md px-2.5 py-0.5 rounded-full text-xs font-semibold text-[#1F2933] shadow-xs">
-                    {cat.itemCount} Items
-                  </div>
                 </div>
 
                 {/* Category Name */}
@@ -68,7 +65,9 @@ export default function ServiceCards() {
 
               {/* Action Footer */}
               <div className="pt-3 border-t border-[#E6E4DF] flex items-center justify-between text-xs font-semibold text-[#1F2933] group-hover:text-[#5E6F52] transition-colors">
-                <span>View Products</span>
+                <span className="text-xs font-semibold text-[#5E6F52]">
+                  Explore Category ({cat.itemCount})
+                </span>
                 <div className="w-7 h-7 rounded-full bg-[#F8F7F4] border border-[#E6E4DF] flex items-center justify-center group-hover:bg-[#5E6F52] group-hover:text-white group-hover:border-[#5E6F52] transition-all">
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
