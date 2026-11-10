@@ -21,7 +21,7 @@ export default function WhyChooseUs() {
         
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-          <span className="text-xs font-semibold uppercase tracking-widest text-[#5E6F52]">The Stark Advantage</span>
+          <span className="text-xs font-semibold uppercase tracking-widest text-[#5E6F52]">The STARX Advantage</span>
           <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#1F2933]">
             Why Creators & Engineers Trust Us
           </h2>

@@ -193,7 +193,7 @@ export default function AdminDashboardPage() {
         {/* Page Title & Subtitle */}
         <div>
           <h1 className="text-xl font-bold text-[#172330] tracking-tight">Dashboard</h1>
-          <p className="text-xs text-[#6B7280] mt-0.5">Live overview of your Stark Tech store</p>
+          <p className="text-xs text-[#6B7280] mt-0.5">Live overview of your STARX LABS store</p>
         </div>
 
         {error && (

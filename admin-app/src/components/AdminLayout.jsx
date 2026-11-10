@@ -121,13 +121,13 @@ export default function AdminLayout({ children }) {
       >
         {/* Brand Header */}
         <div className="px-5 py-5 border-b border-[#E8E6E0] flex items-center gap-3">
-          {/* Logo mark — deep navy (20%) */}
-          <div className="w-7 h-7 rounded bg-[#172330] text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
-            S
+          {/* Logo mark */}
+          <div className="w-8 h-8 rounded-full overflow-hidden bg-black flex items-center justify-center flex-shrink-0 border border-[#E8E6E0]">
+            <img src="/logo-square.png" alt="STARX LABS" className="w-full h-full object-cover" />
           </div>
           <div className="flex flex-col justify-center">
             <span className="font-semibold text-xs text-[#172330] tracking-tight leading-none">
-              STARK TECH
+              STARX LABS
             </span>
             <span className="text-[9px] font-semibold text-[#6B7280] tracking-widest uppercase mt-1">
               ADMIN PORTAL
@@ -201,7 +201,7 @@ export default function AdminLayout({ children }) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <span className="text-xs font-bold text-[#172330] tracking-tight">STARK TECH ADMIN</span>
+          <span className="text-xs font-bold text-[#172330] tracking-tight">STARX LABS ADMIN</span>
           <div className="w-7 h-7 rounded-full bg-[#172330] text-white flex items-center justify-center text-xs font-semibold">
             {adminInitial}
           </div>

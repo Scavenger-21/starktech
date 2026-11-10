@@ -530,7 +530,7 @@ export default function CheckoutPage() {
                       name="name"
                       type="text"
                       autoComplete="name"
-                      placeholder="e.g. Tony Stark"
+                      placeholder="e.g. Alex Morgan"
                       required
                       value={customer.name}
                       onChange={handleCustomerChange}

@@ -97,7 +97,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
           <p className="text-xs text-[#667085] mt-1">
             {activeTab === 'login' 
               ? 'Sign in to manage your custom builds & orders' 
-              : 'Join Stark Tech'}
+              : 'Join STARX LABS'}
           </p>
         </div>
 

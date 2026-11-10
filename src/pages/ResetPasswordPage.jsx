@@ -24,7 +24,7 @@ export default function ResetPasswordPage() {
       try {
         // Check hash parameters or active recovery session
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
+
         if (sessionError) {
           console.warn('[ResetPasswordPage] Session error:', sessionError);
         }
@@ -105,37 +105,37 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#F8F7F4] text-[#1F2933] font-sans p-4 sm:p-6 selection:bg-[#5E6F52] selection:text-white">
-      
+
       {/* Background ambient lighting */}
       <div className="fixed top-1/4 left-1/3 w-96 h-96 bg-[#5E6F52]/10 rounded-full blur-3xl pointer-events-none" />
       <div className="fixed bottom-1/4 right-1/3 w-96 h-96 bg-[#B08D57]/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Main Container */}
       <div className="max-w-md w-full relative z-10">
-        
+
         {/* Brand Header */}
         <div className="text-center mb-6">
           <Link to="/" className="inline-flex items-center gap-2 group mb-3">
-            <div className="w-10 h-10 rounded-xl bg-[#1F2933] text-white flex items-center justify-center font-serif text-xl font-bold group-hover:bg-[#5E6F52] transition-colors shadow-xs">
-              S
+            <div className="w-10 h-10 rounded-full overflow-hidden bg-black flex items-center justify-center border border-[#1F2933]/15 shadow-xs">
+              <img src="/logo-square.png" alt="STARX LABS" className="w-full h-full object-cover" />
             </div>
             <span className="font-serif tracking-tight text-xl font-bold text-[#1F2933]">
-              STARK TECH
+              STARX LABS
             </span>
           </Link>
           <h1 className="font-serif text-2xl font-bold text-[#1F2933]">
             {isSuccess ? 'Password Updated' : 'Reset Your Password'}
           </h1>
           <p className="text-xs text-[#667085] mt-1">
-            {isSuccess 
-              ? 'Your account password has been successfully changed.' 
-              : 'Enter a new password below to secure your Stark Tech account.'}
+            {isSuccess
+              ? 'Your account password has been successfully changed.'
+              : 'Enter a new password below to secure your STARX LABS account.'}
           </p>
         </div>
 
         {/* Card */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E6E4DF] shadow-xl relative">
-          
+
           {isCheckingSession ? (
             <div className="py-12 text-center space-y-3">
               <div className="w-8 h-8 border-2 border-[#5E6F52] border-t-transparent rounded-full animate-spin mx-auto" />
@@ -199,7 +199,7 @@ export default function ResetPasswordPage() {
           ) : (
             /* States 7 & 8: Password update form */
             <form onSubmit={handleSubmit} className="space-y-4">
-              
+
               {error && (
                 <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
                   {error}

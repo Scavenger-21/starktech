@@ -79,7 +79,7 @@ export default function ProjectConfiguratorModal({
             </p>
             <div className="bg-[#F8F7F4] p-4 rounded-2xl border border-[#E6E4DF] max-w-xs mx-auto text-xs text-[#1F2933]">
               <span className="text-[#667085] block">Project Reference ID</span>
-              <strong className="font-mono text-sm">#STARK-2026-{(Math.random() * 8999 + 1000).toFixed(0)}</strong>
+              <strong className="font-mono text-sm">#STARX-2026-{(Math.random() * 8999 + 1000).toFixed(0)}</strong>
             </div>
             <button 
               onClick={resetAndClose}

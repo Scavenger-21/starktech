@@ -10,12 +10,13 @@ export default function Footer({ onOpenProjectWizard }) {
           
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#5E6F52] text-white flex items-center justify-center font-serif text-lg font-bold shadow-xs">
-                S
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-full overflow-hidden bg-black flex items-center justify-center shadow-md border border-white/10 shrink-0">
+                <img src="/logo-square.png" alt="STARX LABS" className="w-full h-full object-cover" />
               </div>
               <div className="flex flex-col justify-center">
-                <span className="font-serif tracking-tight text-xl font-normal text-white">STARK TECH</span>
+                <span className="font-serif tracking-tight text-xl font-normal text-white">STARX LABS</span>
+                <span className="text-[10px] tracking-widest uppercase text-white/50 font-sans">Build • Experiment • Innovate</span>
               </div>
             </div>
 
@@ -81,7 +82,7 @@ export default function Footer({ onOpenProjectWizard }) {
 
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-[11px] text-white/50 gap-4">
-          <p>© {new Date().getFullYear()} Stark Tech. All Rights Reserved.</p>
+          <p>© {new Date().getFullYear()} STARX LABS. All Rights Reserved.</p>
           <div className="flex items-center gap-6">
             <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
             <a href="#" className="hover:text-white transition-colors">Terms of Service</a>

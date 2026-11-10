@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAdmin } from '../context/AdminContext';
 
@@ -50,7 +50,7 @@ export default function AdminProtectedRoute({ children }) {
           <h1 className="text-2xl font-bold text-[#172330] mb-2">Access Denied</h1>
           <p className="text-[#6B7280] text-sm mb-8">
             Your account does not have administrator privileges.<br />
-            This area is restricted to authorized Stark Tech administrators only.
+            This area is restricted to authorized STARX LABS administrators only.
           </p>
           <a
             href="/"

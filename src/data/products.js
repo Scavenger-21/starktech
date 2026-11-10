@@ -108,7 +108,7 @@ export const products = [
       { name: "Paint Finish", options: ["Satin Slate Gray", "Chalk White", "Guards Red", "Racing Yellow"] }
     ],
     customizationFields: [
-      { id: "plate_text", label: "Custom License Plate Inscription", type: "text", placeholder: "e.g. STARK-911", required: false }
+      { id: "plate_text", label: "Custom License Plate Inscription", type: "text", placeholder: "e.g. STARX-911", required: false }
     ]
   },
   {

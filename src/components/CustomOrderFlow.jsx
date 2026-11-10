@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Upload, FileCheck, Printer, Truck, Sparkles, CheckCircle, Eye } from 'lucide-react';
 
 export default function CustomOrderFlow({ onOpenProjectWizard }) {
-  const [customText, setCustomText] = useState('THE STARK FAMILY');
+  const [customText, setCustomText] = useState('THE STARX LABS FAMILY');
   const [selectedPhoto, setSelectedPhoto] = useState('https://images.unsplash.com/photo-1513519245088-0e12902e5a38?q=80&w=600&auto=format&fit=crop');
   const [material, setMaterial] = useState('Walnut Base + Warm Backlight');
   const [uploadedFile, setUploadedFile] = useState(null);

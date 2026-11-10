@@ -108,12 +108,12 @@ export default function LoginPage() {
         {/* Top Header: Brand Identity & Return Link */}
         <div className="relative z-10 flex items-center justify-between shrink-0">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-[#1F2933] text-white flex items-center justify-center font-serif text-lg font-bold group-hover:bg-[#4B5A41] transition-colors shadow-xs">
-              S
+            <div className="w-9 h-9 rounded-full overflow-hidden bg-black flex items-center justify-center border border-[#1F2933]/15 shadow-xs">
+              <img src="/logo-square.png" alt="STARX LABS" className="w-full h-full object-cover" />
             </div>
             <div className="flex flex-col justify-center">
               <span className="font-serif tracking-tight text-lg font-bold text-[#1F2933]">
-                STARK TECH
+                STARX LABS
               </span>
             </div>
           </Link>
@@ -318,7 +318,7 @@ export default function LoginPage() {
         {/* Bottom Atelier Footer Note */}
         <div className="relative z-10 text-center shrink-0 pt-1">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-[#4B5A41]">
-            Stark Tech
+            STARX LABS
           </p>
         </div>
 
@@ -336,12 +336,12 @@ export default function LoginPage() {
             
             {/* Card Brand Header */}
             <div className="text-center mb-3">
-              <div className="w-9 h-9 rounded-xl bg-[#1F2933] text-white flex items-center justify-center font-serif text-base font-bold mx-auto mb-1.5 shadow-xs">
-                S
+              <div className="w-9 h-9 rounded-full overflow-hidden bg-black flex items-center justify-center mx-auto mb-1.5 shadow-xs border border-[#1F2933]/15">
+                <img src="/logo-square.png" alt="STARX LABS" className="w-full h-full object-cover" />
               </div>
               <div className="flex flex-col items-center">
                 <span className="font-serif tracking-tight text-base font-bold text-[#1F2933]">
-                  STARK TECH
+                  STARX LABS
                 </span>
               </div>
             </div>
@@ -378,10 +378,10 @@ export default function LoginPage() {
             <div className="text-center mb-3">
               <p className="text-xs text-[#667085]">
                 {mode === 'login' 
-                  ? 'Sign in to access your Stark Tech workspace & orders.' 
+                  ? 'Sign in to access your STARX LABS workspace & orders.' 
                   : mode === 'signup'
-                  ? 'Join Stark Tech to manage custom builds & track projects.'
-                  : 'Reset your Stark Tech account password'}
+                  ? 'Join STARX LABS to manage custom builds & track projects.'
+                  : 'Reset your STARX LABS account password'}
               </p>
             </div>
 
@@ -636,7 +636,7 @@ export default function LoginPage() {
           {/* Legal Text */}
           <div className="text-center mt-3">
             <p className="text-[10px] text-[#667085] leading-normal">
-              By signing in, you agree to Stark Tech's{' '}
+              By signing in, you agree to STARX LABS's{' '}
               <a href="#terms" onClick={(e) => e.preventDefault()} className="font-semibold text-[#1F2933] hover:underline">
                 Terms of Service
               </a>

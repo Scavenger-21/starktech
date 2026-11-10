@@ -46,7 +46,7 @@ export default function Newsletter() {
             {subscribed ? (
               <div className="bg-[#5E6F52]/10 border border-[#5E6F52]/30 text-[#5E6F52] rounded-2xl p-4 max-w-md mx-auto flex items-center justify-center gap-2 font-medium text-sm">
                 <CheckCircle2 className="w-5 h-5" />
-                <span>Thank you for subscribing! Welcome to Stark Tech Atelier.</span>
+                <span>Thank you for subscribing! Welcome to STARX LABS.</span>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto pt-4">

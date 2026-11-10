@@ -92,9 +92,9 @@ export async function openRazorpayCheckout({
     amount,
     currency,
     order_id: razorpayOrderId,
-    name: 'Stark Tech',
+    name: 'STARX LABS',
     description: `Order #${orderId}`,
-    image: '', // optional: add Stark Tech logo URL
+    image: '/logo-square.png', // STARX LABS logo
     prefill: {
       name: customerName || '',
       email: customerEmail || '',

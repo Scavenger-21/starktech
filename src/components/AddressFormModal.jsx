@@ -190,7 +190,7 @@ export default function AddressFormModal({ isOpen, onClose, addressToEdit = null
               rows={2}
               value={form.street}
               onChange={handleChange}
-              placeholder="Suite 402, Stark Tech Park, Electronic City"
+              placeholder="Street address, building, area"
               className="w-full bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl px-3 py-2 text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52]"
             />
             {errors.street && <p className="text-[10px] text-red-500 mt-0.5">{errors.street}</p>}

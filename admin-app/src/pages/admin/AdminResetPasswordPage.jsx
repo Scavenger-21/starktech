@@ -113,13 +113,10 @@ export default function AdminResetPasswordPage() {
       <div className="relative w-full max-w-md">
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-[#172330] flex items-center justify-center mb-4 shadow-lg shadow-[#172330]/10">
-            <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
+          <div className="w-14 h-14 rounded-full overflow-hidden bg-black flex items-center justify-center mb-4 shadow-lg border border-[#E8E6E0]">
+            <img src="/logo-square.png" alt="STARX LABS" className="w-full h-full object-cover" />
           </div>
-          <h1 className="text-2xl font-bold text-[#172330] tracking-tight">Stark Tech</h1>
+          <h1 className="text-2xl font-bold text-[#172330] tracking-tight">STARX LABS</h1>
           <p className="text-sm text-[#6F7658] font-semibold tracking-widest uppercase mt-1">Admin Password Recovery</p>
         </div>
 

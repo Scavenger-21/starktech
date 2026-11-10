@@ -80,7 +80,7 @@ export function exportCustomersToCSV(customers = []) {
   // Include UTF-8 BOM \uFEFF for Excel compatibility
   const csvContent = '\uFEFF' + csvRows.join('\r\n');
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const filename = `stark-tech-customers-${getFormattedDate()}.csv`;
+  const filename = `starx-labs-customers-${getFormattedDate()}.csv`;
   
   triggerDownload(blob, filename);
 }
@@ -111,7 +111,7 @@ export function exportCustomersToExcel(customers = []) {
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Customers');
 
-  const filename = `stark-tech-customers-${getFormattedDate()}.xlsx`;
+  const filename = `starx-labs-customers-${getFormattedDate()}.xlsx`;
   XLSX.writeFile(workbook, filename);
 }
 
@@ -141,7 +141,7 @@ export function exportCustomersToPDF(customers = []) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
   doc.setTextColor(23, 35, 48); // #172330
-  doc.text('STARK TECH', 14, 16);
+  doc.text('STARX LABS', 14, 16);
 
   doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
@@ -204,13 +204,13 @@ export function exportCustomersToPDF(customers = []) {
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(156, 163, 175);
       doc.text(
-        `Stark Tech Confidential Admin Report  |  Page ${currentPage} of ${totalPages}`,
+        `STARX LABS Confidential Admin Report  |  Page ${currentPage} of ${totalPages}`,
         dataArg.settings.margin.left,
         doc.internal.pageSize.height - 8
       );
     },
   });
 
-  const filename = `stark-tech-customers-${getFormattedDate()}.pdf`;
+  const filename = `starx-labs-customers-${getFormattedDate()}.pdf`;
   doc.save(filename);
 }
