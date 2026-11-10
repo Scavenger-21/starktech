@@ -49,19 +49,25 @@ function normalizeAddress(row) {
  * @returns {Promise<object[]>}
  */
 export async function getAddresses(userId) {
-  const { data, error } = await supabase
-    .from('addresses')
-    .select('*')
-    .eq('user_id', userId)
-    .order('is_default', { ascending: false })
-    .order('created_at', { ascending: true });
+  if (!userId) return [];
+  try {
+    const { data, error } = await supabase
+      .from('addresses')
+      .select('*')
+      .eq('user_id', userId)
+      .order('is_default', { ascending: false })
+      .order('created_at', { ascending: true });
 
-  if (error) {
-    console.error('[addresses] getAddresses error:', error);
-    throw error;
+    if (error) {
+      console.warn('[addresses] getAddresses warning:', error.message || error);
+      return [];
+    }
+
+    return (data || []).map(normalizeAddress);
+  } catch (err) {
+    console.warn('[addresses] getAddresses caught error:', err.message || err);
+    return [];
   }
-
-  return (data || []).map(normalizeAddress);
 }
 
 /**

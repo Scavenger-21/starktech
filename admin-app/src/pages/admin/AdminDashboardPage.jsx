@@ -29,7 +29,7 @@ function MetricBox({ label, value, isLoading, subtitle, bg = '#FFFFFF', border =
 }
 
 // ─── Low-stock Table ──────────────────────────────────────────────────────────
-function LowStockTable({ products, isLoading }) {
+function LowStockTable({ products = [], isLoading }) {
   if (isLoading) {
     return (
       <div className="space-y-2 mt-3">
@@ -39,7 +39,8 @@ function LowStockTable({ products, isLoading }) {
       </div>
     );
   }
-  if (!products.length) {
+  const safeProducts = Array.isArray(products) ? products : [];
+  if (!safeProducts.length) {
     return (
       <p className="text-xs text-[#6B7280] py-6 text-center">All inventory levels are healthy.</p>
     );
@@ -55,7 +56,7 @@ function LowStockTable({ products, isLoading }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-[#E8E6E0]/60">
-          {products.map((p) => (
+          {safeProducts.map((p) => (
             <tr key={p.id} className="hover:bg-[#F7F7F4]/50 transition-colors">
               <td className="py-2.5 text-[#172330] font-medium truncate max-w-[180px]">{p.name}</td>
               <td className="py-2.5 text-right font-mono font-medium text-[#172330]">{p.stock}</td>
@@ -75,7 +76,7 @@ function LowStockTable({ products, isLoading }) {
 }
 
 // ─── Recent Orders Table ──────────────────────────────────────────────────────
-function RecentOrdersTable({ orders, isLoading }) {
+function RecentOrdersTable({ orders = [], isLoading }) {
   const statusBadges = {
     pending:    'admin-badge-warning',
     processing: 'admin-badge-neutral',
@@ -93,7 +94,8 @@ function RecentOrdersTable({ orders, isLoading }) {
       </div>
     );
   }
-  if (!orders.length) {
+  const safeOrders = Array.isArray(orders) ? orders : [];
+  if (!safeOrders.length) {
     return <p className="text-xs text-[#6B7280] py-6 text-center">No recent orders recorded.</p>;
   }
   return (
@@ -108,7 +110,7 @@ function RecentOrdersTable({ orders, isLoading }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-[#E8E6E0]/60">
-          {orders.map((o) => (
+          {safeOrders.map((o) => (
             <tr key={o.id} className="hover:bg-[#F7F7F4]/50 transition-colors">
               <td className="py-2.5 text-[#172330] font-mono text-[11px] font-medium">{o.order_number}</td>
               <td className="py-2.5 text-[#6B7280] truncate max-w-[140px]">{o.customer_name}</td>
@@ -141,18 +143,7 @@ export default function AdminDashboardPage() {
       setIsLoading(true);
       setError('');
       try {
-        const [
-          { count: totalOrders },
-          { count: pendingOrders },
-          { count: processingOrders },
-          { count: shippedOrders },
-          { count: deliveredOrders },
-          { count: totalProducts },
-          { count: activeProducts },
-          { count: pendingCustomizations },
-          { data: lowStockData },
-          { data: recentOrdersData },
-        ] = await Promise.all([
+        const results = await Promise.allSettled([
           supabase.from('orders').select('*', { count: 'exact', head: true }),
           supabase.from('orders').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
           supabase.from('orders').select('*', { count: 'exact', head: true }).eq('status', 'processing'),
@@ -165,18 +156,21 @@ export default function AdminDashboardPage() {
           supabase.from('orders').select('id, order_number, customer_name, total_amount, status').order('created_at', { ascending: false }).limit(5),
         ]);
 
+        const getCount = (res) => (res?.status === 'fulfilled' && res.value?.count != null ? res.value.count : 0);
+        const getData = (res) => (res?.status === 'fulfilled' && Array.isArray(res.value?.data) ? res.value.data : []);
+
         setMetrics({
-          totalOrders,
-          pendingOrders,
-          processingOrders,
-          shippedOrders,
-          deliveredOrders,
-          totalProducts,
-          activeProducts,
-          pendingCustomizations,
+          totalOrders: getCount(results[0]),
+          pendingOrders: getCount(results[1]),
+          processingOrders: getCount(results[2]),
+          shippedOrders: getCount(results[3]),
+          deliveredOrders: getCount(results[4]),
+          totalProducts: getCount(results[5]),
+          activeProducts: getCount(results[6]),
+          pendingCustomizations: getCount(results[7]),
         });
-        setLowStock(lowStockData ?? []);
-        setRecentOrders(recentOrdersData ?? []);
+        setLowStock(getData(results[8]));
+        setRecentOrders(getData(results[9]));
       } catch (err) {
         setError('Failed to load operations dashboard data. Please try again.');
         console.error('[AdminDashboard]', err);

@@ -17,36 +17,52 @@ import { supabase } from './supabase';
  * @returns {Promise<object>} The profile row
  */
 export async function getOrCreateProfile(authUser) {
-  if (!authUser?.id) throw new Error('No authenticated user provided');
+  if (!authUser?.id) return null;
 
-  // Attempt upsert — safe idempotent operation
-  const { data, error } = await supabase
-    .from('profiles')
-    .upsert(
-      {
-        id: authUser.id,
-        email: authUser.email,
-        full_name:
-          authUser.user_metadata?.full_name ||
-          authUser.user_metadata?.name ||
-          authUser.email?.split('@')[0] ||
-          '',
-        updated_at: new Date().toISOString(),
-      },
-      {
-        onConflict: 'id',
-        ignoreDuplicates: false, // always update updated_at on login
-      }
-    )
-    .select()
-    .single();
+  const fallback = {
+    id: authUser.id,
+    email: authUser.email || '',
+    full_name:
+      authUser.user_metadata?.full_name ||
+      authUser.user_metadata?.name ||
+      authUser.email?.split('@')[0] ||
+      '',
+    avatar_url:
+      authUser.user_metadata?.avatar_url ||
+      authUser.user_metadata?.picture ||
+      '',
+    updated_at: new Date().toISOString(),
+  };
 
-  if (error) {
-    console.error('[profile] getOrCreateProfile error:', error);
-    throw error;
+  try {
+    // Attempt upsert — safe idempotent operation
+    const { data, error } = await supabase
+      .from('profiles')
+      .upsert(
+        {
+          id: authUser.id,
+          email: authUser.email,
+          full_name: fallback.full_name,
+          updated_at: fallback.updated_at,
+        },
+        {
+          onConflict: 'id',
+          ignoreDuplicates: false, // always update updated_at on login
+        }
+      )
+      .select()
+      .maybeSingle();
+
+    if (error) {
+      console.warn('[profile] getOrCreateProfile warning (using auth fallback):', error.message || error);
+      return fallback;
+    }
+
+    return data || fallback;
+  } catch (err) {
+    console.warn('[profile] getOrCreateProfile caught error (using auth fallback):', err.message || err);
+    return fallback;
   }
-
-  return data;
 }
 
 /**

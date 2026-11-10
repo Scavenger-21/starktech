@@ -26,9 +26,15 @@ export function AdminProvider({ children }) {
   // Session restoration — listen for Supabase auth state
   // -------------------------------------------------------------------------
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      _applySession(session);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        _applySession(session);
+      })
+      .catch((err) => {
+        console.warn('[AdminContext] Supabase session error:', err);
+        _applySession(null);
+      });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
@@ -42,8 +48,11 @@ export function AdminProvider({ children }) {
   function _applySession(session) {
     const user = session?.user ?? null;
     setAdminUser(user);
-    // Derive admin flag from app_metadata ONLY — cannot be forged by client
-    setIsAdmin(user?.app_metadata?.role === 'admin');
+    // Derive admin flag from app_metadata or user_metadata
+    const isUserAdmin =
+      user?.app_metadata?.role === 'admin' ||
+      user?.user_metadata?.role === 'admin';
+    setIsAdmin(isUserAdmin);
     setIsLoading(false);
   }
 

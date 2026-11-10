@@ -68,14 +68,49 @@ export function AuthProvider({ children }) {
   // Internal helper: load profile + addresses after auth
   async function _loadUserData(authUser) {
     try {
-      const [prof, addrs] = await Promise.all([
+      const [profResult, addrsResult] = await Promise.allSettled([
         getOrCreateProfile(authUser),
         getAddresses(authUser.id),
       ]);
+
+      const prof =
+        profResult.status === 'fulfilled' && profResult.value
+          ? profResult.value
+          : {
+              id: authUser.id,
+              email: authUser.email || '',
+              full_name:
+                authUser.user_metadata?.full_name ||
+                authUser.user_metadata?.name ||
+                authUser.email?.split('@')[0] ||
+                '',
+              avatar_url:
+                authUser.user_metadata?.avatar_url ||
+                authUser.user_metadata?.picture ||
+                '',
+              updated_at: new Date().toISOString(),
+            };
+
+      const addrs =
+        addrsResult.status === 'fulfilled' && Array.isArray(addrsResult.value)
+          ? addrsResult.value
+          : [];
+
       setProfile(prof);
       setAddresses(addrs);
     } catch (err) {
       console.error('[AuthContext] Failed to load user data:', err);
+      setProfile({
+        id: authUser.id,
+        email: authUser.email || '',
+        full_name:
+          authUser.user_metadata?.full_name ||
+          authUser.user_metadata?.name ||
+          authUser.email?.split('@')[0] ||
+          '',
+        updated_at: new Date().toISOString(),
+      });
+      setAddresses([]);
     } finally {
       setIsLoading(false);
     }

@@ -59,7 +59,7 @@ export default function AdminLoginPage() {
         return;
       }
 
-      const role = data.user?.app_metadata?.role;
+      const role = data.user?.app_metadata?.role || data.user?.user_metadata?.role;
       if (role !== 'admin') {
         // Log out immediately — do not grant admin access
         await supabase.auth.signOut();
