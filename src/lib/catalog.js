@@ -152,6 +152,8 @@ export async function getProducts() {
   }
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Fetch a single product by its slug or ID from Supabase with fallback to local mock data.
  *
@@ -162,12 +164,18 @@ export async function getProductBySlug(slugOrId) {
   if (!slugOrId) return null;
 
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('products')
       .select('*, categories(slug, name)')
-      .or(`slug.eq.${slugOrId},id.eq.${slugOrId}`)
-      .eq('is_active', true)
-      .maybeSingle();
+      .eq('is_active', true);
+
+    if (UUID_REGEX.test(slugOrId)) {
+      query = query.or(`slug.eq.${slugOrId},id.eq.${slugOrId}`);
+    } else {
+      query = query.eq('slug', slugOrId);
+    }
+
+    const { data, error } = await query.maybeSingle();
 
     if (error) throw error;
 

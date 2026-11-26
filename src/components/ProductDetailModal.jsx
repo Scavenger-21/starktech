@@ -1,9 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, ShoppingBag, Star, CheckCircle2, Shield, Sparkles } from 'lucide-react';
 
 export default function ProductDetailModal({ product, onClose, onAddToCart }) {
   const [customizationNote, setCustomizationNote] = useState('');
   const [isAdded, setIsAdded] = useState(false);
+
+  useEffect(() => {
+    setCustomizationNote('');
+    setIsAdded(false);
+  }, [product?.id]);
 
   if (!product) return null;
 

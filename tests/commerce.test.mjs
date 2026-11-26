@@ -517,4 +517,111 @@ test('20. Environment & Client Secret Isolation Hygiene Contract', () => {
   }
 });
 
+import { searchProducts, getProductDetailPath } from '../src/lib/search.js';
+
+const SEARCH_FIXTURE_PRODUCTS = [
+  {
+    id: 'p1',
+    slug: 'architectural-lithophane-ambient-lamp',
+    name: 'Architectural Lithophane Ambient Lamp',
+    category: '3D Printing Services',
+    subCategory: 'Ambient Lighting',
+    tag: 'Bestseller',
+    description: 'Precision 3D-printed lithophane table lamp with warm ambient LED and walnut base.',
+  },
+  {
+    id: 'p3',
+    slug: 'porsche-911-gt3-scale-model',
+    name: 'Porsche 911 GT3 Scale Model',
+    category: '3D Printing Services',
+    subCategory: 'Automotive Collectibles',
+    tag: 'Collector Edition',
+    description: 'High-detail resin 3D-printed Porsche 911 GT3 scale model.',
+  },
+  {
+    id: 'p4',
+    slug: 'custom-memory-frame-lithophane',
+    name: 'Custom Memory Frame Lithophane',
+    category: '3D Printing Services',
+    subCategory: 'Custom Photo Frames',
+    tag: 'Custom Gift',
+    description: 'Backlit 3D-printed lithophane photo frame crafted from your uploaded photo.',
+  },
+  {
+    id: 'p6',
+    slug: 'esp32-wifi-smart-relay-pro-kit',
+    name: 'ESP32 WiFi Smart Relay Pro Kit',
+    category: 'Automation Works',
+    subCategory: 'IoT Controllers',
+    tag: 'Pro Kit',
+    description: 'Multi-channel ESP32 WiFi smart relay controller for home automation.',
+  },
+  {
+    id: 'p7',
+    slug: 'arduino-smart-irrigation-system',
+    name: 'Arduino Smart Irrigation System',
+    category: 'Automation Works',
+    subCategory: 'AgriTech & IoT',
+    tag: 'Student Project',
+    description: 'Automated soil moisture sensing and pump control powered by Arduino.',
+  },
+  {
+    id: 'p8',
+    slug: 'raspberry-pi-4-iot-gateway-kit',
+    name: 'Raspberry Pi 4 IoT Gateway Kit',
+    category: 'Prototype / Project Development & Training',
+    subCategory: 'Edge Computing',
+    tag: 'Lab Ready',
+    description: 'Complete Raspberry Pi 4 edge IoT gateway kit with sensors and enclosure.',
+  },
+  {
+    id: 'p16',
+    slug: 'breadboard-power-supply-module-5v-3v3',
+    name: 'Breadboard Dual Output Power Supply Module (5V / 3.3V)',
+    category: 'Components Sourcing',
+    subCategory: 'Power Modules',
+    tag: 'Essential',
+    description: 'Dual-rail 5V and 3.3V regulated breadboard power supply module.',
+  },
+];
+
+test('21. Search Intelligence & Distinct Product Navigation Routing', () => {
+  // 1. Exact product name query ranks exact match first
+  const exactRes = searchProducts(SEARCH_FIXTURE_PRODUCTS, 'Porsche 911 GT3 Scale Model');
+  assert.ok(exactRes.length >= 1);
+  assert.equal(exactRes[0].id, 'p3');
+  assert.equal(exactRes[0].slug, 'porsche-911-gt3-scale-model');
+  assert.equal(getProductDetailPath(exactRes[0]), '/products/porsche-911-gt3-scale-model');
+
+  // 2. Partial name query (case-insensitive)
+  const partialRes = searchProducts(SEARCH_FIXTURE_PRODUCTS, 'lithophane');
+  assert.ok(partialRes.length >= 2);
+  const paths = partialRes.map((p) => getProductDetailPath(p));
+  assert.equal(new Set(paths).size, partialRes.length, 'Each search result must resolve to a distinct product detail URL');
+
+  // 3. Consecutive distinct products never collapse to the same product
+  const resA = searchProducts(SEARCH_FIXTURE_PRODUCTS, 'ESP32 WiFi Smart Relay');
+  const resB = searchProducts(SEARCH_FIXTURE_PRODUCTS, 'Arduino Smart Irrigation');
+  assert.equal(resA[0].id, 'p6');
+  assert.equal(resB[0].id, 'p7');
+  assert.notEqual(getProductDetailPath(resA[0]), getProductDetailPath(resB[0]));
+
+  // 4. Legitimate catalog abbreviation / alias searches
+  const rpiRes = searchProducts(SEARCH_FIXTURE_PRODUCTS, 'rpi');
+  assert.equal(rpiRes[0].id, 'p8');
+  assert.equal(getProductDetailPath(rpiRes[0]), '/products/raspberry-pi-4-iot-gateway-kit');
+
+  const psuRes = searchProducts(SEARCH_FIXTURE_PRODUCTS, 'psu');
+  assert.equal(psuRes[0].id, 'p16');
+  assert.equal(getProductDetailPath(psuRes[0]), '/products/breadboard-power-supply-module-5v-3v3');
+
+  const gt3Res = searchProducts(SEARCH_FIXTURE_PRODUCTS, 'GT3');
+  assert.equal(gt3Res[0].id, 'p3');
+  assert.equal(getProductDetailPath(gt3Res[0]), '/products/porsche-911-gt3-scale-model');
+
+  // 5. No-result search
+  const emptyRes = searchProducts(SEARCH_FIXTURE_PRODUCTS, 'nonexistent-quantum-flux-capacitor');
+  assert.equal(emptyRes.length, 0);
+});
+
 
