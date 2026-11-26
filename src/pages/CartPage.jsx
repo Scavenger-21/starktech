@@ -264,7 +264,7 @@ export default function CartPage() {
                 {/* Trust Badge */}
                 <div className="flex items-center justify-center gap-2 text-[11px] text-[#667085] pt-1">
                   <ShieldCheck className="w-4 h-4 text-[#5E6F52]" />
-                  <span>Encrypted 256-bit SSL Payment Gateway</span>
+                  <span>Direct order confirmation via WhatsApp Business</span>
                 </div>
 
               </div>

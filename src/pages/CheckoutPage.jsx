@@ -9,19 +9,22 @@ import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { useOrders } from '../context/OrderContext';
+import {
+  getWhatsAppCheckoutUrl,
+  formatOrderItemMeta,
+  isWhatsAppConfigured,
+} from '../config/whatsapp';
 import {
   ShoppingBag,
   ChevronRight,
   User,
   MapPin,
-  CreditCard,
+  MessageSquare,
   Check,
   AlertCircle,
-  Lock,
   Info,
   ChevronDown,
-  ShieldCheck,
+  ExternalLink,
 } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
@@ -158,14 +161,10 @@ const INDIAN_STATES = [
 // Main Component
 // ---------------------------------------------------------------------------
 
-import { openRazorpayCheckout } from '../lib/razorpay';
-import { supabase } from '../lib/supabase';
-
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, subtotal, totalItems, shippingLabel, taxLabel, clear: clearCart } = useCart();
+  const { items, subtotal, totalItems, shippingLabel, taxLabel } = useCart();
   const { user, profile, addresses, isAuthenticated } = useAuth();
-  const { fetchOrders } = useOrders();
 
   // ---- Modal states --------------------------------------------------------
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -198,11 +197,11 @@ export default function CheckoutPage() {
     defaultAddress?.id || null
   );
 
-  // ---- Form errors & loading -----------------------------------------------
+  // ---- Form errors & WhatsApp enquiry state --------------------------------
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
+  const [enquiryState, setEnquiryState] = useState(null); // { ref, url }
 
   // Sync customer data if user logs in during session
   useEffect(() => {
@@ -264,16 +263,10 @@ export default function CheckoutPage() {
     });
   };
 
-  // Full Razorpay + Edge Function Checkout Flow
-  const handleProceedToPayment = async () => {
+  // WhatsApp Business Ordering Flow (preserves cart; never marks order paid/confirmed)
+  const handleContinueOnWhatsApp = () => {
     setCheckoutError('');
     setSubmitted(true);
-
-    if (!isAuthenticated) {
-      setCheckoutError('Please sign in or create an account to proceed with checkout.');
-      setIsAuthOpen(true);
-      return;
-    }
 
     const allFields = { ...customer, ...delivery };
     const newErrors = validate(allFields);
@@ -286,110 +279,31 @@ export default function CheckoutPage() {
       return;
     }
 
-    setIsProcessing(true);
-
-    try {
-      // Step 1: Create Order via Supabase Edge Function (server-side validation)
-      const { data: orderRes, error: orderErr } = await supabase.functions.invoke('create-order', {
-        body: {
-          items: items.map((i) => ({
-            productId: i.id,
-            quantity: i.quantity,
-            selectedVariants: i.selectedVariants || {},
-            customizationSummary: i.customizationSummary || '',
-          })),
-          customerName: customer.name,
-          customerEmail: customer.email,
-          customerPhone: customer.phone,
-          shippingAddress: {
-            name: customer.name,
-            phone: customer.phone,
-            street: delivery.address1 + (delivery.address2 ? `, ${delivery.address2}` : ''),
-            city: delivery.city,
-            state: delivery.state,
-            pin: delivery.pin,
-            country: delivery.country || 'India',
-          },
-        },
-      });
-
-      if (orderErr || !orderRes?.orderId) {
-        // Fallback / Clear error explanation if Edge Function is not yet deployed
-        const msg = orderErr?.message || orderRes?.error || 'Server-side order validation failed.';
-        if (msg.includes('FunctionsFetchError') || msg.includes('404') || msg.includes('Failed to send a request')) {
-          setCheckoutError('Edge Function "create-order" is not deployed yet. Deployment instructions are documented in docs/backend-contract.md.');
-        } else {
-          setCheckoutError(msg);
-        }
-        setIsProcessing(false);
-        return;
-      }
-
-      const orderId = orderRes.orderId;
-
-      // Step 2: Create Razorpay Order via Supabase Edge Function
-      const { data: rzpRes, error: rzpErr } = await supabase.functions.invoke('create-razorpay-order', {
-        body: { orderId },
-      });
-
-      if (rzpErr || !rzpRes?.razorpayOrderId) {
-        const msg = rzpErr?.message || rzpRes?.error || 'Failed to initialize Razorpay checkout.';
-        setCheckoutError(msg);
-        setIsProcessing(false);
-        return;
-      }
-
-      // Step 3: Launch Razorpay Checkout Widget
-      await openRazorpayCheckout({
-        razorpayOrderId: rzpRes.razorpayOrderId,
-        amount: rzpRes.amount,
-        currency: rzpRes.currency || 'INR',
-        orderId,
-        customerName: customer.name,
-        customerEmail: customer.email,
-        customerPhone: customer.phone,
-        onSuccess: async (paymentPayload) => {
-          // Step 4: Verify Payment HMAC signature server-side
-          try {
-            const { data: verifyRes, error: verifyErr } = await supabase.functions.invoke('verify-payment', {
-              body: {
-                orderId,
-                razorpayOrderId: paymentPayload.razorpay_order_id,
-                razorpayPaymentId: paymentPayload.razorpay_payment_id,
-                razorpaySignature: paymentPayload.razorpay_signature,
-              },
-            });
-
-            if (verifyErr || !verifyRes?.success) {
-              setCheckoutError(verifyErr?.message || verifyRes?.error || 'Payment verification failed server-side.');
-              setIsProcessing(false);
-              return;
-            }
-
-            // Payment verified! Refresh orders list, clear cart, navigate
-            await fetchOrders();
-            clearCart();
-            setIsProcessing(false);
-            navigate(`/order-confirmation/${orderId}`);
-          } catch (vErr) {
-            setCheckoutError('Payment signature verification error. Please contact support.');
-            setIsProcessing(false);
-          }
-        },
-        onFailure: (err) => {
-          setCheckoutError(err.message || 'Payment failed or was cancelled.');
-          setIsProcessing(false);
-        },
-        onDismiss: () => {
-          setCheckoutError('Payment process was cancelled. You can retry when ready.');
-          setIsProcessing(false);
-        },
-      });
-    } catch (err) {
-      console.error('[CheckoutPage] Error:', err);
-      setCheckoutError('An unexpected error occurred during checkout. Please try again.');
-      setIsProcessing(false);
+    if (!isWhatsAppConfigured()) {
+      setCheckoutError(
+        'WhatsApp Business number is not configured. Please set VITE_WHATSAPP_BUSINESS_NUMBER in your environment.'
+      );
+      return;
     }
+
+    const enquiryRef =
+      enquiryState?.ref || `ST-ENQ-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+
+    const whatsappUrl = getWhatsAppCheckoutUrl({
+      items,
+      subtotal,
+      customer,
+      delivery,
+      enquiryRef,
+    });
+
+    if (!whatsappUrl) {
+      setCheckoutError('Unable to generate WhatsApp ordering link. Please try again.');
+      return;
+    }
+
+    setEnquiryState({ ref: enquiryRef, url: whatsappUrl });
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   };
 
   // ---- Empty cart guard ----------------------------------------------------
@@ -669,35 +583,34 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {/* ---- Section 3: Payment Method ---- */}
+              {/* ---- Section 3: Order via WhatsApp ---- */}
               <div className="bg-white rounded-[24px] border border-[#E6E4DF] shadow-soft p-6">
-                <SectionHeader icon={CreditCard} step="3" title="Payment Method" />
+                <SectionHeader icon={MessageSquare} step="3" title="Order Method" />
 
-                {/* Razorpay option — active/live */}
+                {/* WhatsApp Business option — active */}
                 <div className="flex items-start gap-3 p-4 rounded-2xl border-2 border-[#5E6F52] bg-[#5E6F52]/5">
                   <div className="w-5 h-5 rounded-full border-2 border-[#5E6F52] flex items-center justify-center shrink-0 mt-0.5">
                     <div className="w-2.5 h-2.5 rounded-full bg-[#5E6F52]" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-[#1F2933]">Razorpay</span>
+                      <span className="text-sm font-semibold text-[#1F2933]">WhatsApp Business Ordering</span>
                       <span className="text-[10px] font-semibold bg-[#5E6F52]/15 text-[#5E6F52] px-2 py-0.5 rounded-full uppercase tracking-wide">
                         Active
                       </span>
                     </div>
                     <p className="text-xs text-[#667085] mt-1">
-                      UPI, Credit/Debit Cards, Net Banking &amp; Wallets via Razorpay.
+                      Send your prefilled order summary directly to Stark Tech on WhatsApp to confirm availability, shipping, and payment.
                     </p>
                   </div>
                 </div>
 
-                {/* Architecture note for developers */}
+                {/* Order confirmation boundary note */}
                 <div className="mt-4 flex items-start gap-2 bg-[#1C232B]/5 border border-[#1C232B]/10 rounded-xl px-3.5 py-3">
-                  <Lock className="w-4 h-4 text-[#1C232B] shrink-0 mt-0.5" />
+                  <Info className="w-4 h-4 text-[#1C232B] shrink-0 mt-0.5" />
                   <p className="text-xs text-[#667085]">
-                    <span className="font-semibold text-[#1F2933]">Secure payment boundary.</span>{' '}
-                    Payment details are handled exclusively by Razorpay.
-                    No card or banking credentials are stored by this application.
+                    <span className="font-semibold text-[#1F2933]">Cart preserved on return.</span>{' '}
+                    Opening WhatsApp sends an order enquiry only — your order is not confirmed or paid until our team confirms with you on WhatsApp.
                   </p>
                 </div>
               </div>
@@ -717,7 +630,7 @@ export default function CheckoutPage() {
                 {/* Item list */}
                 <div className="space-y-4 max-h-72 overflow-y-auto pr-1">
                   {items.map((item) => {
-                    const meta = formatItemMeta(item);
+                    const meta = formatOrderItemMeta(item) || formatItemMeta(item);
                     return (
                       <div key={item.id} className="flex items-start gap-3">
                         {/* Thumbnail */}
@@ -789,7 +702,7 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                   <p className="text-[10px] text-[#667085] leading-relaxed">
-                    Final amount including shipping and applicable taxes will be confirmed during payment.
+                    Estimated subtotal. Final amount including shipping and applicable taxes will be confirmed on WhatsApp.
                   </p>
                 </div>
 
@@ -798,36 +711,50 @@ export default function CheckoutPage() {
                   <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2.5">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <div className="flex-1">
-                      <p className="font-semibold">Checkout Error</p>
+                      <p className="font-semibold">Unable to Open WhatsApp</p>
                       <p className="mt-0.5 text-[11px] leading-relaxed">{checkoutError}</p>
                     </div>
                   </div>
                 )}
 
-                {/* Primary CTA — Razorpay payment boundary */}
+                {/* Post-redirect Enquiry Notice */}
+                {enquiryState && (
+                  <div className="p-4 rounded-2xl bg-[#F4F6F3] border border-[#C8D3C3] text-xs text-[#1F2933] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[#5E6F52]">WhatsApp Enquiry Ready</span>
+                      <span className="font-mono text-[10px] bg-white px-2 py-0.5 rounded-full border border-[#E6E4DF]">
+                        {enquiryState.ref}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#667085] leading-relaxed">
+                      Your cart is preserved if you return without sending. Orders are confirmed only after speaking with our team on WhatsApp.
+                    </p>
+                    <a
+                      href={enquiryState.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#5E6F52] hover:underline"
+                    >
+                      <span>Open WhatsApp again</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                )}
+
+                {/* Primary CTA — WhatsApp Business ordering */}
                 <button
                   type="button"
-                  id="btn-proceed-payment"
-                  disabled={isProcessing}
-                  onClick={handleProceedToPayment}
-                  className="w-full btn-pill-primary justify-center py-4 text-sm shadow-md gap-2 disabled:opacity-60 cursor-pointer"
+                  id="btn-proceed-whatsapp"
+                  onClick={handleContinueOnWhatsApp}
+                  className="w-full btn-pill-primary justify-center py-4 text-sm shadow-md gap-2 cursor-pointer"
                 >
-                  {isProcessing ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      <span>Processing Order...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Lock className="w-4 h-4" />
-                      <span>Proceed to Payment (Razorpay)</span>
-                    </>
-                  )}
+                  <MessageSquare className="w-4 h-4 text-emerald-400" />
+                  <span>Continue on WhatsApp</span>
                 </button>
 
                 <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#667085] text-center">
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[#5E6F52]" />
-                  <span>256-bit SSL encrypted. Payment details processed securely via Razorpay.</span>
+                  <MessageSquare className="w-3.5 h-3.5 shrink-0 text-[#5E6F52]" />
+                  <span>Works with WhatsApp Mobile and WhatsApp Web. No online payment required here.</span>
                 </div>
 
               </div>

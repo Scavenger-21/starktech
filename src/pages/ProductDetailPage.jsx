@@ -585,21 +585,37 @@ export default function ProductDetailPage() {
                   </div>
 
                   {/* WhatsApp Customization CTA */}
-                  <div className="p-4 rounded-2xl bg-[#F4F6F3] border border-[#C8D3C3] flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
-                    <div>
-                      <h4 className="font-bold text-xs text-[#1F2933]">Need Custom Specs or Bulk Orders?</h4>
-                      <p className="text-[11px] text-[#5E6F52] font-medium">Chat directly with our engineering team on WhatsApp.</p>
-                    </div>
-                    <a
-                      href={getWhatsAppProductUrl(product, buildCustomizationSummary())}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-pill-primary shrink-0 py-2.5 px-4 text-xs font-semibold gap-1.5 shadow-xs bg-[#2E3E2B] hover:bg-[#1F2933] text-white"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Chat on WhatsApp</span>
-                    </a>
-                  </div>
+                  {(() => {
+                    const whatsappProductUrl = getWhatsAppProductUrl(product, buildCustomizationSummary(), { quantity });
+                    return (
+                      <div className="p-4 rounded-2xl bg-[#F4F6F3] border border-[#C8D3C3] flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xs">
+                        <div>
+                          <h4 className="font-bold text-xs text-[#1F2933]">Need Custom Specs or Bulk Orders?</h4>
+                          <p className="text-[11px] text-[#5E6F52] font-medium">
+                            {whatsappProductUrl
+                              ? 'Chat directly with our engineering team on WhatsApp.'
+                              : 'WhatsApp ordering is unavailable until VITE_WHATSAPP_BUSINESS_NUMBER is configured.'}
+                          </p>
+                        </div>
+                        {whatsappProductUrl ? (
+                          <a
+                            href={whatsappProductUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-pill-primary shrink-0 py-2.5 px-4 text-xs font-semibold gap-1.5 shadow-xs bg-[#2E3E2B] hover:bg-[#1F2933] text-white"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>Chat on WhatsApp</span>
+                          </a>
+                        ) : (
+                          <span className="btn-pill-primary shrink-0 py-2.5 px-4 text-xs font-semibold gap-1.5 opacity-50 cursor-not-allowed bg-[#2E3E2B] text-white">
+                            <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>Chat on WhatsApp</span>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Trust Signals Strip */}

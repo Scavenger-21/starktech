@@ -499,7 +499,7 @@ test('20. Environment & Client Secret Isolation Hygiene Contract', () => {
   const clientAllowedEnvVars = [
     'VITE_SUPABASE_URL',
     'VITE_SUPABASE_ANON_KEY',
-    'VITE_RAZORPAY_KEY_ID',
+    'VITE_WHATSAPP_BUSINESS_NUMBER',
   ];
 
   const serverOnlySecrets = [

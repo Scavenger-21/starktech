@@ -147,7 +147,7 @@ export default function CartDrawer({
 
             <div className="flex items-center justify-center gap-1.5 text-[10px] text-[#667085] pt-1">
               <ShieldCheck className="w-3.5 h-3.5 text-[#5E6F52]" />
-              <span>Encrypted UPI, Cards & NetBanking</span>
+              <span>Confirm &amp; order directly on WhatsApp Business</span>
             </div>
           </div>
         )}
