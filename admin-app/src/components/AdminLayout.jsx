@@ -96,7 +96,7 @@ export default function AdminLayout({ children }) {
     navigate('/admin/login');
   };
 
-  const adminEmail   = adminUser?.email ?? 'admin@starktech.com';
+  const adminEmail   = adminUser?.email ?? 'admin@starxlabs.in';
   const adminInitial = adminEmail.charAt(0).toUpperCase();
 
   return (

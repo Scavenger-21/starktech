@@ -1,6 +1,6 @@
-# STARK TECH — BACKEND & ADMIN PORTAL CONTRACT DOCUMENTATION
+# STARX LABS — BACKEND & ADMIN PORTAL CONTRACT DOCUMENTATION
 
-This document defines the architecture, database schema, security boundaries, and integration contracts for the **Stark Tech E-Commerce Application**.
+This document defines the architecture, database schema, security boundaries, and integration contracts for the **STARX LABS E-Commerce Application**.
 
 It is specifically designed for the developer who will build the **Admin Portal** or extend backend APIs.
 

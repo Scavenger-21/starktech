@@ -1,5 +1,5 @@
 /**
- * Stark Tech / STARX LABS WhatsApp Business Configuration
+ * STARX LABS WhatsApp Business Configuration
  * Centralized helpers for WhatsApp Business ordering and product enquiry flows.
  *
  * Phone number is read exclusively from VITE_WHATSAPP_BUSINESS_NUMBER
@@ -72,13 +72,12 @@ export function formatOrderItemMeta(item) {
  */
 export function buildWhatsAppProductMessage(product, customizationNote = '', options = {}) {
   const { quantity = 1, customerName = '' } = options;
-  const lines = ['Hello Stark Tech Team!', ''];
+  const lines = ["Hello STARX LABS! I'm interested in the following product(s):", ''];
 
   if (customerName && customerName.trim()) {
     lines.push(`*Customer:* ${customerName.trim()}`);
   }
 
-  lines.push('I would like to enquire about / order:');
   lines.push(`• *Product:* ${product.name}`);
   lines.push(`• *Quantity:* ${quantity}`);
 
@@ -97,7 +96,7 @@ export function buildWhatsAppProductMessage(product, customizationNote = '', opt
   }
 
   lines.push('');
-  lines.push('Please share availability, shipping, and confirmation details.');
+  lines.push('Please share availability, shipping, and confirmation details from STARX LABS.');
   return lines.join('\n');
 }
 
@@ -133,7 +132,7 @@ export function buildWhatsAppCheckoutMessage({
   delivery = {},
   enquiryRef = '',
 }) {
-  const lines = ['Hello Stark Tech Team! I would like to place an order enquiry.', ''];
+  const lines = ["Hello STARX LABS! I'm interested in the following product(s):", ''];
 
   if (enquiryRef) {
     lines.push(`*Enquiry Ref:* ${enquiryRef}`);
@@ -183,7 +182,7 @@ export function buildWhatsAppCheckoutMessage({
   }
 
   lines.push('');
-  lines.push('Please confirm final total (including shipping/taxes) and payment steps.');
+  lines.push('Please confirm final total (including shipping/taxes) and payment steps with STARX LABS.');
   return lines.join('\n');
 }
 

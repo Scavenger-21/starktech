@@ -6,7 +6,7 @@ import { useWishlist } from '../context/WishlistContext';
 /**
  * ProductCard Component
  *
- * Reusable product card matching the locked Stark Tech design system.
+ * Reusable product card matching the locked STARX LABS design system.
  * Inherits typography, borders, shadows, and hover interactions from BestSellers.jsx.
  *
  * @param {Object} props

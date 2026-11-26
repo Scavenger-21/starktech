@@ -4,7 +4,7 @@ export const testimonials = [
     name: "Dr. Alistair Vance",
     role: "Senior Mechatronics Engineer",
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400&auto=format&fit=crop",
-    quote: "Stark Tech manufactured our custom ESP32 IoT enclosures and assembled the PCB prototypes within 48 hours. The finish quality rivals top-tier European industrial labs.",
+    quote: "STARX LABS manufactured our custom ESP32 IoT enclosures and assembled the PCB prototypes within 48 hours. The finish quality rivals top-tier European industrial labs.",
     rating: 5,
     location: "Zurich, Switzerland"
   },

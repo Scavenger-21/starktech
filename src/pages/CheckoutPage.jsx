@@ -287,7 +287,7 @@ export default function CheckoutPage() {
     }
 
     const enquiryRef =
-      enquiryState?.ref || `ST-ENQ-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+      enquiryState?.ref || `SL-ENQ-${Date.now().toString(36).toUpperCase().slice(-6)}`;
 
     const whatsappUrl = getWhatsAppCheckoutUrl({
       items,
@@ -600,7 +600,7 @@ export default function CheckoutPage() {
                       </span>
                     </div>
                     <p className="text-xs text-[#667085] mt-1">
-                      Send your prefilled order summary directly to Stark Tech on WhatsApp to confirm availability, shipping, and payment.
+                      Send your prefilled order summary directly to STARX LABS on WhatsApp to confirm availability, shipping, and payment.
                     </p>
                   </div>
                 </div>

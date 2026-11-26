@@ -1,5 +1,5 @@
 /**
- * Master Categories List (Stark Tech Standard Taxonomy)
+ * Master Categories List (STARX LABS Standard Taxonomy)
  *
  * Provides a single, data-driven source of truth for category discovery.
  */

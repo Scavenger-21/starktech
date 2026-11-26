@@ -162,7 +162,7 @@ export default function AdminLoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full px-4 py-3 bg-[#F7F7F4] border border-[#E8E6E0] rounded-lg text-[#172330] text-sm placeholder-[#9CA3AF] focus:outline-none focus:border-[#6F7658] focus:ring-1 focus:ring-[#6F7658]/40 transition-colors disabled:opacity-60"
-                  placeholder="admin@starktech.in"
+                  placeholder="admin@starxlabs.in"
                 />
               </div>
 
