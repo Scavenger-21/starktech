@@ -12,6 +12,8 @@ const STATUS_BADGES = {
   cancelled:  'admin-badge-danger',
 };
 
+const ALLOWED_STATUSES = Object.keys(STATUS_BADGES);
+
 const PAYMENT_STATUS_BADGES = {
   unpaid:     'admin-badge-neutral',
   authorized: 'admin-badge-neutral',
@@ -124,7 +126,7 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
       setLoading(true);
       const [{ data: items }, { data: payments }] = await Promise.all([
         supabase.from('order_items').select('*').eq('order_id', order.id),
-        supabase.from('payments').select('*').eq('order_id', order.id).limit(1).single(),
+        supabase.from('payments').select('*').eq('order_id', order.id).limit(1).maybeSingle(),
       ]);
       setOrderItems(items ?? []);
       setPayment(payments ?? null);
