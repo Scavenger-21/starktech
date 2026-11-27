@@ -1,15 +1,23 @@
 import React from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useOrders } from '../context/OrderContext';
 import { useCart } from '../context/CartContext';
-import { CheckCircle2, Package, MapPin, Calendar, ChevronRight, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, Package, MapPin, Calendar, ChevronRight, ArrowLeft, AlertCircle, Clock, MessageSquare, ExternalLink } from 'lucide-react';
 
 export default function OrderConfirmationPage() {
   const { orderId } = useParams();
+  const location = useLocation();
   const { getOrderById } = useOrders();
   const { totalItems } = useCart();
+
+  const rawWhatsappUrl = location.state?.whatsappUrl;
+  const whatsappUrl =
+    typeof rawWhatsappUrl === 'string' && rawWhatsappUrl.startsWith('https://wa.me/')
+      ? rawWhatsappUrl
+      : null;
+  const popupBlocked = Boolean(location.state?.popupBlocked);
 
   const [order, setOrder] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
@@ -48,6 +56,8 @@ export default function OrderConfirmationPage() {
     );
   }
 
+  const isPaid = order && (order.paymentStatus === 'captured' || order.paymentStatus === 'paid');
+
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">
       
@@ -56,33 +66,92 @@ export default function OrderConfirmationPage() {
 
       <main className="pt-28 pb-16 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto w-full flex-1">
         
-        {/* Celebration Header */}
+        {/* Status Header */}
         <div className="bg-white border border-[#E6E4DF] rounded-3xl p-6 sm:p-10 shadow-xs text-center mb-8 animate-in zoom-in-95 duration-200">
-          <div className="w-16 h-16 rounded-full bg-[#5E6F52]/10 text-[#5E6F52] flex items-center justify-center mx-auto mb-4 border border-[#5E6F52]/20">
-            <CheckCircle2 className="w-8 h-8" />
-          </div>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[#5E6F52]">
-            Payment Successful & Order Recorded
-          </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2933] mt-1">
-            Thank You for Your Order!
-          </h1>
-          <p className="text-xs text-[#667085] mt-2 max-w-md mx-auto leading-relaxed">
-            Your order has been successfully placed. A historical snapshot has been saved to your customer account.
-          </p>
+          {!order ? (
+            <>
+              <div className="w-16 h-16 rounded-full bg-[#E6E4DF]/60 text-[#667085] flex items-center justify-center mx-auto mb-4 border border-[#E6E4DF]">
+                <AlertCircle className="w-8 h-8" />
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#667085]">
+                Order Record Not Found
+              </span>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2933] mt-1">
+                Order Details Unavailable
+              </h1>
+              <p className="text-xs text-[#667085] mt-2 max-w-md mx-auto leading-relaxed">
+                We could not find an active order record for ID #{orderId}. If you placed an enquiry or order via WhatsApp, our team will coordinate the details with you directly.
+              </p>
+            </>
+          ) : isPaid ? (
+            <>
+              <div className="w-16 h-16 rounded-full bg-[#5E6F52]/10 text-[#5E6F52] flex items-center justify-center mx-auto mb-4 border border-[#5E6F52]/20">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#5E6F52]">
+                Payment Confirmed & Order Recorded
+              </span>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2933] mt-1">
+                Thank You for Your Order!
+              </h1>
+              <p className="text-xs text-[#667085] mt-2 max-w-md mx-auto leading-relaxed">
+                Your payment was verified and your order has been placed. A historical record has been saved to your account.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="w-16 h-16 rounded-full bg-[#5E6F52]/10 text-[#5E6F52] flex items-center justify-center mx-auto mb-4 border border-[#5E6F52]/20">
+                <Clock className="w-8 h-8" />
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#5E6F52]">
+                {order.paymentStatus === 'unpaid'
+                  ? 'Order Received — Payment Pending / WhatsApp Order'
+                  : `Order Status: ${order.status.toUpperCase()}`}
+              </span>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2933] mt-1">
+                Order Received
+              </h1>
+              <p className="text-xs text-[#667085] mt-2 max-w-md mx-auto leading-relaxed">
+                Your order details have been recorded. For offline or WhatsApp ordering, payment and dispatch details will be confirmed directly by our team.
+              </p>
+            </>
+          )}
 
-          {order ? (
+          {order && (
             <div className="mt-6 p-4 bg-[#F8F7F4] border border-[#E6E4DF] rounded-2xl max-w-md mx-auto flex items-center justify-between text-xs">
               <div className="text-left">
                 <span className="text-[10px] text-[#667085] uppercase tracking-wider block">Order ID</span>
-                <span className="font-bold text-[#1F2933]">#{order.id}</span>
+                <span className="font-bold text-[#1F2933]">#{order.orderNumber || order.id}</span>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-[#667085] uppercase tracking-wider block">Total Paid</span>
+                <span className="text-[10px] text-[#667085] uppercase tracking-wider block">
+                  {isPaid ? 'Total Paid' : 'Order Total'}
+                </span>
                 <span className="font-bold text-[#5E6F52]">₹{order.total?.toLocaleString('en-IN')}</span>
               </div>
             </div>
-          ) : null}
+          )}
+
+          {/* WhatsApp Recovery Action (when navigated from checkout) */}
+          {whatsappUrl && !isPaid && (
+            <div className="mt-6 p-4 bg-[#F4F6F3] border border-[#C8D3C3] rounded-2xl max-w-md mx-auto space-y-3 text-center">
+              <p className="text-xs text-[#1F2933] leading-relaxed">
+                {popupBlocked
+                  ? 'Your browser may have blocked the automatic WhatsApp window. Click below to open WhatsApp and send your order reference to our team.'
+                  : 'Need to reopen your WhatsApp chat? Use the button below to message our team with your order reference.'}
+              </p>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-pill-primary text-xs py-3 px-6 shadow-xs gap-2 inline-flex items-center justify-center"
+              >
+                <MessageSquare className="w-4 h-4 text-emerald-400" />
+                <span>Open WhatsApp Chat</span>
+                <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+              </a>
+            </div>
+          )}
 
           {/* Action CTAs */}
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -91,7 +160,7 @@ export default function OrderConfirmationPage() {
               className="btn-pill-primary text-xs py-3 px-6 shadow-xs gap-2"
             >
               <Package className="w-4 h-4" />
-              <span>View Order in Dashboard</span>
+              <span>View Orders in Dashboard</span>
             </Link>
             <Link
               to="/products"
@@ -132,7 +201,13 @@ export default function OrderConfirmationPage() {
                   <span>Delivery Address Snapshot</span>
                 </div>
                 <p className="text-xs text-[#667085] leading-relaxed">
-                  {order.shippingAddress.name} — {order.shippingAddress.street}, {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.pin}
+                  {[
+                    order.shippingAddress.name,
+                    order.shippingAddress.street || order.shippingAddress.address1,
+                    order.shippingAddress.city,
+                    order.shippingAddress.state,
+                    order.shippingAddress.pin,
+                  ].filter(Boolean).join(', ')}
                 </p>
               </div>
             )}

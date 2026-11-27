@@ -417,7 +417,7 @@ function DashboardOverviewTab({ onNavigateTab }) {
                         <div className="space-y-1 min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <Link
-                              to={`/product/${prod.slug || prod.id}`}
+                              to={`/products/${prod.slug || prod.id}`}
                               className="font-serif text-base font-bold text-[#1F2933] hover:text-[#5E6F52] transition-colors truncate flex items-center gap-1 group"
                             >
                               <span>{prod.name}</span>

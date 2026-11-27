@@ -115,11 +115,27 @@ export function OrderProvider({ children }) {
     async (orderIdOrNumber) => {
       if (!orderIdOrNumber) return null;
 
-      // 1. Check local state first
+      // 1. Check local state first (authenticated user's orders)
       const local = orders.find((o) => o.id === orderIdOrNumber || o.orderNumber === orderIdOrNumber);
       if (local) return local;
 
-      // 2. Query Supabase directly (e.g. on direct page navigation to confirmation)
+      // 2. If unauthenticated guest: allow scoped UUID-only guest lookup
+      if (!userId) {
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderIdOrNumber);
+        if (!isUuid) return null;
+
+        try {
+          const { data, error: rpcErr } = await supabase.rpc('get_guest_order_confirmation', {
+            p_order_id: orderIdOrNumber,
+          });
+          if (rpcErr || !data) return null;
+          return data;
+        } catch {
+          return null;
+        }
+      }
+
+      // 3. Authenticated user direct query (enforced by RLS auth.uid() = user_id)
       try {
         const { data, error: err } = await supabase
           .from('orders')
@@ -139,7 +155,7 @@ export function OrderProvider({ children }) {
         return null;
       }
     },
-    [orders]
+    [orders, userId]
   );
 
   const recentOrder = useMemo(() => orders[0] || null, [orders]);

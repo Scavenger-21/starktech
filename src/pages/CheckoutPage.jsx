@@ -7,6 +7,7 @@ import CartDrawer from '../components/CartDrawer';
 import SearchModal from '../components/SearchModal';
 import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
+import { supabase } from '../lib/supabase';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -167,7 +168,7 @@ const INDIAN_STATES = [
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, subtotal, totalItems, shippingLabel, taxLabel, updateQty, remove } = useCart();
+  const { items, subtotal, totalItems, shippingLabel, taxLabel, updateQty, remove, clear } = useCart();
   const { user, profile, addresses, isAuthenticated } = useAuth();
 
   // ---- Modal states --------------------------------------------------------
@@ -204,6 +205,7 @@ export default function CheckoutPage() {
   // ---- Form errors & WhatsApp enquiry state --------------------------------
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [enquiryState, setEnquiryState] = useState(null); // { ref, url }
   const [confirmRemoveKey, setConfirmRemoveKey] = useState(null);
@@ -268,8 +270,9 @@ export default function CheckoutPage() {
     });
   };
 
-  // WhatsApp Business Ordering Flow (preserves cart; never marks order paid/confirmed)
-  const handleContinueOnWhatsApp = () => {
+  // WhatsApp Business Ordering Flow (fails safely if order persistence fails)
+  const handleContinueOnWhatsApp = async () => {
+    if (isSubmitting) return;
     setCheckoutError('');
     setSubmitted(true);
 
@@ -291,24 +294,88 @@ export default function CheckoutPage() {
       return;
     }
 
-    const enquiryRef =
-      enquiryState?.ref || `SL-ENQ-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+    setIsSubmitting(true);
 
-    const whatsappUrl = getWhatsAppCheckoutUrl({
-      items,
-      subtotal,
-      customer,
-      delivery,
-      enquiryRef,
-    });
-
-    if (!whatsappUrl) {
-      setCheckoutError('Unable to generate WhatsApp ordering link. Please try again.');
-      return;
+    // Open blank tab synchronously during user click to avoid async popup blocking
+    let pendingPopup = null;
+    try {
+      pendingPopup = window.open('', '_blank');
+      if (pendingPopup) {
+        pendingPopup.opener = null;
+      }
+    } catch {
+      pendingPopup = null;
     }
 
-    setEnquiryState({ ref: enquiryRef, url: whatsappUrl });
-    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    try {
+      const rpcItems = items.map((it) => ({
+        productId: it.id,
+        quantity: it.quantity,
+        selectedVariants: it.selectedVariants || {},
+        customizationSummary: it.customizationNote || it.customizationSummary || '',
+      }));
+
+      // 1. Submit order to Supabase RPC (must succeed before WhatsApp or cart clearing)
+      const { data, error } = await supabase.rpc('submit_whatsapp_order', {
+        p_items: rpcItems,
+        p_customer_name: customer.name.trim(),
+        p_customer_email: customer.email.trim(),
+        p_customer_phone: customer.phone.trim(),
+        p_shipping_address: delivery,
+        p_notes: 'Placed via WhatsApp Checkout',
+      });
+
+      if (error) {
+        if (pendingPopup && !pendingPopup.closed) pendingPopup.close();
+        setCheckoutError(error.message || 'Unable to submit your order request. Please try again.');
+        return;
+      }
+
+      if (!data?.orderId || !data?.orderNumber) {
+        if (pendingPopup && !pendingPopup.closed) pendingPopup.close();
+        setCheckoutError('Order submission failed to return a valid order reference. Please try again.');
+        return;
+      }
+
+      // 2. Generate WhatsApp link with server-persisted order number
+      const whatsappUrl = getWhatsAppCheckoutUrl({
+        items,
+        subtotal,
+        customer,
+        delivery,
+        enquiryRef: data.orderNumber,
+      });
+
+      if (!whatsappUrl) {
+        if (pendingPopup && !pendingPopup.closed) pendingPopup.close();
+        setCheckoutError(
+          `Your order #${data.orderNumber} was saved, but we could not generate the WhatsApp link. Please contact support.`
+        );
+        return;
+      }
+
+      // 3. Navigate the opened WhatsApp window (or detect popup block)
+      let popupBlocked = false;
+      if (pendingPopup && !pendingPopup.closed) {
+        pendingPopup.location.href = whatsappUrl;
+      } else {
+        const fallbackPopup = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+        popupBlocked = !fallbackPopup || fallbackPopup.closed || typeof fallbackPopup.closed === 'undefined';
+      }
+
+      // 4. Clear cart only when WhatsApp handoff succeeded; preserve on popup block for recovery
+      if (!popupBlocked) {
+        clear();
+      }
+      navigate(`/order-confirmation/${data.orderId}`, {
+        state: { whatsappUrl, popupBlocked },
+      });
+    } catch (err) {
+      if (pendingPopup && !pendingPopup.closed) pendingPopup.close();
+      setCheckoutError(err?.message || 'An unexpected error occurred while submitting your order.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleIncreaseQty = (item) => {
@@ -837,10 +904,11 @@ export default function CheckoutPage() {
                   type="button"
                   id="btn-proceed-whatsapp"
                   onClick={handleContinueOnWhatsApp}
-                  className="w-full btn-pill-primary justify-center py-4 text-sm shadow-md gap-2 cursor-pointer"
+                  disabled={isSubmitting}
+                  className="w-full btn-pill-primary justify-center py-4 text-sm shadow-md gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <MessageSquare className="w-4 h-4 text-emerald-400" />
-                  <span>Continue on WhatsApp</span>
+                  <span>{isSubmitting ? 'Creating Order Request…' : 'Continue on WhatsApp'}</span>
                 </button>
 
                 <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#667085] text-center">

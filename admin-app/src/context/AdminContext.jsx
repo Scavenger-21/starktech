@@ -48,10 +48,8 @@ export function AdminProvider({ children }) {
   function _applySession(session) {
     const user = session?.user ?? null;
     setAdminUser(user);
-    // Derive admin flag from app_metadata or user_metadata
-    const isUserAdmin =
-      user?.app_metadata?.role === 'admin' ||
-      user?.user_metadata?.role === 'admin';
+    // Derive admin flag strictly from trusted server-assigned app_metadata
+    const isUserAdmin = user?.app_metadata?.role === 'admin';
     setIsAdmin(isUserAdmin);
     setIsLoading(false);
   }

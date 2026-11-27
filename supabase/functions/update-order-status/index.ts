@@ -13,6 +13,14 @@ function getCorsHeaders(req: Request) {
 
 const ALLOWED_STATUSES = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
 
+// Strictly allow only forward fulfillment transitions via this endpoint.
+// Confirmation (pending -> processing) MUST use admin_confirm_order() RPC.
+// Cancellation (* -> cancelled) MUST use admin_cancel_order() RPC.
+const ALLOWED_FULFILLMENT_TRANSITIONS: Record<string, string[]> = {
+  processing: ['shipped'],
+  shipped: ['delivered'],
+};
+
 serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
   if (req.method === 'OPTIONS') {
@@ -87,8 +95,39 @@ serve(async (req) => {
       );
     }
 
-    // 4. Update ONLY allowed operational fields (status, notes, updated_at)
-    // Financial and payment fields are strictly untouched
+    // 4. Enforce strict state-transition rules (never bypass confirmation or cancellation RPCs)
+    if (status !== existingOrder.status) {
+      if (existingOrder.status === 'pending' && status === 'processing') {
+        return new Response(
+          JSON.stringify({
+            error: 'Order confirmation (pending -> processing) must use the Confirm Order workflow to validate and deduct inventory.',
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (status === 'cancelled') {
+        return new Response(
+          JSON.stringify({
+            error: 'Order cancellation must use the Cancel Order workflow to handle inventory safely.',
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const allowedNext = ALLOWED_FULFILLMENT_TRANSITIONS[existingOrder.status] || [];
+      if (!allowedNext.includes(status)) {
+        return new Response(
+          JSON.stringify({
+            error: `Invalid status transition from '${existingOrder.status}' to '${status}'.`,
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+
+    // 5. Update ONLY allowed operational fields (status, notes, updated_at)
+    // Financial and payment fields are strictly untouched; optimistic concurrency check on previous status
     const updatePayload: Record<string, any> = {
       status,
       updated_at: new Date().toISOString(),
@@ -102,11 +141,19 @@ serve(async (req) => {
       .from('orders')
       .update(updatePayload)
       .eq('id', orderId)
+      .eq('status', existingOrder.status)
       .select('id, order_number, status, payment_status, updated_at')
-      .single();
+      .maybeSingle();
 
-    if (updateErr || !updatedOrder) {
-      throw new Error(`Failed to update order status: ${updateErr?.message}`);
+    if (updateErr) {
+      throw new Error(`Failed to update order status: ${updateErr.message}`);
+    }
+
+    if (!updatedOrder) {
+      return new Response(
+        JSON.stringify({ error: 'Order status changed concurrently; please refresh and retry.' }),
+        { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     return new Response(

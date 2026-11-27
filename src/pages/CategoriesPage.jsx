@@ -19,6 +19,7 @@ export default function CategoriesPage() {
   const [businessCats, setBusinessCats] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [failedImages, setFailedImages] = useState({});
 
   // Modal States
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -165,9 +166,15 @@ export default function CategoriesPage() {
               </span>
             </div>
 
+            {businessCats.length === 0 ? (
+              <div className="bg-white rounded-[24px] p-10 border border-[#E6E4DF] text-center text-xs text-[#667085]">
+                No active categories are currently available in the catalog.
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {businessCats.map((cat) => {
                 const dynamicCount = getProductCount(cat.slug);
+                const hasValidImage = Boolean(cat.image && cat.image.trim() && !failedImages[cat.id]);
                 return (
                   <div 
                     key={cat.id}
@@ -177,11 +184,23 @@ export default function CategoriesPage() {
                     <div>
                       {/* Compact Image Banner */}
                       <div className="relative rounded-2xl overflow-hidden h-36 bg-[#F3F1EC] border border-[#E6E4DF]/60 mb-3">
-                        <img 
-                          src={cat.image} 
-                          alt={cat.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                        />
+                        {hasValidImage ? (
+                          <img
+                            src={cat.image}
+                            alt={cat.name}
+                            onError={() => setFailedImages((prev) => ({ ...prev, [cat.id]: true }))}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#F3F1EC] to-[#E6E4DF]/60 text-[#5E6F52]">
+                            <div className="w-11 h-11 rounded-2xl bg-white/80 border border-[#E6E4DF] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform duration-300">
+                              <Box className="w-5 h-5 text-[#5E6F52]" />
+                            </div>
+                            <span className="text-[10px] font-semibold uppercase tracking-widest text-[#667085]">
+                              {cat.name}
+                            </span>
+                          </div>
+                        )}
                         <div className="absolute top-2.5 right-2.5 bg-white/90 backdrop-blur-md px-2.5 py-0.5 rounded-full text-xs font-semibold text-[#1F2933] shadow-xs">
                           {dynamicCount > 0 ? `${dynamicCount} Products` : `${cat.itemCount} Items`}
                         </div>
@@ -209,6 +228,7 @@ export default function CategoriesPage() {
                 );
               })}
             </div>
+            )}
           </div>
 
           {/* Sub-Specialties Grid */}

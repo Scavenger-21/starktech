@@ -6,7 +6,7 @@ const PAGE_SIZE = 20;
 
 // ── Product Form Modal ────────────────────────────────────────────────────────
 // ── Product Form Modal ────────────────────────────────────────────────────────
-function ProductFormModal({ product, categories, onClose, onSaved }) {
+function ProductFormModal({ product, categories, categoriesLoading, categoryError, onClose, onSaved }) {
   const isEdit = Boolean(product);
   const [form, setForm] = useState({
     id: product?.id ?? '',
@@ -130,6 +130,12 @@ function ProductFormModal({ product, categories, onClose, onSaved }) {
         return;
       }
 
+      if (!form.category_id || !categories.some((c) => c.id === form.category_id)) {
+        setError('Please select a valid category before saving.');
+        setSaving(false);
+        return;
+      }
+
       const payload = {
         name: form.name,
         slug: form.slug,
@@ -137,7 +143,7 @@ function ProductFormModal({ product, categories, onClose, onSaved }) {
         price: parseFloat(form.price) || 0,
         original_price: form.original_price ? parseFloat(form.original_price) : null,
         stock: parseInt(form.stock, 10) || 0,
-        category_id: form.category_id || null,
+        category_id: form.category_id,
         is_active: form.is_active,
         featured: form.featured,
         image: imageUrl,
@@ -214,12 +220,29 @@ function ProductFormModal({ product, categories, onClose, onSaved }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Category</label>
-              <select className="admin-input w-full" value={form.category_id} onChange={(e) => set('category_id', e.target.value)}>
-                <option value="">— Select Category —</option>
+              <select
+                required
+                disabled={categoriesLoading || Boolean(categoryError) || categories.length === 0}
+                className="admin-input w-full disabled:opacity-60"
+                value={form.category_id}
+                onChange={(e) => set('category_id', e.target.value)}
+              >
+                <option value="">
+                  {categoriesLoading
+                    ? 'Loading categories…'
+                    : categoryError
+                      ? 'Unable to load categories'
+                      : categories.length === 0
+                        ? 'No categories available'
+                        : '— Select Category —'}
+                </option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
+              {categoryError && (
+                <p className="text-[11px] text-red-600 mt-1">{categoryError}</p>
+              )}
             </div>
             <div>
               <label className={labelClass}>Tag</label>
@@ -352,6 +375,8 @@ function ConfirmDialog({ message, onConfirm, onCancel, busy }) {
 export default function AdminProductsPage() {
   const [products, setProducts]       = useState([]);
   const [categories, setCategories]   = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoryError, setCategoryError] = useState('');
   const [isLoading, setIsLoading]     = useState(true);
   const [error, setError]             = useState('');
   const [search, setSearch]           = useState('');
@@ -368,28 +393,22 @@ export default function AdminProductsPage() {
     setTimeout(() => setToast(''), 3000);
   };
 
-const DEFAULT_7_CATEGORIES = [
-  { id: 'c1000000-0000-0000-0000-000000000001', name: 'Custom Drones Building and Training', slug: 'custom-drones-building-and-training' },
-  { id: 'c1000000-0000-0000-0000-000000000002', name: 'Satellite Ground Station Setup', slug: 'satellite-ground-station-setup' },
-  { id: 'c1000000-0000-0000-0000-000000000003', name: 'Laser Engraving Services', slug: 'laser-engraving-services' },
-  { id: 'c1000000-0000-0000-0000-000000000004', name: 'Automation Works', slug: 'automation-works' },
-  { id: 'c1000000-0000-0000-0000-000000000005', name: 'Components Sourcing', slug: 'components-sourcing' },
-  { id: 'c1000000-0000-0000-0000-000000000006', name: '3D Printing Services', slug: '3d-printing-services' },
-  { id: 'c1000000-0000-0000-0000-000000000007', name: 'Prototype / Project Development & Training', slug: 'prototype-project-development-and-training' }
-];
-
   const loadCategories = useCallback(async () => {
+    setCategoriesLoading(true);
+    setCategoryError('');
     try {
-      const { data } = await supabase.from('categories').select('id, name, slug').order('name');
-      const approvedSlugs = new Set(DEFAULT_7_CATEGORIES.map(c => c.slug));
-      const filtered = (data ?? []).filter(c => approvedSlugs.has(c.slug));
-      if (filtered.length < DEFAULT_7_CATEGORIES.length) {
-        setCategories(DEFAULT_7_CATEGORIES);
-      } else {
-        setCategories(filtered);
-      }
+      const { data, error: catErr } = await supabase
+        .from('categories')
+        .select('id, name, slug')
+        .order('name');
+      if (catErr) throw catErr;
+      setCategories(data ?? []);
     } catch (err) {
-      setCategories(DEFAULT_7_CATEGORIES);
+      console.error('[AdminProducts] Failed to load categories:', err);
+      setCategories([]);
+      setCategoryError(err?.message || 'Failed to load categories from database.');
+    } finally {
+      setCategoriesLoading(false);
     }
   }, []);
 
@@ -455,6 +474,8 @@ const DEFAULT_7_CATEGORIES = [
           <ProductFormModal
             product={modal === 'create' ? null : modal}
             categories={categories}
+            categoriesLoading={categoriesLoading}
+            categoryError={categoryError}
             onClose={() => setModal(null)}
             onSaved={() => { setModal(null); loadProducts(); showToast('Product saved successfully.'); }}
           />

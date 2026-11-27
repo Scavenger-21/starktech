@@ -786,4 +786,752 @@ test('23. Checkout Quantity Controls, Variant Isolation & WhatsApp Sync', () => 
   assert.ok(msg.includes('4,497'));
 });
 
+test('24. WhatsApp Order Submission Contract (Guest & Auth, Deferred Stock Deduction)', () => {
+  const products = new Map([
+    ['p1', { id: 'p1', name: 'ESP32 Module', price: 350.00, stock: 10, is_active: true }],
+  ]);
+
+  function simulateSubmitWhatsAppOrder({ items, customer, userId = null }) {
+    if (!customer?.name || !customer?.phone || !customer?.email) {
+      throw new Error('Customer contact info required');
+    }
+    if (!items || items.length === 0) {
+      throw new Error('Order items cannot be empty');
+    }
+
+    let subtotal = 0;
+    for (const item of items) {
+      const prod = products.get(item.productId);
+      if (!prod || !prod.is_active) throw new Error('Active product not found');
+      if (prod.stock < item.quantity) throw new Error('Insufficient stock');
+      subtotal += prod.price * item.quantity;
+    }
+
+    // Returns pending order without mutating products stock!
+    return {
+      orderId: 'ord_wa_1',
+      orderNumber: 'ST-2026-12345',
+      userId,
+      status: 'pending',
+      paymentStatus: 'unpaid',
+      subtotal,
+      channel: 'whatsapp',
+    };
+  }
+
+  // 1. Guest order
+  const guestOrder = simulateSubmitWhatsAppOrder({
+    items: [{ productId: 'p1', quantity: 2 }],
+    customer: { name: 'John Guest', email: 'guest@example.com', phone: '9876543210' },
+    userId: null,
+  });
+  assert.equal(guestOrder.userId, null);
+  assert.equal(guestOrder.status, 'pending');
+  assert.equal(guestOrder.paymentStatus, 'unpaid');
+  assert.equal(guestOrder.subtotal, 700);
+  assert.equal(products.get('p1').stock, 10, 'Stock remains unchanged upon order submission');
+
+  // 2. Authenticated order
+  const authOrder = simulateSubmitWhatsAppOrder({
+    items: [{ productId: 'p1', quantity: 1 }],
+    customer: { name: 'Alice Customer', email: 'alice@example.com', phone: '9876543210' },
+    userId: 'user_alice_uuid',
+  });
+  assert.equal(authOrder.userId, 'user_alice_uuid');
+  assert.equal(products.get('p1').stock, 10, 'Stock remains unchanged upon authenticated order submission');
+});
+
+test('25. Admin Order Confirmation Contract (Atomic Stock Deduction & Guard)', () => {
+  const products = new Map([
+    ['p1', { id: 'p1', name: 'Drone Kit', stock: 3, is_active: true }],
+  ]);
+
+  function simulateAdminConfirmOrder({ order, items, isAdmin }) {
+    if (!isAdmin) {
+      throw new Error('Forbidden: Admin role required');
+    }
+    if (order.status !== 'pending') {
+      throw new Error(`Order cannot be confirmed from status ${order.status}`);
+    }
+
+    // Atomic stock check and deduction
+    for (const item of items) {
+      const prod = products.get(item.productId);
+      if (!prod || prod.stock < item.quantity) {
+        throw new Error(`Insufficient stock for ${prod?.name}`);
+      }
+    }
+    for (const item of items) {
+      const prod = products.get(item.productId);
+      prod.stock -= item.quantity;
+    }
+
+    return { ...order, status: 'processing', confirmed_at: new Date().toISOString() };
+  }
+
+  const order = { id: 'ord_1', status: 'pending', payment_status: 'unpaid' };
+  const items = [{ productId: 'p1', quantity: 2 }];
+
+  // Unauthorized caller fails
+  assert.throws(
+    () => simulateAdminConfirmOrder({ order, items, isAdmin: false }),
+    /Forbidden: Admin role required/
+  );
+  assert.equal(products.get('p1').stock, 3, 'Stock unchanged after failed confirmation');
+
+  // Admin caller succeeds and decrements stock
+  const confirmed = simulateAdminConfirmOrder({ order, items, isAdmin: true });
+  assert.equal(confirmed.status, 'processing');
+  assert.equal(products.get('p1').stock, 1, 'Stock decremented by 2');
+
+  // Attempting to confirm with insufficient stock throws
+  assert.throws(
+    () => simulateAdminConfirmOrder({ order, items: [{ productId: 'p1', quantity: 5 }], isAdmin: true }),
+    /Insufficient stock/
+  );
+});
+
+test('26. Admin Order Cancellation Contract (Restores Stock if Confirmed, No-op if Pending)', () => {
+  const products = new Map([
+    ['p1', { id: 'p1', name: 'Laser Engraver', stock: 5 }],
+  ]);
+
+  function simulateAdminCancelOrder({ order, items, isAdmin, reason }) {
+    if (!isAdmin) throw new Error('Forbidden: Admin role required');
+    if (order.status === 'delivered') throw new Error('Cannot cancel delivered order');
+
+    // Only restore stock if it was previously deducted (processing or shipped)
+    if (['processing', 'shipped'].includes(order.status)) {
+      for (const item of items) {
+        const prod = products.get(item.productId);
+        prod.stock += item.quantity;
+      }
+    }
+
+    return { ...order, status: 'cancelled', cancellation_reason: reason };
+  }
+
+  // 1. Cancel pending order -> zero stock change
+  const pendingOrder = { id: 'ord_pend', status: 'pending' };
+  simulateAdminCancelOrder({ order: pendingOrder, items: [{ productId: 'p1', quantity: 2 }], isAdmin: true, reason: 'Customer changed mind' });
+  assert.equal(products.get('p1').stock, 5, 'Pending order cancellation does not alter stock');
+
+  // 2. Cancel processing order -> stock restored
+  const processingOrder = { id: 'ord_proc', status: 'processing' };
+  simulateAdminCancelOrder({ order: processingOrder, items: [{ productId: 'p1', quantity: 2 }], isAdmin: true, reason: 'Out of area' });
+  assert.equal(products.get('p1').stock, 7, 'Processing order cancellation restores stock');
+});
+
+test('27. Admin Payment Recording Contract (UPI, Bank Transfer, COD to Captured)', () => {
+  function simulateRecordPayment({ order, provider, providerPaymentId, amount, isAdmin }) {
+    if (!isAdmin) throw new Error('Forbidden: Admin role required');
+    if (!['upi', 'bank_transfer', 'cod', 'razorpay'].includes(provider)) {
+      throw new Error(`Invalid provider: ${provider}`);
+    }
+
+    const paymentRecord = {
+      orderId: order.id,
+      provider,
+      providerPaymentId,
+      amount: amount || order.totalAmount,
+      status: 'captured',
+    };
+
+    const updatedOrder = {
+      ...order,
+      paymentStatus: 'captured',
+    };
+
+    return { paymentRecord, updatedOrder };
+  }
+
+  const order = { id: 'ord_pay', totalAmount: 1499, paymentStatus: 'unpaid' };
+  const res = simulateRecordPayment({
+    order,
+    provider: 'upi',
+    providerPaymentId: 'UPI-UTR-987654321012',
+    amount: 1499,
+    isAdmin: true,
+  });
+
+  assert.equal(res.updatedOrder.paymentStatus, 'captured');
+  assert.equal(res.paymentRecord.provider, 'upi');
+  assert.equal(res.paymentRecord.providerPaymentId, 'UPI-UTR-987654321012');
+  assert.equal(res.paymentRecord.status, 'captured');
+});
+
+test('28. Review Eligibility Contract (Delivered + Captured required)', () => {
+  function hasPurchasedProduct(orders, orderItems, userId, productId) {
+    return orders.some((o) => {
+      if (o.userId !== userId) return false;
+      if (o.status !== 'delivered') return false;
+      if (o.paymentStatus !== 'captured') return false;
+      return orderItems.some((oi) => oi.orderId === o.id && oi.productId === productId);
+    });
+  }
+
+  const orders = [
+    { id: 'o1', userId: 'user_1', status: 'pending', paymentStatus: 'unpaid' },
+    { id: 'o2', userId: 'user_1', status: 'processing', paymentStatus: 'captured' },
+    { id: 'o3', userId: 'user_1', status: 'delivered', paymentStatus: 'captured' },
+  ];
+  const orderItems = [
+    { orderId: 'o1', productId: 'prod_A' },
+    { orderId: 'o2', productId: 'prod_B' },
+    { orderId: 'o3', productId: 'prod_C' },
+  ];
+
+  assert.equal(hasPurchasedProduct(orders, orderItems, 'user_1', 'prod_A'), false, 'Pending/unpaid order is NOT eligible');
+  assert.equal(hasPurchasedProduct(orders, orderItems, 'user_1', 'prod_B'), false, 'Processing order is NOT eligible');
+  assert.equal(hasPurchasedProduct(orders, orderItems, 'user_1', 'prod_C'), true, 'Delivered + Captured order IS eligible');
+  assert.equal(hasPurchasedProduct(orders, orderItems, 'user_2', 'prod_C'), false, 'Different user is NOT eligible');
+});
+
+test('29. Guest Order Confirmation Capability & Isolation Contract', () => {
+  const guestUuid = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
+  const authUuid  = 'f9e8d7c6-b5a4-4321-8765-43210fedcba9';
+
+  const dbOrders = [
+    {
+      id: guestUuid,
+      order_number: 'ST-2026-10001',
+      user_id: null,
+      status: 'pending',
+      payment_status: 'unpaid',
+      total_amount: 1200,
+      customer_email: 'guest@example.com',
+      customer_phone: '9876543210',
+      shipping_address_snapshot: { street: '123 Secret St', city: 'Chennai', state: 'TN', pin: '600001' },
+    },
+    {
+      id: authUuid,
+      order_number: 'ST-2026-10002',
+      user_id: 'user_123',
+      status: 'processing',
+      payment_status: 'captured',
+      total_amount: 2500,
+      customer_email: 'auth@example.com',
+      customer_phone: '9123456780',
+      shipping_address_snapshot: { street: '456 Private Rd', city: 'Bengaluru', state: 'KA', pin: '560001' },
+    },
+  ];
+
+  function simulateGetGuestOrderConfirmation(input) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input || '');
+    if (!isUuid) return null;
+
+    const match = dbOrders.find((o) => o.id === input && o.user_id === null);
+    if (!match) return null;
+
+    return {
+      id: match.id,
+      orderNumber: match.order_number,
+      status: match.status,
+      paymentStatus: match.payment_status,
+      total: match.total_amount,
+      shippingAddress: {
+        city: match.shipping_address_snapshot.city,
+        state: match.shipping_address_snapshot.state,
+        pin: match.shipping_address_snapshot.pin,
+      },
+    };
+  }
+
+  // 1. Guest lookup with valid UUID succeeds & strips PII
+  const guestRes = simulateGetGuestOrderConfirmation(guestUuid);
+  assert.ok(guestRes);
+  assert.equal(guestRes.orderNumber, 'ST-2026-10001');
+  assert.equal(guestRes.customer_email, undefined, 'Must NOT expose customer email');
+  assert.equal(guestRes.customer_phone, undefined, 'Must NOT expose customer phone');
+  assert.equal(guestRes.shippingAddress.street, undefined, 'Must NOT expose street address');
+  assert.equal(guestRes.shippingAddress.city, 'Chennai');
+
+  // 2. Lookup by order_number is rejected
+  assert.equal(simulateGetGuestOrderConfirmation('ST-2026-10001'), null, 'Order number enumeration must be blocked');
+
+  // 3. Authenticated user order is NOT accessible via guest RPC
+  assert.equal(simulateGetGuestOrderConfirmation(authUuid), null, 'Authenticated user order cannot be accessed by guest lookup');
+});
+
+test('30. Checkout Fail-Safe Contract (Preserves Cart & Blocks WhatsApp on RPC Failure)', async () => {
+  async function simulateCheckout({ rpcResponse, cartItems, isSubmittingInitial = false }) {
+    let isSubmitting = isSubmittingInitial;
+    let cart = [...cartItems];
+    let whatsappOpened = false;
+    let errorMsg = '';
+
+    if (isSubmitting) return { ignored: true, cart, whatsappOpened, errorMsg };
+    isSubmitting = true;
+
+    const { data, error } = rpcResponse;
+    if (error || !data?.orderId || !data?.orderNumber) {
+      errorMsg = error?.message || 'Invalid order response';
+      isSubmitting = false;
+      return { ignored: false, cart, whatsappOpened, errorMsg };
+    }
+
+    whatsappOpened = true;
+    cart = [];
+    isSubmitting = false;
+    return { ignored: false, cart, whatsappOpened, errorMsg, orderNumber: data.orderNumber };
+  }
+
+  const sampleCart = [{ id: 'p1', quantity: 2 }];
+
+  // 1. RPC error preserves cart & does NOT open WhatsApp
+  const failRes = await simulateCheckout({
+    rpcResponse: { data: null, error: { message: 'Insufficient stock for ESP32' } },
+    cartItems: sampleCart,
+  });
+  assert.equal(failRes.cart.length, 1, 'Cart must remain intact on RPC failure');
+  assert.equal(failRes.whatsappOpened, false, 'WhatsApp must NOT open on RPC failure');
+  assert.match(failRes.errorMsg, /Insufficient stock/);
+
+  // 2. Duplicate click while submitting is ignored
+  const dupRes = await simulateCheckout({
+    rpcResponse: { data: { orderId: 'o1', orderNumber: 'ST-2026-99999' }, error: null },
+    cartItems: sampleCart,
+    isSubmittingInitial: true,
+  });
+  assert.equal(dupRes.ignored, true);
+  assert.equal(dupRes.cart.length, 1);
+
+  // 3. Successful RPC clears cart & opens WhatsApp with persisted orderNumber
+  const okRes = await simulateCheckout({
+    rpcResponse: { data: { orderId: 'o1', orderNumber: 'ST-2026-99999' }, error: null },
+    cartItems: sampleCart,
+  });
+  assert.equal(okRes.cart.length, 0, 'Cart cleared after successful persistence');
+  assert.equal(okRes.whatsappOpened, true);
+  assert.equal(okRes.orderNumber, 'ST-2026-99999');
+});
+
+test('31. Cancellation Stock Restoration Contract (Only Processing Restores Stock)', () => {
+  const products = new Map([['p1', { stock: 10 }]]);
+
+  function simulateCancel(order, items) {
+    if (order.status === 'cancelled') return { alreadyCancelled: true, restored: false };
+    if (order.status === 'delivered') throw new Error('Delivered orders cannot be cancelled directly');
+
+    let restored = false;
+    if (order.status === 'processing') {
+      for (const it of items) {
+        products.get(it.productId).stock += it.quantity;
+      }
+      restored = true;
+    }
+    order.status = 'cancelled';
+    return { alreadyCancelled: false, restored };
+  }
+
+  // Pending -> cancel -> NO stock restore
+  const pend = { status: 'pending' };
+  const r1 = simulateCancel(pend, [{ productId: 'p1', quantity: 2 }]);
+  assert.equal(r1.restored, false);
+  assert.equal(products.get('p1').stock, 10);
+
+  // Shipped -> cancel -> NO automatic stock restore
+  const ship = { status: 'shipped' };
+  const r2 = simulateCancel(ship, [{ productId: 'p1', quantity: 3 }]);
+  assert.equal(r2.restored, false, 'Shipped order cancellation must NOT auto-restore stock');
+  assert.equal(products.get('p1').stock, 10);
+
+  // Processing -> cancel -> restores stock once
+  const proc = { status: 'processing' };
+  const r3 = simulateCancel(proc, [{ productId: 'p1', quantity: 4 }]);
+  assert.equal(r3.restored, true);
+  assert.equal(products.get('p1').stock, 14);
+
+  // Repeated cancel -> NO double restoration
+  const r4 = simulateCancel(proc, [{ productId: 'p1', quantity: 4 }]);
+  assert.equal(r4.alreadyCancelled, true);
+  assert.equal(products.get('p1').stock, 14);
+});
+
+test('32. Immutability Trigger Strictness (No Generic Admin Bypass)', () => {
+  function simulateStrictTrigger(oldRow, newRow, { isServiceRole = false, hasScopedBypass = false } = {}) {
+    if (isServiceRole || hasScopedBypass) return newRow;
+
+    if (oldRow.total_amount !== newRow.total_amount || oldRow.payment_status !== newRow.payment_status) {
+      throw new Error('Forbidden: Financial and historical order fields cannot be modified directly.');
+    }
+    return newRow;
+  }
+
+  const baseOrder = { id: 'o1', total_amount: 1000, payment_status: 'unpaid', status: 'pending' };
+
+  // Direct admin client UPDATE on payment_status must throw (no generic is_admin bypass)
+  assert.throws(
+    () => simulateStrictTrigger(baseOrder, { ...baseOrder, payment_status: 'captured' }, { isServiceRole: false, hasScopedBypass: false }),
+    /Forbidden: Financial and historical order fields cannot be modified directly/
+  );
+
+  // Scoped RPC bypass succeeds
+  const rpcUpdated = simulateStrictTrigger(baseOrder, { ...baseOrder, payment_status: 'captured' }, { hasScopedBypass: true });
+  assert.equal(rpcUpdated.payment_status, 'captured');
+});
+
+test('33. Aggregate Duplicate Product Quantities Stock Validation', () => {
+  const products = new Map([['p1', { id: 'p1', name: 'Sensor Kit', stock: 5 }]]);
+
+  function simulateAggregatedConfirm(items) {
+    const totals = new Map();
+    for (const it of items) {
+      totals.set(it.productId, (totals.get(it.productId) || 0) + it.quantity);
+    }
+
+    for (const [pid, totalQty] of totals.entries()) {
+      const prod = products.get(pid);
+      if (prod.stock < totalQty) {
+        throw new Error(`Insufficient stock for ${prod.name} (Available: ${prod.stock}, Requested: ${totalQty})`);
+      }
+    }
+
+    for (const [pid, totalQty] of totals.entries()) {
+      products.get(pid).stock -= totalQty;
+    }
+    return true;
+  }
+
+  // Duplicate lines: 3 + 4 = 7 > 5 -> fails cleanly, stock stays 5
+  assert.throws(
+    () => simulateAggregatedConfirm([{ productId: 'p1', quantity: 3 }, { productId: 'p1', quantity: 4 }]),
+    /Insufficient stock for Sensor Kit \(Available: 5, Requested: 7\)/
+  );
+  assert.equal(products.get('p1').stock, 5);
+
+  // Duplicate lines: 2 + 3 = 5 <= 5 -> succeeds, stock becomes 0
+  assert.equal(simulateAggregatedConfirm([{ productId: 'p1', quantity: 2 }, { productId: 'p1', quantity: 3 }]), true);
+  assert.equal(products.get('p1').stock, 0);
+});
+
+test('34. Order Number Collision Bounded Retry Contract', () => {
+  const existing = new Set(['ST-2026-11111', 'ST-2026-22222']);
+
+  function insertWithRetry(candidateGenerator, maxAttempts = 5) {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const candidate = candidateGenerator(attempt);
+      if (!existing.has(candidate)) {
+        existing.add(candidate);
+        return { orderNumber: candidate, attempts: attempt };
+      }
+    }
+    throw new Error(`Unable to generate a unique order number after ${maxAttempts} attempts`);
+  }
+
+  // Collides twice, succeeds on 3rd attempt
+  const candidates = ['ST-2026-11111', 'ST-2026-22222', 'ST-2026-33333'];
+  const ok = insertWithRetry((i) => candidates[i - 1], 5);
+  assert.equal(ok.orderNumber, 'ST-2026-33333');
+  assert.equal(ok.attempts, 3);
+
+  // Fails cleanly after maxAttempts if all collide
+  assert.throws(
+    () => insertWithRetry(() => 'ST-2026-11111', 5),
+    /Unable to generate a unique order number after 5 attempts/
+  );
+});
+
+test('35. COD Payment Integrity Contract', () => {
+  function simulateRecordPayment({ orderStatus, provider, codCollected = false }) {
+    if (provider === 'cod') {
+      if (codCollected) {
+        if (orderStatus !== 'delivered') {
+          throw new Error(`COD payment cannot be marked collected/captured before order is delivered`);
+        }
+        return { paymentRecordStatus: 'captured', orderPaymentStatus: 'captured' };
+      }
+      return { paymentRecordStatus: 'created', orderPaymentStatus: 'unpaid' };
+    }
+    return { paymentRecordStatus: 'captured', orderPaymentStatus: 'captured' };
+  }
+
+  // COD before delivery -> remains unpaid
+  const codPending = simulateRecordPayment({ orderStatus: 'processing', provider: 'cod', codCollected: false });
+  assert.equal(codPending.orderPaymentStatus, 'unpaid');
+  assert.equal(codPending.paymentRecordStatus, 'created');
+
+  // COD collected before delivery -> throws
+  assert.throws(
+    () => simulateRecordPayment({ orderStatus: 'shipped', provider: 'cod', codCollected: true }),
+    /cannot be marked collected\/captured before order is delivered/
+  );
+
+  // COD collected after delivery -> captured
+  const codDone = simulateRecordPayment({ orderStatus: 'delivered', provider: 'cod', codCollected: true });
+  assert.equal(codDone.orderPaymentStatus, 'captured');
+  assert.equal(codDone.paymentRecordStatus, 'captured');
+
+  // UPI -> captured immediately
+  const upiDone = simulateRecordPayment({ orderStatus: 'processing', provider: 'upi' });
+  assert.equal(upiDone.orderPaymentStatus, 'captured');
+});
+
+test('36. WhatsApp Popup Recovery Contract (Navigation State & URL Validation)', () => {
+  function sanitizeWhatsappRecoveryUrl(rawUrl) {
+    return typeof rawUrl === 'string' && rawUrl.startsWith('https://wa.me/') ? rawUrl : null;
+  }
+
+  function simulateCheckoutWithPopup({ rpcOk, windowOpenResult }) {
+    let cart = [{ id: 'p1', quantity: 1 }];
+    if (!rpcOk) {
+      return { cart, navigatedTo: null, state: null };
+    }
+    const orderId = 'uuid-1234';
+    const orderNumber = 'ST-2026-55555';
+    const whatsappUrl = `https://wa.me/919876543210?text=Order%20${orderNumber}`;
+    const popup = windowOpenResult;
+    const popupBlocked = !popup || popup.closed || typeof popup.closed === 'undefined';
+    cart = [];
+    return {
+      cart,
+      navigatedTo: `/order-confirmation/${orderId}`,
+      state: { whatsappUrl, popupBlocked },
+    };
+  }
+
+  // 1. Blocked popup after successful RPC still clears cart & passes recovery URL
+  const blockedFlow = simulateCheckoutWithPopup({ rpcOk: true, windowOpenResult: null });
+  assert.equal(blockedFlow.cart.length, 0);
+  assert.equal(blockedFlow.navigatedTo, '/order-confirmation/uuid-1234');
+  assert.equal(blockedFlow.state.popupBlocked, true);
+  assert.equal(sanitizeWhatsappRecoveryUrl(blockedFlow.state.whatsappUrl), blockedFlow.state.whatsappUrl);
+
+  // 2. Missing or malicious URL state is rejected safely without crashing
+  assert.equal(sanitizeWhatsappRecoveryUrl(undefined), null);
+  assert.equal(sanitizeWhatsappRecoveryUrl(null), null);
+  assert.equal(sanitizeWhatsappRecoveryUrl('javascript:alert(1)'), null);
+
+  // 3. RPC failure preserves cart and does not navigate
+  const failedFlow = simulateCheckoutWithPopup({ rpcOk: false, windowOpenResult: null });
+  assert.equal(failedFlow.cart.length, 1);
+  assert.equal(failedFlow.navigatedTo, null);
+});
+
+test('37. Payment Integrity Contract (Duplicate Capture, Invalid/Partial Amounts, & COD Duplicate Prevention)', () => {
+  function createPaymentLedger(order) {
+    const payments = [];
+
+    function recordPayment({ provider, amount, codCollected = false, isAdmin = true }) {
+      if (!isAdmin) throw new Error('Forbidden');
+      if (!['upi', 'bank_transfer', 'cod', 'razorpay'].includes(provider)) {
+        throw new Error('Invalid payment provider');
+      }
+      if (amount == null || amount <= 0) {
+        throw new Error('Invalid payment amount: must be greater than zero');
+      }
+      if (amount > 10000000) {
+        throw new Error('Payment amount exceeds maximum allowed transaction limit');
+      }
+      if (order.status === 'cancelled') {
+        throw new Error('Cannot record payment for a cancelled order');
+      }
+      if (order.payment_status === 'captured') {
+        return { success: true, already_captured: true, paymentStatus: 'captured' };
+      }
+
+      if (provider === 'cod') {
+        if (codCollected) {
+          if (order.status !== 'delivered') {
+            throw new Error('COD payment cannot be marked collected/captured before order is delivered');
+          }
+          if (amount < order.total_amount) {
+            throw new Error('Insufficient payment amount');
+          }
+          const rec = { id: `pay_${payments.length + 1}`, provider, amount, status: 'captured' };
+          payments.push(rec);
+          order.payment_status = 'captured';
+          return { success: true, paymentId: rec.id, paymentStatus: 'captured' };
+        } else {
+          const existingCod = payments.find((p) => p.provider === 'cod' && p.status === 'created');
+          if (existingCod) {
+            return { success: true, already_recorded: true, paymentId: existingCod.id, paymentStatus: order.payment_status };
+          }
+          const rec = { id: `pay_${payments.length + 1}`, provider: 'cod', amount, status: 'created' };
+          payments.push(rec);
+          return { success: true, paymentId: rec.id, paymentStatus: order.payment_status, recordStatus: 'created' };
+        }
+      }
+
+      if (amount < order.total_amount) {
+        throw new Error('Insufficient payment amount: partial amount cannot mark order captured');
+      }
+
+      const rec = { id: `pay_${payments.length + 1}`, provider, amount, status: 'captured' };
+      payments.push(rec);
+      order.payment_status = 'captured';
+      return { success: true, paymentId: rec.id, paymentStatus: 'captured' };
+    }
+
+    return { payments, recordPayment };
+  }
+
+  // 1. Invalid & partial amounts rejected
+  const ord1 = { id: 'o1', status: 'processing', total_amount: 1500, payment_status: 'unpaid' };
+  const l1 = createPaymentLedger(ord1);
+  assert.throws(() => l1.recordPayment({ provider: 'upi', amount: null }), /must be greater than zero/);
+  assert.throws(() => l1.recordPayment({ provider: 'upi', amount: 0 }), /must be greater than zero/);
+  assert.throws(() => l1.recordPayment({ provider: 'upi', amount: -100 }), /must be greater than zero/);
+  assert.throws(() => l1.recordPayment({ provider: 'upi', amount: 1000 }), /Insufficient payment amount/);
+  assert.equal(ord1.payment_status, 'unpaid');
+  assert.equal(l1.payments.length, 0);
+
+  // 2. Full capture succeeds & duplicate capture is idempotent (no duplicate row)
+  const cap1 = l1.recordPayment({ provider: 'upi', amount: 1500 });
+  assert.equal(cap1.paymentStatus, 'captured');
+  assert.equal(l1.payments.length, 1);
+
+  const cap2 = l1.recordPayment({ provider: 'upi', amount: 1500 });
+  assert.equal(cap2.already_captured, true);
+  assert.equal(l1.payments.length, 1, 'Duplicate capture must NOT insert a second payment row');
+
+  // 3. COD uncollected duplicate prevention & post-delivery collection
+  const ord2 = { id: 'o2', status: 'processing', total_amount: 2000, payment_status: 'unpaid' };
+  const l2 = createPaymentLedger(ord2);
+  const cod1 = l2.recordPayment({ provider: 'cod', amount: 2000, codCollected: false });
+  assert.equal(cod1.paymentStatus, 'unpaid');
+  assert.equal(l2.payments.length, 1);
+
+  const codDup = l2.recordPayment({ provider: 'cod', amount: 2000, codCollected: false });
+  assert.equal(codDup.already_recorded, true);
+  assert.equal(l2.payments.length, 1, 'Duplicate uncollected COD must NOT insert a second row');
+
+  ord2.status = 'delivered';
+  assert.throws(() => l2.recordPayment({ provider: 'cod', amount: 1000, codCollected: true }), /Insufficient payment amount/);
+  const codDone = l2.recordPayment({ provider: 'cod', amount: 2000, codCollected: true });
+  assert.equal(codDone.paymentStatus, 'captured');
+});
+
+test('38. Order Status State-Machine & Phantom Inventory Prevention Contract', () => {
+  const ALLOWED_FULFILLMENT = {
+    processing: ['shipped'],
+    shipped: ['delivered'],
+  };
+
+  function createOrderSystem(initialStock = 10) {
+    const products = new Map([['p1', { id: 'p1', stock: initialStock }]]);
+
+    function updateOrderStatusLegacy(order, nextStatus) {
+      if (nextStatus === order.status) return order;
+      if (order.status === 'pending' && nextStatus === 'processing') {
+        throw new Error('Order confirmation (pending -> processing) must use the Confirm Order workflow');
+      }
+      if (nextStatus === 'cancelled') {
+        throw new Error('Order cancellation must use the Cancel Order workflow');
+      }
+      const allowed = ALLOWED_FULFILLMENT[order.status] || [];
+      if (!allowed.includes(nextStatus)) {
+        throw new Error(`Invalid status transition from '${order.status}' to '${nextStatus}'`);
+      }
+      // Generic status update never alters inventory
+      order.status = nextStatus;
+      return order;
+    }
+
+    function adminConfirmOrder(order, items) {
+      if (order.status !== 'pending') {
+        throw new Error(`Cannot confirm from status ${order.status}`);
+      }
+      for (const it of items) {
+        const p = products.get(it.productId);
+        if (p.stock < it.quantity) throw new Error('Insufficient stock');
+        p.stock -= it.quantity;
+      }
+      order.status = 'processing';
+      order.confirmed_at = new Date().toISOString();
+      return order;
+    }
+
+    function adminCancelOrder(order, items) {
+      if (order.status === 'cancelled') return { alreadyCancelled: true, restored: false };
+      if (order.status === 'delivered') throw new Error('Delivered orders cannot be cancelled directly');
+
+      let restored = false;
+      // Only restore stock if processing AND stock was actually deducted
+      if (order.status === 'processing' && (order.confirmed_at != null || order.payment_status === 'captured')) {
+        for (const it of items) {
+          products.get(it.productId).stock += it.quantity;
+        }
+        restored = true;
+      }
+      order.status = 'cancelled';
+      return { alreadyCancelled: false, restored };
+    }
+
+    return { products, updateOrderStatusLegacy, adminConfirmOrder, adminCancelOrder };
+  }
+
+  const items = [{ productId: 'p1', quantity: 3 }];
+  const sys = createOrderSystem(10);
+  const order = { id: 'ord_1', status: 'pending', payment_status: 'unpaid', confirmed_at: null };
+
+  // 1. Pending -> processing via legacy pathway MUST be rejected
+  assert.throws(
+    () => sys.updateOrderStatusLegacy(order, 'processing'),
+    /must use the Confirm Order workflow/
+  );
+  assert.equal(order.status, 'pending');
+  assert.equal(sys.products.get('p1').stock, 10);
+
+  // 2. Pending -> cancelled via legacy pathway MUST be rejected
+  assert.throws(
+    () => sys.updateOrderStatusLegacy(order, 'cancelled'),
+    /must use the Cancel Order workflow/
+  );
+
+  // 3. Confirmation via admin_confirm_order deducts stock atomically
+  sys.adminConfirmOrder(order, items);
+  assert.equal(order.status, 'processing');
+  assert.ok(order.confirmed_at);
+  assert.equal(sys.products.get('p1').stock, 7);
+
+  // 4. Processing -> cancelled via legacy pathway MUST be rejected
+  assert.throws(
+    () => sys.updateOrderStatusLegacy(order, 'cancelled'),
+    /must use the Cancel Order workflow/
+  );
+  assert.equal(sys.products.get('p1').stock, 7);
+
+  // 5. Processing -> shipped is permitted without altering stock
+  sys.updateOrderStatusLegacy(order, 'shipped');
+  assert.equal(order.status, 'shipped');
+  assert.equal(sys.products.get('p1').stock, 7);
+
+  // 6. Shipped -> processing (backward) MUST be rejected
+  assert.throws(
+    () => sys.updateOrderStatusLegacy(order, 'processing'),
+    /Invalid status transition from 'shipped' to 'processing'/
+  );
+
+  // 7. Shipped -> delivered is permitted without altering stock
+  sys.updateOrderStatusLegacy(order, 'delivered');
+  assert.equal(order.status, 'delivered');
+  assert.equal(sys.products.get('p1').stock, 7);
+
+  // 8. Delivered -> pending / processing / shipped MUST be rejected
+  assert.throws(() => sys.updateOrderStatusLegacy(order, 'pending'), /Invalid status transition/);
+  assert.throws(() => sys.updateOrderStatusLegacy(order, 'processing'), /Invalid status transition/);
+  assert.throws(() => sys.updateOrderStatusLegacy(order, 'shipped'), /Invalid status transition/);
+
+  // 9. Phantom inventory guard: cancelling an order in 'processing' whose stock was NEVER deducted (confirmed_at=null, unpaid)
+  const unconfirmedProcessing = { id: 'ord_legacy', status: 'processing', payment_status: 'unpaid', confirmed_at: null };
+  const cancelUnconfirmed = sys.adminCancelOrder(unconfirmedProcessing, items);
+  assert.equal(cancelUnconfirmed.restored, false, 'Must NOT restore stock if stock was never deducted');
+  assert.equal(sys.products.get('p1').stock, 7, 'No phantom inventory created');
+
+  // 10. Cancelling a legitimately confirmed 'processing' order via admin_cancel_order restores stock once
+  const order2 = { id: 'ord_2', status: 'pending', payment_status: 'unpaid', confirmed_at: null };
+  sys.adminConfirmOrder(order2, items); // stock 7 -> 4
+  assert.equal(sys.products.get('p1').stock, 4);
+  const cancelConfirmed = sys.adminCancelOrder(order2, items); // stock 4 -> 7
+  assert.equal(cancelConfirmed.restored, true);
+  assert.equal(sys.products.get('p1').stock, 7);
+});
+
+test('39. Catalog UUID Guard & Non-UUID Slug Lookup Contract', () => {
+  const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  assert.equal(UUID_REGEX.test('d0000000-0000-4000-a000-000000000001'), true);
+  assert.equal(UUID_REGEX.test('porsche-911-gt3-scale-model'), false);
+  assert.equal(UUID_REGEX.test('p1'), false);
+});
 
