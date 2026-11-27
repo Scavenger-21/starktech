@@ -624,4 +624,166 @@ test('21. Search Intelligence & Distinct Product Navigation Routing', () => {
   assert.equal(emptyRes.length, 0);
 });
 
+import {
+  GUEST_CART_KEY,
+  getCartStorageKey,
+  mergeCartItems,
+  writeCartToStorage,
+  readCartFromStorage,
+  resolveCartForAuthTransition,
+} from '../src/lib/cartStorage.js';
+
+function createMemoryStorage() {
+  const store = new Map();
+  return {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+}
+
+test('22. Account-Isolated Cart Storage, Switching & Guest Merge', () => {
+  const storage = createMemoryStorage();
+  const userA = 'user-uuid-aaaa';
+  const userB = 'user-uuid-bbbb';
+
+  // 1. Guest adds item to guest cart
+  const guestKey = getCartStorageKey(null);
+  assert.equal(guestKey, GUEST_CART_KEY);
+  writeCartToStorage(storage, guestKey, [
+    { id: 'p1', name: 'Lithophane Lamp', price: 1499, quantity: 1, customizationNote: 'Warm' },
+  ]);
+
+  // 2. Guest -> User A login: merges guest cart into User A cart and clears guest cart
+  const aLogin = resolveCartForAuthTransition(storage, {
+    prevUserId: null,
+    nextUserId: userA,
+    isInitialHydration: false,
+  });
+  assert.equal(aLogin.ownerKey, `stark_cart_user_${userA}`);
+  assert.equal(aLogin.items.length, 1);
+  assert.equal(aLogin.items[0].id, 'p1');
+  assert.equal(readCartFromStorage(storage, GUEST_CART_KEY).length, 0);
+
+  // User A adds another item
+  const aUpdated = mergeCartItems(aLogin.items, [
+    { id: 'p3', name: 'Porsche 911 GT3', price: 2499, quantity: 2 },
+  ]);
+  writeCartToStorage(storage, aLogin.ownerKey, aUpdated);
+
+  // 3. User A -> Logout: User A's cart is preserved on disk; active cart switches to empty guest cart
+  const aLogout = resolveCartForAuthTransition(storage, {
+    prevUserId: userA,
+    nextUserId: null,
+    isInitialHydration: false,
+  });
+  assert.equal(aLogout.ownerKey, GUEST_CART_KEY);
+  assert.equal(aLogout.items.length, 0);
+  assert.equal(readCartFromStorage(storage, `stark_cart_user_${userA}`).length, 2);
+
+  // 4. User B -> Login: User B does NOT see User A's cart
+  const bLogin = resolveCartForAuthTransition(storage, {
+    prevUserId: null,
+    nextUserId: userB,
+    isInitialHydration: false,
+  });
+  assert.equal(bLogin.ownerKey, `stark_cart_user_${userB}`);
+  assert.equal(bLogin.items.length, 0);
+
+  // User B adds their own item
+  writeCartToStorage(storage, bLogin.ownerKey, [
+    { id: 'p6', name: 'ESP32 Relay Kit', price: 899, quantity: 1 },
+  ]);
+
+  // 5. Direct account switch User B -> User A: restores User A's 2 items without mixing User B's item
+  const directSwitchToA = resolveCartForAuthTransition(storage, {
+    prevUserId: userB,
+    nextUserId: userA,
+    isInitialHydration: false,
+  });
+  assert.equal(directSwitchToA.ownerKey, `stark_cart_user_${userA}`);
+  assert.deepEqual(
+    directSwitchToA.items.map((i) => i.id),
+    ['p1', 'p3']
+  );
+
+  // 6. Browser refresh while logged in as User B restores User B's cart
+  const bRefresh = resolveCartForAuthTransition(storage, {
+    prevUserId: null,
+    nextUserId: userB,
+    isInitialHydration: true,
+  });
+  assert.deepEqual(
+    bRefresh.items.map((i) => i.id),
+    ['p6']
+  );
+
+  // 7. Guest-to-user merge combines identical items without duplicating
+  writeCartToStorage(storage, GUEST_CART_KEY, [
+    { id: 'p6', name: 'ESP32 Relay Kit', price: 899, quantity: 2 },
+    { id: 'p6', name: 'ESP32 Relay Kit', price: 899, quantity: 1, customizationNote: '8-Channel' },
+  ]);
+  const bMerge = resolveCartForAuthTransition(storage, {
+    prevUserId: null,
+    nextUserId: userB,
+    isInitialHydration: false,
+  });
+  assert.equal(bMerge.items.length, 2);
+  assert.equal(bMerge.items[0].quantity, 3); // 1 + 2 merged
+  assert.equal(bMerge.items[1].quantity, 1); // distinct customization preserved
+});
+
+import { getCartItemSignature } from '../src/lib/cartStorage.js';
+import { buildWhatsAppCheckoutMessage } from '../src/config/whatsapp.js';
+
+test('23. Checkout Quantity Controls, Variant Isolation & WhatsApp Sync', () => {
+  // Two variants of the same product have distinct signatures
+  const itemA = {
+    id: 'p1',
+    name: 'Architectural Lithophane Ambient Lamp',
+    price: 1499,
+    quantity: 1,
+    stock: 3,
+    selectedVariants: { 'Base Material': 'Natural Walnut' },
+  };
+  const itemB = {
+    id: 'p1',
+    name: 'Architectural Lithophane Ambient Lamp',
+    price: 1499,
+    quantity: 1,
+    stock: 3,
+    selectedVariants: { 'Base Material': 'Matte Black Oak' },
+  };
+
+  const sigA = getCartItemSignature(itemA);
+  const sigB = getCartItemSignature(itemB);
+  assert.notEqual(sigA, sigB);
+
+  let cart = [itemA, itemB];
+
+  // Increase itemA from 1 -> 2
+  cart = cart.map((it) =>
+    getCartItemSignature(it) === sigA ? { ...it, quantity: Math.min(it.quantity + 1, it.stock) } : it
+  );
+  assert.equal(cart[0].quantity, 2);
+  assert.equal(cart[1].quantity, 1);
+
+  const subtotal = cart.reduce((sum, it) => sum + it.price * it.quantity, 0);
+  assert.equal(subtotal, 1499 * 2 + 1499 * 1);
+
+  const totalCount = cart.reduce((sum, it) => sum + it.quantity, 0);
+  assert.equal(totalCount, 3);
+
+  // WhatsApp checkout message reflects updated quantities and subtotal
+  const msg = buildWhatsAppCheckoutMessage({
+    items: cart,
+    subtotal,
+    customer: { name: 'Alex' },
+    enquiryRef: 'SL-ENQ-TEST01',
+  });
+  assert.ok(msg.includes('Architectural Lithophane Ambient Lamp × 2'));
+  assert.ok(msg.includes('Architectural Lithophane Ambient Lamp × 1'));
+  assert.ok(msg.includes('4,497'));
+});
+
 

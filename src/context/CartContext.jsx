@@ -1,25 +1,112 @@
-import React, { createContext, useContext, useMemo } from 'react';
-import { useLocalStorage } from '../hooks/useLocalStorage';
+import React, { createContext, useContext, useMemo, useState, useEffect, useRef, useCallback } from 'react';
+import { useAuth } from './AuthContext';
+import {
+  getCartStorageKey,
+  getCartItemSignature,
+  mergeCartItems,
+  readCartFromStorage,
+  writeCartToStorage,
+  resolveCartForAuthTransition,
+} from '../lib/cartStorage';
 
 // ---------------------------------------------------------------------------
 // CartContext
 //
-// Manages cart items, quantities, and subtotal.
-//
-// FUTURE BACKEND MIGRATION:
-//   Replace the useLocalStorage calls below with fetch('/api/cart') calls.
-//   The context interface (add, remove, updateQty, clear, items, subtotal,
-//   totalItems) remains identical.
+// Manages cart items, quantities, and subtotal with strict per-user isolation.
+// - Authenticated users persist to `stark_cart_user_<userId>`.
+// - Guests persist to `stark_cart_guest`.
+// - Logging out preserves the user's cart on disk and resets active state.
+// - Logging in from guest merges the guest cart once without duplicates.
 // ---------------------------------------------------------------------------
 
 const CartContext = createContext(null);
 
+function getBrowserStorage() {
+  return typeof window !== 'undefined' ? window.localStorage : null;
+}
+
 export function CartProvider({ children }) {
-  const [items, setItems] = useLocalStorage('stark_cart', []);
+  const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.id || null;
+  const activeKey = getCartStorageKey(userId);
+
+  const prevUserIdRef = useRef(undefined);
+
+  const [cartState, setCartState] = useState(() => {
+    if (authLoading) {
+      return { ownerKey: null, items: [] };
+    }
+    const storage = getBrowserStorage();
+    return resolveCartForAuthTransition(storage, {
+      prevUserId: null,
+      nextUserId: userId,
+      isInitialHydration: true,
+    });
+  });
+
+  // Rehydrate & isolate cart whenever authentication state transitions
+  useEffect(() => {
+    if (authLoading) {
+      return;
+    }
+
+    const storage = getBrowserStorage();
+    const isInitialHydration = prevUserIdRef.current === undefined;
+    const prevUserId = isInitialHydration ? null : prevUserIdRef.current;
+
+    const resolved = resolveCartForAuthTransition(storage, {
+      prevUserId,
+      nextUserId: userId,
+      isInitialHydration,
+    });
+
+    prevUserIdRef.current = userId;
+    setCartState(resolved);
+  }, [userId, authLoading]);
+
+  // Keep current active cart key synchronized across browser tabs
+  useEffect(() => {
+    if (authLoading || typeof window === 'undefined') return;
+
+    const handleStorageChange = (e) => {
+      if (e.key === activeKey) {
+        const storage = getBrowserStorage();
+        setCartState({
+          ownerKey: activeKey,
+          items: readCartFromStorage(storage, activeKey),
+        });
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [activeKey, authLoading]);
+
+  // Never expose stale items from a previous ownerKey while transitioning
+  const items = useMemo(
+    () => (cartState.ownerKey === activeKey ? cartState.items : []),
+    [cartState, activeKey]
+  );
+
+  const updateCartItems = useCallback(
+    (updater) => {
+      const storage = getBrowserStorage();
+      setCartState((prev) => {
+        const baseItems =
+          prev.ownerKey === activeKey
+            ? prev.items
+            : readCartFromStorage(storage, activeKey);
+        const nextItems =
+          typeof updater === 'function' ? updater(baseItems) : updater;
+        writeCartToStorage(storage, activeKey, nextItems);
+        return { ownerKey: activeKey, items: nextItems };
+      });
+    },
+    [activeKey]
+  );
 
   // ---- Derived values -------------------------------------------------------
-  
-  // Subtotal = sum(unitPrice × quantity)
+
   const subtotal = useMemo(
     () => items.reduce((acc, item) => acc + item.price * item.quantity, 0),
     [items]
@@ -30,66 +117,56 @@ export function CartProvider({ children }) {
     [items]
   );
 
-  // Non-authoritative placeholders for prototype:
-  // Real shipping, discounts, and taxes will be calculated by backend/checkout.
   const shipping = null;
   const shippingLabel = 'Calculated at checkout';
   const taxLabel = 'Calculated at checkout';
   const discount = 0;
-
-  // Until checkout calculates shipping & taxes, total reflects cart subtotal
   const total = subtotal;
 
   // ---- Actions --------------------------------------------------------------
 
-  /**
-   * Add a product to the cart.
-   * Preserves unitPrice captured at add-to-cart time.
-   * @param {object} product - must include { id, name, price, image }
-   * @param {number} [qty=1] - quantity to add
-   */
-  const add = (product, qty = 1) => {
-    setItems((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + qty }
-            : item
-        );
+  const add = useCallback(
+    (product, qty = 1) => {
+      updateCartItems((prev) => mergeCartItems(prev, [{ ...product, quantity: qty }]));
+    },
+    [updateCartItems]
+  );
+
+  const remove = useCallback(
+    (idOrSignature) => {
+      updateCartItems((prev) =>
+        prev.filter(
+          (item) => getCartItemSignature(item) !== idOrSignature && item.id !== idOrSignature
+        )
+      );
+    },
+    [updateCartItems]
+  );
+
+  const updateQty = useCallback(
+    (idOrSignature, qty) => {
+      if (qty <= 0) {
+        remove(idOrSignature);
+        return;
       }
-      return [...prev, { ...product, quantity: qty }];
-    });
-  };
+      updateCartItems((prev) =>
+        prev.map((item) => {
+          const matches =
+            getCartItemSignature(item) === idOrSignature || item.id === idOrSignature;
+          if (!matches) return item;
+          const maxStock =
+            typeof item.stock === 'number' && item.stock > 0 ? item.stock : Infinity;
+          const nextQty = Math.min(Math.max(1, qty), maxStock);
+          return { ...item, quantity: nextQty };
+        })
+      );
+    },
+    [remove, updateCartItems]
+  );
 
-  /**
-   * Remove an item from the cart entirely.
-   * @param {string} id - product id
-   */
-  const remove = (id) => {
-    setItems((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  /**
-   * Set the quantity of a cart item.
-   * Removes the item if qty <= 0.
-   * @param {string} id  - product id
-   * @param {number} qty - new quantity
-   */
-  const updateQty = (id, qty) => {
-    if (qty <= 0) {
-      remove(id);
-      return;
-    }
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, quantity: qty } : item))
-    );
-  };
-
-  /** Remove all items. */
-  const clear = () => {
-    setItems([]);
-  };
+  const clear = useCallback(() => {
+    updateCartItems([]);
+  }, [updateCartItems]);
 
   // ---- Context value -------------------------------------------------------
   const value = {

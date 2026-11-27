@@ -14,6 +14,7 @@ import {
   formatOrderItemMeta,
   isWhatsAppConfigured,
 } from '../config/whatsapp';
+import { getCartItemSignature } from '../lib/cartStorage';
 import {
   ShoppingBag,
   ChevronRight,
@@ -25,6 +26,9 @@ import {
   Info,
   ChevronDown,
   ExternalLink,
+  Plus,
+  Minus,
+  Trash2,
 } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
@@ -163,7 +167,7 @@ const INDIAN_STATES = [
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { items, subtotal, totalItems, shippingLabel, taxLabel } = useCart();
+  const { items, subtotal, totalItems, shippingLabel, taxLabel, updateQty, remove } = useCart();
   const { user, profile, addresses, isAuthenticated } = useAuth();
 
   // ---- Modal states --------------------------------------------------------
@@ -202,6 +206,7 @@ export default function CheckoutPage() {
   const [submitted, setSubmitted] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [enquiryState, setEnquiryState] = useState(null); // { ref, url }
+  const [confirmRemoveKey, setConfirmRemoveKey] = useState(null);
 
   // Sync customer data if user logs in during session
   useEffect(() => {
@@ -304,6 +309,31 @@ export default function CheckoutPage() {
 
     setEnquiryState({ ref: enquiryRef, url: whatsappUrl });
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleIncreaseQty = (item) => {
+    const key = getCartItemSignature(item) || item.id;
+    setConfirmRemoveKey(null);
+    setEnquiryState(null);
+    updateQty(key, item.quantity + 1);
+  };
+
+  const handleDecreaseQty = (item) => {
+    const key = getCartItemSignature(item) || item.id;
+    if (item.quantity <= 1) {
+      setConfirmRemoveKey(key);
+      return;
+    }
+    setConfirmRemoveKey(null);
+    setEnquiryState(null);
+    updateQty(key, item.quantity - 1);
+  };
+
+  const handleConfirmRemove = (item) => {
+    const key = getCartItemSignature(item) || item.id;
+    setConfirmRemoveKey(null);
+    setEnquiryState(null);
+    remove(key);
   };
 
   // ---- Empty cart guard ----------------------------------------------------
@@ -628,11 +658,16 @@ export default function CheckoutPage() {
                 </h2>
 
                 {/* Item list */}
-                <div className="space-y-4 max-h-72 overflow-y-auto pr-1">
+                <div className="space-y-4 max-h-80 overflow-y-auto pr-1">
                   {items.map((item) => {
                     const meta = formatOrderItemMeta(item) || formatItemMeta(item);
+                    const itemKey = getCartItemSignature(item) || item.id;
+                    const atMaxStock =
+                      typeof item.stock === 'number' && item.stock > 0 && item.quantity >= item.stock;
+                    const isConfirmingRemove = confirmRemoveKey === itemKey;
+
                     return (
-                      <div key={item.id} className="flex items-start gap-3">
+                      <div key={itemKey} className="flex items-start gap-3">
                         {/* Thumbnail */}
                         <div className="relative shrink-0">
                           <img
@@ -645,7 +680,7 @@ export default function CheckoutPage() {
                           </span>
                         </div>
 
-                        {/* Details */}
+                        {/* Details & Quantity Controls */}
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-semibold text-[#1F2933] leading-snug line-clamp-2">
                             {item.name}
@@ -658,6 +693,62 @@ export default function CheckoutPage() {
                           <p className="text-xs text-[#667085] mt-0.5">
                             ₹{item.price.toLocaleString('en-IN')} × {item.quantity}
                           </p>
+
+                          {/* Compact Quantity Controls */}
+                          <div className="mt-2 flex items-center gap-2 flex-wrap">
+                            <div className="inline-flex items-center border border-[#E6E4DF] bg-[#F8F7F4] rounded-full">
+                              <button
+                                type="button"
+                                onClick={() => handleDecreaseQty(item)}
+                                aria-label={`Decrease quantity of ${item.name}`}
+                                className="w-6 h-6 flex items-center justify-center text-xs text-[#1F2933] hover:bg-white rounded-l-full transition-colors cursor-pointer"
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span className="text-xs font-semibold text-[#1F2933] px-2.5 tabular-nums">
+                                {item.quantity}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={atMaxStock}
+                                onClick={() => handleIncreaseQty(item)}
+                                aria-label={`Increase quantity of ${item.name}`}
+                                className="w-6 h-6 flex items-center justify-center text-xs text-[#1F2933] hover:bg-white rounded-r-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
+
+                            {isConfirmingRemove ? (
+                              <div className="inline-flex items-center gap-1.5 text-[11px] bg-red-50 border border-red-200 rounded-full px-2.5 py-0.5">
+                                <span className="text-red-700 font-medium">Remove?</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleConfirmRemove(item)}
+                                  className="font-semibold text-red-600 hover:underline cursor-pointer"
+                                >
+                                  Yes
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmRemoveKey(null)}
+                                  className="text-[#667085] hover:text-[#1F2933] cursor-pointer"
+                                >
+                                  No
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmRemoveKey(itemKey)}
+                                aria-label={`Remove ${item.name}`}
+                                title="Remove item"
+                                className="text-[#667085] hover:text-red-500 p-1 rounded-full hover:bg-red-50 transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         {/* Item subtotal */}

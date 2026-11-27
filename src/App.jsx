@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useCart } from './context/CartContext';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ServiceCards from './components/ServiceCards';
@@ -16,7 +17,14 @@ import AuthModal from './components/AuthModal';
 
 export default function App() {
   const navigate = useNavigate();
-  const [cart, setCart] = useState([]);
+  const {
+    items: cart,
+    totalItems: cartCount,
+    add: handleAddToCart,
+    updateQty: handleUpdateQuantity,
+    remove: handleRemoveFromCart,
+    clear: handleClearCart,
+  } = useCart();
   const [isProjectWizardOpen, setIsProjectWizardOpen] = useState(false);
   const [wizardConfig, setWizardConfig] = useState({ initialStep: 1, category: '3D Printing Services', title: '' });
 
@@ -34,40 +42,9 @@ export default function App() {
     setIsProjectWizardOpen(true);
   };
 
-  // Cart operations
-  const handleAddToCart = (product) => {
-    setCart(prev => {
-      const existing = prev.find(item => item.id === product.id);
-      if (existing) {
-        return prev.map(item =>
-          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
-        );
-      }
-      return [...prev, { ...product, quantity: 1 }];
-    });
-  };
-
-  const handleUpdateQuantity = (id, newQty) => {
-    if (newQty <= 0) {
-      handleRemoveFromCart(id);
-      return;
-    }
-    setCart(prev => prev.map(item => item.id === id ? { ...item, quantity: newQty } : item));
-  };
-
-  const handleRemoveFromCart = (id) => {
-    setCart(prev => prev.filter(item => item.id !== id));
-  };
-
-  const handleClearCart = () => {
-    setCart([]);
-  };
-
   const handleBrowseCollection = () => {
     navigate('/categories');
   };
-
-  const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white">
