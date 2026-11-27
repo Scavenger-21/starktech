@@ -1,8 +1,4 @@
 import { supabase } from './supabase';
-import { products as mockProducts } from '../data/products';
-import { businessCategories as mockBusinessCategories } from '../data/categories';
-
-const APPROVED_SLUGS = new Set(mockBusinessCategories.map((c) => c.slug));
 
 const LEGACY_CATEGORY_MAP = {
   'engineering-projects': { name: 'Automation Works', slug: 'automation-works' },
@@ -89,71 +85,67 @@ export function normalizeCategory(c) {
 }
 
 /**
- * Fetch all active categories from Supabase with fallback to local mock data.
+ * Fetch all active categories from Supabase.
+ * Surfaces errors to callers and returns [] when no categories exist.
  *
  * @returns {Promise<Array>} List of normalized categories
  */
 export async function getCategories() {
-  try {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('*')
-      .eq('is_active', true);
+  const { data, error } = await supabase
+    .from('categories')
+    .select('*')
+    .eq('is_active', true)
+    .order('name', { ascending: true });
 
-    if (error) throw error;
-    if (!data || data.length === 0) return mockBusinessCategories;
-
-    const normalized = data.map(normalizeCategory);
-    const approvedOnly = normalized.filter((c) => APPROVED_SLUGS.has(c.slug));
-
-    if (approvedOnly.length < mockBusinessCategories.length) {
-      return mockBusinessCategories;
-    }
-    return approvedOnly;
-  } catch (err) {
-    console.warn('[Catalog] Supabase category fetch failed, using local catalog fallback:', err.message || err);
-    return mockBusinessCategories;
+  if (error) {
+    console.error('[Catalog] Supabase category fetch failed:', error.message || error);
+    throw error;
   }
+
+  if (!data || data.length === 0) return [];
+  return data.map(normalizeCategory);
 }
 
 /**
- * Fetch all active products from Supabase with fallback to local mock data.
+ * Fetch all active products from Supabase.
+ * Surfaces errors to callers and returns [] when no active products exist.
  *
  * @returns {Promise<Array>} List of normalized products
  */
 export async function getProducts() {
-  try {
-    const { data: productsData, error: productsError } = await supabase
-      .from('products')
-      .select('*, categories(slug, name)')
-      .eq('is_active', true);
+  const { data: productsData, error: productsError } = await supabase
+    .from('products')
+    .select('*, categories(slug, name)')
+    .eq('is_active', true)
+    .order('created_at', { ascending: false });
 
-    if (productsError) throw productsError;
-    if (!productsData || productsData.length === 0) return mockProducts;
-
-    const { data: variantsData } = await supabase
-      .from('product_variants')
-      .select('*');
-
-    const variantsMap = {};
-    if (variantsData) {
-      variantsData.forEach((v) => {
-        if (!variantsMap[v.product_id]) {
-          variantsMap[v.product_id] = [];
-        }
-        variantsMap[v.product_id].push(v);
-      });
-    }
-
-    return productsData.map((p) => normalizeProduct(p, variantsMap[p.id] || []));
-  } catch (err) {
-    console.warn('[Catalog] Supabase products fetch failed, using local catalog fallback:', err.message || err);
-    return mockProducts;
+  if (productsError) {
+    console.error('[Catalog] Supabase products fetch failed:', productsError.message || productsError);
+    throw productsError;
   }
+
+  if (!productsData || productsData.length === 0) return [];
+
+  const { data: variantsData } = await supabase
+    .from('product_variants')
+    .select('*');
+
+  const variantsMap = {};
+  if (variantsData) {
+    variantsData.forEach((v) => {
+      if (!variantsMap[v.product_id]) {
+        variantsMap[v.product_id] = [];
+      }
+      variantsMap[v.product_id].push(v);
+    });
+  }
+
+  return productsData.map((p) => normalizeProduct(p, variantsMap[p.id] || []));
 }
 
 /**
- * Fetch a single product by its slug or ID from Supabase with fallback to local mock data.
+ * Fetch a single product by its slug or ID from Supabase.
+ * Returns null if not found; surfaces query errors.
  *
  * @param {string} slugOrId
  * @returns {Promise<Object|null>} Normalized product object or null
@@ -161,32 +153,26 @@ export async function getProducts() {
 export async function getProductBySlug(slugOrId) {
   if (!slugOrId) return null;
 
-  try {
-    const { data, error } = await supabase
-      .from('products')
-      .select('*, categories(slug, name)')
-      .or(`slug.eq.${slugOrId},id.eq.${slugOrId}`)
-      .eq('is_active', true)
-      .maybeSingle();
+  const { data, error } = await supabase
+    .from('products')
+    .select('*, categories(slug, name)')
+    .or(`slug.eq.${slugOrId},id.eq.${slugOrId}`)
+    .eq('is_active', true)
+    .maybeSingle();
 
-    if (error) throw error;
-
-    if (!data) {
-      const foundMock = mockProducts.find((p) => p.slug === slugOrId || p.id === slugOrId);
-      return foundMock || null;
-    }
-
-    const { data: variantsData } = await supabase
-      .from('product_variants')
-      .select('*')
-      .eq('product_id', data.id);
-
-    return normalizeProduct(data, variantsData || []);
-  } catch (err) {
-    console.warn(`[Catalog] Supabase product lookup failed for (${slugOrId}), using local catalog fallback:`, err.message || err);
-    const foundMock = mockProducts.find((p) => p.slug === slugOrId || p.id === slugOrId);
-    return foundMock || null;
+  if (error) {
+    console.error(`[Catalog] Supabase product lookup failed for (${slugOrId}):`, error.message || error);
+    throw error;
   }
+
+  if (!data) return null;
+
+  const { data: variantsData } = await supabase
+    .from('product_variants')
+    .select('*')
+    .eq('product_id', data.id);
+
+  return normalizeProduct(data, variantsData || []);
 }
 
 /**

@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import AdminLayout from '../../components/AdminLayout';
 
@@ -20,7 +20,11 @@ const PAYMENT_STATUS_BADGES = {
   refunded:   'admin-badge-neutral',
 };
 
-const ALLOWED_STATUSES = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+// Strictly forward fulfillment transitions; confirmation & cancellation use dedicated RPCs
+const FULFILLMENT_NEXT_STATUSES = {
+  processing: ['shipped'],
+  shipped: ['delivered'],
+};
 
 // ── Order Detail Drawer ────────────────────────────────────────────────────────
 function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
@@ -32,6 +36,88 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
   const [updating, setUpdating]     = useState(false);
   const [updateError, setUpdateError] = useState('');
   const [updateSuccess, setUpdateSuccess] = useState('');
+
+  const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [payProvider, setPayProvider]         = useState('upi');
+  const [payRef, setPayRef]                   = useState('');
+  const [payAmount, setPayAmount]             = useState(order.total_amount || '');
+  const [payNotes, setPayNotes]               = useState('');
+  const [codCollected, setCodCollected]       = useState(false);
+
+  // Confirm Order & Deduct Stock
+  const handleConfirmOrder = async () => {
+    setUpdating(true);
+    setUpdateError('');
+    setUpdateSuccess('');
+    try {
+      const { data, error } = await supabase.rpc('admin_confirm_order', {
+        p_order_id: order.id,
+      });
+      if (error) throw error;
+      setUpdateSuccess('Order confirmed! Stock has been atomically deducted.');
+      setNewStatus('processing');
+      onStatusUpdated();
+    } catch (err) {
+      setUpdateError(err.message || 'Failed to confirm order.');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  // Record Payment
+  const handleRecordPayment = async (e) => {
+    if (e) e.preventDefault();
+    setUpdating(true);
+    setUpdateError('');
+    setUpdateSuccess('');
+    try {
+      const isCodCollected = payProvider === 'cod' ? codCollected : true;
+      const { data, error } = await supabase.rpc('admin_record_order_payment', {
+        p_order_id: order.id,
+        p_provider: payProvider,
+        p_provider_payment_id: payRef.trim() || (payProvider === 'cod' && !isCodCollected ? 'COD_PENDING' : 'MANUAL_VERIFIED'),
+        p_amount: Number(payAmount) || Number(order.total_amount),
+        p_notes: payNotes.trim() || null,
+        p_cod_collected: isCodCollected,
+      });
+      if (error) throw error;
+      setUpdateSuccess(
+        data?.paymentStatus === 'captured'
+          ? 'Payment recorded and marked CAPTURED.'
+          : 'COD payment preference recorded. Order remains UNPAID until collected.'
+      );
+      setShowPaymentForm(false);
+      onStatusUpdated();
+    } catch (err) {
+      setUpdateError(err.message || 'Failed to record payment.');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  // Cancel Order & Restore Stock
+  const handleCancelOrder = async () => {
+    const reason = window.prompt('Please enter the cancellation reason:', 'Customer requested cancellation on WhatsApp');
+    if (reason === null) return;
+
+    setUpdating(true);
+    setUpdateError('');
+    setUpdateSuccess('');
+    try {
+      const { data, error } = await supabase.rpc('admin_cancel_order', {
+        p_order_id: order.id,
+        p_reason: reason || 'Cancelled by Admin',
+      });
+      if (error) throw error;
+      setUpdateSuccess('Order cancelled. Stock has been restored if previously deducted.');
+      setNewStatus('cancelled');
+      onStatusUpdated();
+    } catch (err) {
+      setUpdateError(err.message || 'Failed to cancel order.');
+    } finally {
+      setUpdating(false);
+    }
+  };
 
   useEffect(() => {
     async function loadDetails() {
@@ -179,21 +265,160 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
             </div>
           )}
 
-          {/* Status update */}
+          {/* WhatsApp Commerce Actions */}
+          <div className="bg-[#F7F7F4] border border-[#E8E6E0] rounded-md p-3.5 space-y-3">
+            <span className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider block">
+              WhatsApp Commerce Actions
+            </span>
+
+            {/* Confirm & Deduct Stock action (for pending orders) */}
+            {order.status === 'pending' && (
+              <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs space-y-1.5">
+                <p className="font-semibold text-emerald-800">Order Request Pending</p>
+                <p className="text-[11px] text-emerald-700">
+                  After agreeing on items & shipping with customer on WhatsApp, click below to confirm and atomically deduct stock.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleConfirmOrder}
+                  disabled={updating}
+                  className="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-medium text-xs transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {updating ? 'Processing…' : '✓ Confirm Order & Deduct Stock'}
+                </button>
+              </div>
+            )}
+
+            {/* Record Payment action */}
+            {order.payment_status !== 'captured' && (
+              <div className="space-y-2">
+                {!showPaymentForm ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowPaymentForm(true)}
+                    className="w-full py-2 px-3 border border-[#6F7658] text-[#6F7658] hover:bg-[#6F7658]/5 rounded font-medium text-xs transition-colors cursor-pointer text-center"
+                  >
+                    + Record Verified Payment (UPI / Bank / COD)
+                  </button>
+                ) : (
+                  <form onSubmit={handleRecordPayment} className="p-3 bg-white border border-[#E8E6E0] rounded space-y-2 text-xs">
+                    <span className="font-semibold text-[#172330] block">Record Customer Payment</span>
+                    <div>
+                      <label className="text-[10px] text-[#6B7280] block mb-0.5">Payment Method</label>
+                      <select
+                        value={payProvider}
+                        onChange={(e) => setPayProvider(e.target.value)}
+                        className="admin-input w-full text-xs"
+                      >
+                        <option value="upi">UPI (GPay / PhonePe / QR)</option>
+                        <option value="bank_transfer">Direct Bank Transfer (NEFT/IMPS)</option>
+                        <option value="cod">Cash on Delivery (COD)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-[#6B7280] block mb-0.5">Transaction UTR / Reference ID</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. UPI-UTR-432810982312 or Receipt #"
+                        value={payRef}
+                        onChange={(e) => setPayRef(e.target.value)}
+                        className="admin-input w-full text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-[#6B7280] block mb-0.5">Amount (₹)</label>
+                      <input
+                        type="number"
+                        min="1"
+                        step="0.01"
+                        required
+                        value={payAmount}
+                        onChange={(e) => setPayAmount(e.target.value)}
+                        className="admin-input w-full text-xs"
+                      />
+                    </div>
+                    {payProvider === 'cod' && (
+                      order.status === 'delivered' ? (
+                        <label className="flex items-center gap-2 p-2 bg-emerald-50 border border-emerald-200 rounded text-[11px] text-emerald-800 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={codCollected}
+                            onChange={(e) => setCodCollected(e.target.checked)}
+                            className="rounded border-emerald-300"
+                          />
+                          <span>Confirm cash collected on delivery</span>
+                        </label>
+                      ) : (
+                        <div className="p-2 bg-amber-50 border border-amber-200 rounded text-[11px] text-amber-800">
+                          Order is not yet delivered. Recording COD logs the payment method while keeping status <strong>UNPAID</strong> until delivered & collected.
+                        </div>
+                      )
+                    )}
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        type="submit"
+                        disabled={updating}
+                        className="flex-1 py-1.5 bg-[#6F7658] text-white rounded text-xs font-medium hover:bg-[#5C6249] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {updating
+                          ? 'Saving…'
+                          : payProvider === 'cod' && !codCollected
+                            ? 'Save COD (Unpaid)'
+                            : 'Save as Captured'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowPaymentForm(false)}
+                        className="px-3 py-1.5 border border-[#E8E6E0] text-[#6B7280] rounded text-xs hover:bg-[#F7F7F4] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
+
+            {/* Cancel order action */}
+            {order.status !== 'cancelled' && order.status !== 'delivered' && (
+              <button
+                type="button"
+                onClick={handleCancelOrder}
+                disabled={updating}
+                className="w-full py-1.5 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 rounded border border-red-200 transition-colors cursor-pointer"
+              >
+                Cancel Order {order.status === 'processing' ? '(Restores Stock)' : ''}
+              </button>
+            )}
+          </div>
+
+          {/* Fulfillment Status & Notes */}
           <div className="bg-[#F7F7F4] border border-[#E8E6E0] rounded-md p-3.5 space-y-2.5">
-            <span className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider block">Update Order Status</span>
-            <select
-              value={newStatus}
-              onChange={(e) => setNewStatus(e.target.value)}
-              className="admin-input w-full text-xs"
-            >
-              {ALLOWED_STATUSES.map((s) => (
-                <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
-              ))}
-            </select>
+            <span className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider block">
+              Fulfillment & Notes
+            </span>
+            {(FULFILLMENT_NEXT_STATUSES[order.status]?.length ?? 0) > 0 ? (
+              <select
+                value={newStatus}
+                onChange={(e) => setNewStatus(e.target.value)}
+                className="admin-input w-full text-xs"
+              >
+                {[order.status, ...(FULFILLMENT_NEXT_STATUSES[order.status] ?? [])].map((s) => (
+                  <option key={s} value={s}>
+                    {s === order.status ? `${s.charAt(0).toUpperCase() + s.slice(1)} (Current)` : `Mark as ${s.charAt(0).toUpperCase() + s.slice(1)}`}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="text-[11px] text-[#6B7280] bg-white border border-[#E8E6E0] rounded px-2.5 py-2">
+                {order.status === 'pending'
+                  ? 'Pending orders must be confirmed via "Confirm Order & Deduct Stock" or rejected via "Cancel Order" above.'
+                  : `Order is ${order.status}. No further status transitions are permitted.`}
+              </p>
+            )}
             <textarea
               rows={2}
-              placeholder="Optional fulfillment notes…"
+              placeholder="Optional fulfillment / tracking notes…"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="admin-input w-full text-xs resize-none"
@@ -202,10 +427,10 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
             {updateSuccess && <p className="text-xs text-emerald-600 font-medium">{updateSuccess}</p>}
             <button
               onClick={handleStatusUpdate}
-              disabled={updating || newStatus === order.status}
+              disabled={updating || (newStatus === order.status && notes === (order.notes ?? ''))}
               className="admin-btn-primary w-full justify-center disabled:opacity-50"
             >
-              {updating ? 'Updating…' : 'Save Status Update'}
+              {updating ? 'Updating…' : newStatus !== order.status ? `Save Status (${newStatus})` : 'Save Notes'}
             </button>
           </div>
         </div>

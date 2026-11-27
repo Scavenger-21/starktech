@@ -273,7 +273,7 @@ export default function ProductDetailPage() {
     setTimeout(() => setIsAddedFeedback(false), 2000);
   };
 
-  // Buy Now handler (adds to cart & opens CartDrawer until Checkout page is built in Phase 9)
+  // Buy Now handler (adds to cart & navigates to Checkout)
   const handleBuyNow = () => {
     if (!validateCustomization()) return;
 
@@ -288,7 +288,7 @@ export default function ProductDetailPage() {
     };
 
     add(cartProduct, quantity);
-    setIsCartOpen(true);
+    navigate('/checkout');
   };
 
   // Calculate discount percentage if originalPrice exists
