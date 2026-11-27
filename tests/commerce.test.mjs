@@ -1259,3 +1259,37 @@ test('35. Order Status State-Machine & Phantom Inventory Prevention Contract', (
   assert.equal(sys.products.get('p1').stock, 7);
 });
 
+test('36. Edge Function Explicit CORS Allowlist Contract (No Wildcard or Arbitrary Origin Echo)', () => {
+  const LOCAL_DEV_ORIGINS = [
+    'http://localhost:5173',
+    'http://localhost:5174',
+    'http://localhost:4173',
+    'http://localhost:4174',
+    'http://127.0.0.1:5173',
+    'http://127.0.0.1:5174',
+    'http://127.0.0.1:4173',
+    'http://127.0.0.1:4174',
+  ];
+
+  function evalCors(allowedOriginEnv, requestOrigin) {
+    const configured = (allowedOriginEnv || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const allowlist = new Set(configured.length > 0 ? configured : LOCAL_DEV_ORIGINS);
+    if (!requestOrigin) return { originAllowed: true, allowOriginHeader: null };
+    if (!allowlist.has(requestOrigin)) return { originAllowed: false, allowOriginHeader: null };
+    return { originAllowed: true, allowOriginHeader: requestOrigin };
+  }
+
+  // Arbitrary external origin is rejected and never echoed
+  assert.deepEqual(evalCors('', 'https://evil.example.com'), { originAllowed: false, allowOriginHeader: null });
+  assert.deepEqual(evalCors('https://admin.starxlabs.in', 'https://evil.example.com'), { originAllowed: false, allowOriginHeader: null });
+
+  // Missing Origin does not fall back to '*'
+  assert.deepEqual(evalCors('https://admin.starxlabs.in', null), { originAllowed: true, allowOriginHeader: null });
+
+  // Explicit allowlisted origins succeed
+  assert.deepEqual(evalCors('', 'http://localhost:4174'), { originAllowed: true, allowOriginHeader: 'http://localhost:4174' });
+  assert.deepEqual(evalCors('https://admin.starxlabs.in, https://staging-admin.starxlabs.in', 'https://staging-admin.starxlabs.in'), {
+    originAllowed: true,
+    allowOriginHeader: 'https://staging-admin.starxlabs.in',
+  });
+});

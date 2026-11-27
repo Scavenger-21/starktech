@@ -121,16 +121,6 @@ export default function AdminCategoriesPage() {
     setTimeout(() => setToast(''), 3000);
   };
 
-const DEFAULT_7_CATEGORIES = [
-  { id: 'c1000000-0000-0000-0000-000000000001', name: 'Custom Drones Building and Training', slug: 'custom-drones-building-and-training', tagline: 'Custom UAV & Drone Engineering', description: 'Drone assembly, custom UAV builds, flight controller configuration, and pilot training workshops.', is_active: true },
-  { id: 'c1000000-0000-0000-0000-000000000002', name: 'Satellite Ground Station Setup', slug: 'satellite-ground-station-setup', tagline: 'SDR & Telemetry Systems', description: 'SDR antennas, satellite tracking rotators, weather satellite telemetry & ground station builds.', is_active: true },
-  { id: 'c1000000-0000-0000-0000-000000000003', name: 'Laser Engraving Services', slug: 'laser-engraving-services', tagline: 'Precision Marking & Cut Services', description: 'High-precision CO2 and fiber laser engraving on wood, acrylic, anodized aluminum, and metal.', is_active: true },
-  { id: 'c1000000-0000-0000-0000-000000000004', name: 'Automation Works', slug: 'automation-works', tagline: 'Smart Control & Industrial Systems', description: 'Smart home controllers, industrial IoT automation, PLC relays, and sensor-driven hardware systems.', is_active: true },
-  { id: 'c1000000-0000-0000-0000-000000000005', name: 'Components Sourcing', slug: 'components-sourcing', tagline: 'Sensors, Boards & Hard-to-Find ICs', description: 'Microcontrollers, sensors, ICs, PCBs, electronic modules, and hard-to-find hardware sourcing.', is_active: true },
-  { id: 'c1000000-0000-0000-0000-000000000006', name: '3D Printing Services', slug: '3d-printing-services', tagline: 'Rapid Prototyping & SLA/FDM Prints', description: 'High-resolution FDM and SLA resin 3D printing, custom enclosures, lithophanes, and prototypes.', is_active: true },
-  { id: 'c1000000-0000-0000-0000-000000000007', name: 'Prototype / Project Development & Training', slug: 'prototype-project-development-and-training', tagline: 'Academic & Industry Prototypes', description: 'Custom prototype engineering, R&D build services, final-year academic projects, and hands-on technical training.', is_active: true }
-];
-
   const loadCategories = useCallback(async () => {
     setIsLoading(true);
     setError('');
@@ -139,16 +129,11 @@ const DEFAULT_7_CATEGORIES = [
       if (search) query = query.ilike('name', `%${search}%`);
       const { data, error: err } = await query;
       if (err) throw err;
-      
-      const approvedSlugs = new Set(DEFAULT_7_CATEGORIES.map(c => c.slug));
-      const filtered = (data ?? []).filter(c => approvedSlugs.has(c.slug));
-      if (filtered.length < DEFAULT_7_CATEGORIES.length && !search) {
-        setCategories(DEFAULT_7_CATEGORIES);
-      } else {
-        setCategories(filtered);
-      }
-    } catch (err) {
-      setCategories(DEFAULT_7_CATEGORIES);
+
+      setCategories(data ?? []);
+    } catch {
+      setError('Failed to load categories.');
+      setCategories([]);
     } finally {
       setIsLoading(false);
     }

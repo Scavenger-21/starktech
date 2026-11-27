@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, Phone, MapPin, Globe, Code, Share2 } from 'lucide-react';
+import { Mail, Phone, MapPin } from 'lucide-react';
 
 export default function Footer({ onOpenProjectWizard }) {
   return (
@@ -23,18 +23,6 @@ export default function Footer({ onOpenProjectWizard }) {
             <p className="text-xs text-white/70 leading-relaxed max-w-sm">
               Custom Drones, Satellite Ground Stations, Laser Engraving, Automation Works, Components Sourcing &amp; 3D Printing Services.
             </p>
-
-            <div className="pt-2 flex items-center gap-3">
-              <a href="#" aria-label="Global" className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:bg-[#5E6F52] hover:text-white transition-colors">
-                <Globe className="w-4 h-4" />
-              </a>
-              <a href="#" aria-label="Code" className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:bg-[#5E6F52] hover:text-white transition-colors">
-                <Code className="w-4 h-4" />
-              </a>
-              <a href="#" aria-label="Share" className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:bg-[#5E6F52] hover:text-white transition-colors">
-                <Share2 className="w-4 h-4" />
-              </a>
-            </div>
           </div>
 
           {/* Column 1: Services */}
@@ -84,9 +72,9 @@ export default function Footer({ onOpenProjectWizard }) {
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-[11px] text-white/50 gap-4">
           <p>© {new Date().getFullYear()} STARX LABS. All Rights Reserved.</p>
           <div className="flex items-center gap-6">
-            <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
-            <a href="#" className="hover:text-white transition-colors">CAD Security</a>
+            <span>Privacy Policy</span>
+            <span>Terms of Service</span>
+            <span>CAD Security</span>
           </div>
         </div>
 

@@ -1,13 +1,49 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.112.3';
 
-function getCorsHeaders(req: Request) {
-  const allowedOrigin = Deno.env.get('ALLOWED_ORIGIN');
+const LOCAL_DEV_ORIGINS = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:4173',
+  'http://localhost:4174',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:5174',
+  'http://127.0.0.1:4173',
+  'http://127.0.0.1:4174',
+];
+
+function getAllowedOrigins(): Set<string> {
+  const configured = (Deno.env.get('ALLOWED_ORIGIN') || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  return new Set(configured.length > 0 ? configured : LOCAL_DEV_ORIGINS);
+}
+
+function getCorsHeaders(req: Request): { headers: Record<string, string>; originAllowed: boolean } {
   const requestOrigin = req.headers.get('origin');
-  const origin = allowedOrigin || requestOrigin || '*';
-  return {
-    'Access-Control-Allow-Origin': origin,
+  const baseHeaders: Record<string, string> = {
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  };
+
+  if (!requestOrigin) {
+    // Non-browser / server-to-server request with no Origin header; never emit '*'
+    return { headers: baseHeaders, originAllowed: true };
+  }
+
+  const allowedOrigins = getAllowedOrigins();
+  if (!allowedOrigins.has(requestOrigin)) {
+    return { headers: baseHeaders, originAllowed: false };
+  }
+
+  return {
+    headers: {
+      ...baseHeaders,
+      'Access-Control-Allow-Origin': requestOrigin,
+      Vary: 'Origin',
+    },
+    originAllowed: true,
   };
 }
 
@@ -22,7 +58,13 @@ const ALLOWED_FULFILLMENT_TRANSITIONS: Record<string, string[]> = {
 };
 
 serve(async (req) => {
-  const corsHeaders = getCorsHeaders(req);
+  const { headers: corsHeaders, originAllowed } = getCorsHeaders(req);
+  if (!originAllowed) {
+    return new Response(
+      JSON.stringify({ error: 'Origin not allowed' }),
+      { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
