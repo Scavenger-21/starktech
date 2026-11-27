@@ -143,7 +143,7 @@ export async function getProducts() {
   return productsData.map((p) => normalizeProduct(p, variantsMap[p.id] || []));
 }
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Fetch a single product by its slug or ID from Supabase.

@@ -10,6 +10,7 @@ import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
 import { useCart } from '../context/CartContext';
 import { getProducts, getCategories } from '../lib/catalog';
+import { searchProducts } from '../lib/search';
 import { Search, SlidersHorizontal, X, Box, RotateCcw, AlertCircle } from 'lucide-react';
 
 export default function ProductsPage() {
@@ -77,17 +78,10 @@ export default function ProductsPage() {
       );
     }
 
-    // 2. Search Query Filter
-    if (searchQuery && searchQuery.trim() !== '') {
-      const query = searchQuery.trim().toLowerCase();
-      result = result.filter((p) => {
-        const matchName = p.name.toLowerCase().includes(query);
-        const matchCat = p.category ? p.category.toLowerCase().includes(query) : false;
-        const matchSub = p.subCategory ? p.subCategory.toLowerCase().includes(query) : false;
-        const matchDesc = p.description ? p.description.toLowerCase().includes(query) : false;
-        const matchSpecs = p.specs ? p.specs.some((s) => s.toLowerCase().includes(query)) : false;
-        return matchName || matchCat || matchSub || matchDesc || matchSpecs;
-      });
+    // 2. Search Query Filter (shared ranked + alias-aware searchProducts)
+    const hasSearchQuery = Boolean(searchQuery && searchQuery.trim() !== '');
+    if (hasSearchQuery) {
+      result = searchProducts(result, searchQuery);
     }
 
     // 3. Max Price Filter
@@ -95,24 +89,26 @@ export default function ProductsPage() {
       result = result.filter((p) => p.price <= priceMaxNum);
     }
 
-    // 4. Sorting
-    switch (sortParam) {
-      case 'price-low':
-        result.sort((a, b) => a.price - b.price);
-        break;
-      case 'price-high':
-        result.sort((a, b) => b.price - a.price);
-        break;
-      case 'name-az':
-        result.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case 'name-za':
-        result.sort((a, b) => b.name.localeCompare(a.name));
-        break;
-      case 'featured':
-      default:
-        result.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
-        break;
+    // 4. Sorting (preserve search relevance when sortParam is 'featured' with active query)
+    if (!(hasSearchQuery && sortParam === 'featured')) {
+      switch (sortParam) {
+        case 'price-low':
+          result.sort((a, b) => a.price - b.price);
+          break;
+        case 'price-high':
+          result.sort((a, b) => b.price - a.price);
+          break;
+        case 'name-az':
+          result.sort((a, b) => a.name.localeCompare(b.name));
+          break;
+        case 'name-za':
+          result.sort((a, b) => b.name.localeCompare(a.name));
+          break;
+        case 'featured':
+        default:
+          result.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+          break;
+      }
     }
 
     return result;

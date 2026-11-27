@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { UUID_REGEX } from '../lib/catalog';
 import { useAuth } from './AuthContext';
 
 // ---------------------------------------------------------------------------
@@ -120,8 +121,8 @@ export function OrderProvider({ children }) {
       if (local) return local;
 
       // 2. If unauthenticated guest: allow scoped UUID-only guest lookup
+      const isUuid = UUID_REGEX.test(orderIdOrNumber);
       if (!userId) {
-        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderIdOrNumber);
         if (!isUuid) return null;
 
         try {
@@ -137,14 +138,20 @@ export function OrderProvider({ children }) {
 
       // 3. Authenticated user direct query (enforced by RLS auth.uid() = user_id)
       try {
-        const { data, error: err } = await supabase
+        let query = supabase
           .from('orders')
           .select(`
             *,
             order_items (*)
-          `)
-          .or(`id.eq.${orderIdOrNumber},order_number.eq.${orderIdOrNumber}`)
-          .maybeSingle();
+          `);
+
+        if (isUuid) {
+          query = query.or(`id.eq.${orderIdOrNumber},order_number.eq.${orderIdOrNumber}`);
+        } else {
+          query = query.eq('order_number', orderIdOrNumber);
+        }
+
+        const { data, error: err } = await query.maybeSingle();
 
         if (err || !data) {
           return null;

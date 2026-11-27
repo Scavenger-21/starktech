@@ -1535,3 +1535,60 @@ test('39. Catalog UUID Guard & Non-UUID Slug Lookup Contract', () => {
   assert.equal(UUID_REGEX.test('p1'), false);
 });
 
+test('40. OrderContext UUID vs Order Number Lookup Query Routing', () => {
+  const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  function buildOrderLookupFilter(orderIdOrNumber) {
+    if (UUID_REGEX.test(orderIdOrNumber)) {
+      return { mode: 'or', filter: `id.eq.${orderIdOrNumber},order_number.eq.${orderIdOrNumber}` };
+    }
+    return { mode: 'order_number', filter: `order_number.eq.${orderIdOrNumber}` };
+  }
+
+  const uuidLookup = buildOrderLookupFilter('550e8400-e29b-41d4-a716-446655440000');
+  assert.equal(uuidLookup.mode, 'or');
+
+  const orderNumLookup = buildOrderLookupFilter('ST-2026-12345');
+  assert.equal(orderNumLookup.mode, 'order_number');
+  assert.equal(orderNumLookup.filter, 'order_number.eq.ST-2026-12345');
+});
+
+test('41. ProductsPage Search Parity (Abbreviations, Empty Search & Category Filtering)', () => {
+  function applyProductsFilters(products, { category = 'All', search = '' }) {
+    let result = [...products];
+    if (category && category !== 'All') {
+      const catLower = category.toLowerCase();
+      result = result.filter(
+        (p) => p.category && p.category.toLowerCase().includes(catLower)
+      );
+    }
+    if (search && search.trim() !== '') {
+      result = searchProducts(result, search);
+    }
+    return result;
+  }
+
+  // 1. Abbreviation search ('rpi', 'psu') matches consistently with SearchModal
+  const rpiResults = applyProductsFilters(SEARCH_FIXTURE_PRODUCTS, { search: 'rpi' });
+  assert.equal(rpiResults.length, 1);
+  assert.equal(rpiResults[0].id, 'p8');
+
+  const psuResults = applyProductsFilters(SEARCH_FIXTURE_PRODUCTS, { search: 'psu' });
+  assert.equal(psuResults.length, 1);
+  assert.equal(psuResults[0].id, 'p16');
+
+  // 2. Empty search preserves all category-filtered items
+  const emptyWithCat = applyProductsFilters(SEARCH_FIXTURE_PRODUCTS, {
+    category: '3D Printing Services',
+    search: '   ',
+  });
+  assert.equal(emptyWithCat.length, 3);
+
+  // 3. Combined category filter + abbreviation search
+  const scopedRpi = applyProductsFilters(SEARCH_FIXTURE_PRODUCTS, {
+    category: 'Automation Works',
+    search: 'rpi',
+  });
+  assert.equal(scopedRpi.length, 0);
+});
+
