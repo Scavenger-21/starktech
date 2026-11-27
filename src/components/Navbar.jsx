@@ -91,13 +91,13 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
           <Link 
             to="/" 
             onClick={(e) => handleNavClick(e, '#hero')}
-            className="flex items-center gap-2.5 group"
+            className="flex items-center gap-3 group shrink-0"
           >
-            <div className="w-9 h-9 rounded-full overflow-hidden bg-black flex items-center justify-center shadow-xs border border-[#1F2933]/15 group-hover:scale-105 transition-transform duration-300">
+            <div className="w-11 h-11 sm:w-[49px] sm:h-[49px] rounded-full overflow-hidden bg-black flex items-center justify-center shadow-xs border border-[#1F2933]/15 shrink-0 group-hover:scale-105 transition-transform duration-300">
               <img src="/logo-square.png" alt="STARX LABS" className="w-full h-full object-cover" />
             </div>
             <div className="flex flex-col justify-center">
-              <span className="font-serif tracking-tight text-xl font-normal text-[#1F2933]">STARX LABS</span>
+              <span className="font-serif tracking-tight text-xl font-normal text-[#1F2933] leading-none">STARX LABS</span>
             </div>
           </Link>
 

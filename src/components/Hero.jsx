@@ -1,188 +1,390 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 
-export default function Hero({ onBrowseCollection }) {
+const HERO_CARDS = {
+  keychain: {
+    src: '/images/keychain.png',
+    alt: 'Custom Engraved Wooden Keychain',
+    enterDelay: '460ms',
+    floatDuration: '6.6s',
+    floatDelay: '-1.2s',
+    depth: '6px',
+  },
+  treeLamp: {
+    src: '/images/tree_lamp.png',
+    alt: 'Lithophane Tree Lamp',
+    enterDelay: '280ms',
+    floatDuration: '7.6s',
+    floatDelay: '-2.8s',
+    depth: '10px',
+  },
+  coupleFrame: {
+    src: '/images/couple_frame.png',
+    alt: 'Couple Lithophane Photo Frame',
+    enterDelay: '340ms',
+    floatDuration: '6.9s',
+    floatDelay: '-0.6s',
+    depth: '5px',
+  },
+  porscheModel: {
+    src: '/images/porsche_model.png',
+    alt: 'Porsche 911 GT3 RS Model',
+    enterDelay: '400ms',
+    floatDuration: '7.9s',
+    floatDelay: '-3.7s',
+    depth: '8px',
+  },
+  esp32Board: {
+    src: '/images/esp32_board.png',
+    alt: 'ESP32 Microcontroller Board',
+    enterDelay: '360ms',
+    floatDuration: '7.2s',
+    floatDelay: '-4.4s',
+    depth: '9px',
+  },
+  arduinoRobot: {
+    src: '/images/arduino_robot.png',
+    alt: 'Autonomous Arduino Robot',
+    enterDelay: '500ms',
+    floatDuration: '6.4s',
+    floatDelay: '-2.1s',
+    depth: '6px',
+  },
+};
+
+function HeroProductCard({ card, wrapperClassName = '', className = '', imgClassName = '' }) {
   return (
-    <section id="hero" className="relative pt-20 pb-8 sm:pt-22 sm:pb-10 lg:pt-24 lg:pb-12 xl:pt-26 xl:pb-14 overflow-hidden bg-[#F8F7F4]">
-      {/* Background Soft Glow */}
-      <div className="absolute top-10 left-1/2 -translate-x-1/2 w-full max-w-6xl h-72 bg-gradient-to-tr from-[#5E6F52]/8 via-transparent to-[#B08D57]/6 blur-3xl pointer-events-none rounded-full" />
+    <div
+      className={`hero-parallax ${wrapperClassName}`}
+      style={{ '--depth': card.depth }}
+    >
+      <div
+        className="hero-float"
+        style={{
+          '--float-duration': card.floatDuration,
+          '--float-delay': card.floatDelay,
+        }}
+      >
+        <div
+          className={`hero-card-enter group relative overflow-hidden bg-white border border-[#E6E4DF] shadow-soft hover:shadow-[0_20px_38px_-12px_rgba(31,41,51,0.14)] hover:border-[#5E6F52]/40 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 ${className}`}
+          style={{ animationDelay: card.enterDelay }}
+        >
+          <img
+            src={card.src}
+            alt={card.alt}
+            className={`w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.045] ${imgClassName}`}
+          />
+          {/* Subtle editorial light sheen on hover */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HeroCtaButton({ onClick, className = '', iconClassName = '' }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`group relative overflow-hidden btn-pill-accent shadow-xs hover:shadow-[0_12px_24px_-6px_rgba(94,111,82,0.45)] active:scale-[0.97] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer inline-flex items-center gap-2 ${className}`}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out bg-gradient-to-r from-transparent via-white/20 to-transparent"
+      />
+      <span className="relative z-10">Browse Collection</span>
+      <ArrowRight
+        className={`relative z-10 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1 ${iconClassName}`}
+      />
+    </button>
+  );
+}
+
+export default function Hero({ onBrowseCollection }) {
+  const sectionRef = useRef(null);
+  const headerRef = useRef(null);
+  const collageRef = useRef(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
+
+    let rafId = null;
+    let targetPx = 0;
+    let targetPy = 0;
+    let currentPx = 0;
+    let currentPy = 0;
+
+    const applyParallax = () => {
+      currentPx += (targetPx - currentPx) * 0.14;
+      currentPy += (targetPy - currentPy) * 0.14;
+
+      section.style.setProperty('--px', currentPx.toFixed(4));
+      section.style.setProperty('--py', currentPy.toFixed(4));
+
+      if (Math.abs(targetPx - currentPx) > 0.002 || Math.abs(targetPy - currentPy) > 0.002) {
+        rafId = window.requestAnimationFrame(applyParallax);
+      } else {
+        rafId = null;
+      }
+    };
+
+    const handlePointerMove = (e) => {
+      if (!hasFinePointer) return;
+      const rect = section.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      targetPx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      targetPy = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(applyParallax);
+      }
+    };
+
+    const handlePointerLeave = () => {
+      if (!hasFinePointer) return;
+      targetPx = 0;
+      targetPy = 0;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(applyParallax);
+      }
+    };
+
+    let scrollRaf = null;
+    const handleScroll = () => {
+      if (scrollRaf) return;
+      scrollRaf = window.requestAnimationFrame(() => {
+        scrollRaf = null;
+        const rect = section.getBoundingClientRect();
+        const progress = Math.min(1, Math.max(0, -rect.top / Math.max(rect.height * 0.75, 1)));
+
+        if (headerRef.current) {
+          headerRef.current.style.transform = `translate3d(0, ${(progress * -10).toFixed(2)}px, 0)`;
+          headerRef.current.style.opacity = `${(1 - progress * 0.25).toFixed(3)}`;
+        }
+        if (collageRef.current) {
+          collageRef.current.style.transform = `translate3d(0, ${(progress * 10).toFixed(2)}px, 0)`;
+        }
+      });
+    };
+
+    if (hasFinePointer) {
+      section.addEventListener('pointermove', handlePointerMove, { passive: true });
+      section.addEventListener('pointerleave', handlePointerLeave, { passive: true });
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
+    return () => {
+      if (hasFinePointer) {
+        section.removeEventListener('pointermove', handlePointerMove);
+        section.removeEventListener('pointerleave', handlePointerLeave);
+      }
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (scrollRaf) window.cancelAnimationFrame(scrollRaf);
+    };
+  }, []);
+
+  return (
+    <section
+      ref={sectionRef}
+      id="hero"
+      className="relative pt-22 pb-8 sm:pt-24 sm:pb-10 lg:pt-26 lg:pb-12 overflow-hidden bg-[#F8F7F4]"
+    >
+      {/* Subtle Architectural Drafting Dot-Grid */}
+      <div
+        aria-hidden="true"
+        className="hero-drafting-grid absolute inset-0 pointer-events-none"
+      />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        
         {/* ================================================================ */}
-        {/* Centered Editorial Header: Eyebrow + Headline                     */}
+        {/* Contained Split Editorial Hero Surface                           */}
         {/* ================================================================ */}
-        <div className="flex flex-col items-center text-center max-w-4xl mx-auto mb-4 sm:mb-5 lg:mb-6">
-          
-          {/* STARX LABS Eyebrow — Positioned close to navbar with tight margin */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E6E4DF] text-[11px] font-bold tracking-widest uppercase text-[#5E6F52] shadow-xs mb-2.5 sm:mb-3 animate-hero-text">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#5E6F52] animate-pulse" />
-            <span>STARX LABS</span>
-          </div>
+        <div className="relative rounded-[28px] sm:rounded-[36px] bg-[#F3F1EC]/85 border border-[#E6E4DF] shadow-soft px-5 py-7 sm:px-9 sm:py-10 lg:px-12 lg:py-12 xl:px-14 xl:py-14 overflow-hidden">
+          {/* Background Soft Breathing Aura */}
+          <div
+            aria-hidden="true"
+            className="hero-ambient-aura absolute -top-12 left-1/2 -translate-x-1/2 w-[110%] h-80 bg-gradient-to-tr from-[#5E6F52]/10 via-[#B08D57]/6 to-[#5E6F52]/8 blur-3xl pointer-events-none rounded-full"
+          />
 
-          {/* Centered Editorial Heading — Prominent with optimized line height */}
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] xl:text-[3.75rem] font-serif font-normal text-[#1F2933] leading-[1.12] tracking-tight animate-hero-text">
-            Where Ideas <br className="hidden sm:inline" />
-            <span className="italic text-[#5E6F52]">Take Physical Form.</span>
-          </h1>
+          {/* Delicate Architectural Arc */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 800 500"
+            fill="none"
+            className="pointer-events-none absolute -left-16 -bottom-24 w-[520px] h-[340px] opacity-60 hidden md:block"
+          >
+            <circle cx="240" cy="300" r="240" stroke="#E6E4DF" strokeWidth="1" />
+            <circle cx="240" cy="300" r="170" stroke="#E6E4DF" strokeWidth="0.75" strokeDasharray="4 6" />
+          </svg>
 
-        </div>
-
-        {/* ================================================================ */}
-        {/* DESKTOP & TABLET LAYOUT (md & lg screens):                       */}
-        {/* Viewport-optimized 6-Item Staggered Collage + Centered CTA       */}
-        {/* ================================================================ */}
-        <div className="hidden md:grid grid-cols-6 gap-2.5 lg:gap-3.5 xl:gap-4 items-start max-w-5xl xl:max-w-6xl mx-auto animate-hero-visual">
-          
-          {/* Card 1: Keychain (Left Section - Outer) */}
-          <div className="group relative rounded-2xl xl:rounded-3xl overflow-hidden bg-white border border-[#E6E4DF] shadow-soft hover:shadow-md h-44 lg:h-[210px] xl:h-[240px] md:mt-3 lg:mt-5 transition-all duration-300 hover:-translate-y-1">
-            <img 
-              src="/images/keychain.png" 
-              alt="Custom Engraved Wooden Keychain"
-              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-            />
-          </div>
-
-          {/* Card 2: Lithophane Tree Lamp (Left Section - Tall Inner Pillar) */}
-          <div className="group relative rounded-2xl xl:rounded-3xl overflow-hidden bg-white border border-[#E6E4DF] shadow-soft hover:shadow-md h-56 lg:h-[280px] xl:h-[320px] transition-all duration-300 hover:-translate-y-1">
-            <img 
-              src="/images/tree_lamp.png" 
-              alt="Lithophane Tree Lamp"
-              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-            />
-          </div>
-
-          {/* Cards 3 & 4: Central Showcase Group + CTA Button */}
-          <div className="col-span-2 flex flex-col items-center">
-            <div className="grid grid-cols-2 gap-2.5 lg:gap-3.5 xl:gap-4 w-full">
-              {/* Card 3: Couple Photo Frame */}
-              <div className="group relative rounded-2xl xl:rounded-3xl overflow-hidden bg-white border border-[#E6E4DF] shadow-soft hover:shadow-md h-40 lg:h-[195px] xl:h-[225px] transition-all duration-300 hover:-translate-y-1">
-                <img 
-                  src="/images/couple_frame.png" 
-                  alt="Couple Lithophane Photo Frame"
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-                />
-              </div>
-
-              {/* Card 4: Porsche Scale Model */}
-              <div className="group relative rounded-2xl xl:rounded-3xl overflow-hidden bg-white border border-[#E6E4DF] shadow-soft hover:shadow-md h-40 lg:h-[195px] xl:h-[225px] transition-all duration-300 hover:-translate-y-1">
-                <img 
-                  src="/images/porsche_model.png" 
-                  alt="Porsche 911 GT3 RS Model"
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-                />
-              </div>
-            </div>
-
-            {/* Existing Primary CTA Button - Positioned beneath central image group */}
-            <div className="pt-3 lg:pt-3.5 flex justify-center w-full">
-              <button 
-                type="button"
-                onClick={onBrowseCollection}
-                className="btn-pill-accent text-xs lg:text-sm py-2 lg:py-2.5 font-semibold px-6 lg:px-7 shadow-xs hover:shadow-md cursor-pointer inline-flex items-center gap-2"
-              >
-                <span>Browse Collection</span>
-                <ArrowRight className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Card 5: ESP32 Development Board (Right Section - Tall Inner Pillar) */}
-          <div className="group relative rounded-2xl xl:rounded-3xl overflow-hidden bg-white border border-[#E6E4DF] shadow-soft hover:shadow-md h-56 lg:h-[280px] xl:h-[320px] transition-all duration-300 hover:-translate-y-1">
-            <img 
-              src="/images/esp32_board.png" 
-              alt="ESP32 Microcontroller Board"
-              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-            />
-          </div>
-
-          {/* Card 6: Arduino Robot (Right Section - Outer) */}
-          <div className="group relative rounded-2xl xl:rounded-3xl overflow-hidden bg-white border border-[#E6E4DF] shadow-soft hover:shadow-md h-44 lg:h-[210px] xl:h-[240px] md:mt-3 lg:mt-5 transition-all duration-300 hover:-translate-y-1">
-            <img 
-              src="/images/arduino_robot.png" 
-              alt="Autonomous Arduino Robot"
-              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
-            />
-          </div>
-
-        </div>
-
-        {/* ================================================================ */}
-        {/* MOBILE LAYOUT (< md screens):                                    */}
-        {/* Compact, Intentional 3-Column Collage + Centered CTA             */}
-        {/* ================================================================ */}
-        <div className="md:hidden flex flex-col items-center animate-hero-visual">
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full max-w-lg mx-auto">
-            
-            {/* Left Column (Lamp + Keychain) */}
-            <div className="flex flex-col gap-2 sm:gap-3">
-              <div className="group relative rounded-xl sm:rounded-2xl overflow-hidden bg-white border border-[#E6E4DF] shadow-soft h-34 sm:h-40">
-                <img 
-                  src="/images/tree_lamp.png" 
-                  alt="Lithophane Tree Lamp"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="group relative rounded-xl sm:rounded-2xl overflow-hidden bg-white border border-[#E6E4DF] shadow-soft h-26 sm:h-32">
-                <img 
-                  src="/images/keychain.png" 
-                  alt="Custom Engraved Wooden Keychain"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-
-            {/* Center Column (Couple Frame + Porsche Model) */}
-            <div className="flex flex-col gap-2 sm:gap-3">
-              <div className="group relative rounded-xl sm:rounded-2xl overflow-hidden bg-white border border-[#E6E4DF] shadow-soft h-30 sm:h-36">
-                <img 
-                  src="/images/couple_frame.png" 
-                  alt="Couple Lithophane Photo Frame"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="group relative rounded-xl sm:rounded-2xl overflow-hidden bg-white border border-[#E6E4DF] shadow-soft h-30 sm:h-36">
-                <img 
-                  src="/images/porsche_model.png" 
-                  alt="Porsche 911 GT3 RS Model"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-
-            {/* Right Column (ESP32 Board + Arduino Robot) */}
-            <div className="flex flex-col gap-2 sm:gap-3">
-              <div className="group relative rounded-xl sm:rounded-2xl overflow-hidden bg-white border border-[#E6E4DF] shadow-soft h-34 sm:h-40">
-                <img 
-                  src="/images/esp32_board.png" 
-                  alt="ESP32 Microcontroller Board"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="group relative rounded-xl sm:rounded-2xl overflow-hidden bg-white border border-[#E6E4DF] shadow-soft h-26 sm:h-32">
-                <img 
-                  src="/images/arduino_robot.png" 
-                  alt="Autonomous Arduino Robot"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-
-          </div>
-
-          {/* Primary CTA Button on Mobile */}
-          <div className="pt-4 sm:pt-5 flex justify-center w-full">
-            <button 
-              type="button"
-              onClick={onBrowseCollection}
-              className="btn-pill-accent text-xs sm:text-sm py-2.5 sm:py-3 font-semibold px-7 sm:px-8 shadow-xs hover:shadow-md cursor-pointer inline-flex items-center gap-2"
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-6 lg:gap-10 xl:gap-12 items-center">
+            {/* ============================================================== */}
+            {/* LEFT COLUMN: Brand Badge + Left-Aligned Headline + CTA         */}
+            {/* ============================================================== */}
+            <div
+              ref={headerRef}
+              className="md:col-span-5 lg:col-span-5 flex flex-col items-start text-left transition-opacity duration-200"
             >
-              <span>Browse Collection</span>
-              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            </button>
+              {/* STARX LABS Eyebrow */}
+              <div
+                className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-[#E6E4DF] text-[11px] font-bold tracking-widest uppercase text-[#5E6F52] shadow-xs mb-4 sm:mb-5 animate-hero-text"
+                style={{ animationDelay: '40ms' }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#5E6F52] animate-pulse" />
+                <span>STARX LABS</span>
+              </div>
+
+              {/* Left-Aligned Editorial Heading — Staggered Word & Line Reveal */}
+              <h1 className="text-[2rem] sm:text-[2.5rem] md:text-[2.25rem] lg:text-[2.95rem] xl:text-[3.4rem] font-serif font-normal text-[#1F2933] leading-[1.1] tracking-tight">
+                <span className="italic text-[#5E6F52]">
+                  <span className="inline-block overflow-hidden align-bottom pb-1 pr-1">
+                    <span className="hero-word-italic" style={{ animationDelay: '100ms' }}>
+                      Transforming
+                    </span>
+                  </span>{' '}
+                  <span className="inline-block overflow-hidden align-bottom pb-1 pr-1">
+                    <span className="hero-word-italic" style={{ animationDelay: '170ms' }}>
+                      Ideas
+                    </span>
+                  </span>
+                </span>{' '}
+                <span className="inline-block overflow-hidden align-bottom pb-1">
+                  <span className="hero-word" style={{ animationDelay: '240ms' }}>
+                    into
+                  </span>
+                </span>{' '}
+                <span className="inline-block overflow-hidden align-bottom pb-1">
+                  <span className="hero-word" style={{ animationDelay: '310ms' }}>
+                    Reality
+                  </span>
+                </span>{' '}
+                <span className="inline-block overflow-hidden align-bottom pb-1">
+                  <span className="hero-word" style={{ animationDelay: '380ms' }}>
+                    Through
+                  </span>
+                </span>{' '}
+                <span className="italic text-[#5E6F52]">
+                  <span className="inline-block overflow-hidden align-bottom pb-1 pr-1">
+                    <span className="hero-word-italic" style={{ animationDelay: '450ms' }}>
+                      Innovation
+                    </span>
+                  </span>
+                </span>
+              </h1>
+
+              {/* Existing Primary CTA Button — Repositioned beneath left headline */}
+              <div
+                className="pt-6 sm:pt-7 flex justify-start animate-hero-text"
+                style={{ animationDelay: '480ms' }}
+              >
+                <HeroCtaButton
+                  onClick={onBrowseCollection}
+                  className="text-xs sm:text-sm py-2.5 sm:py-3 font-semibold px-6 sm:px-7"
+                  iconClassName="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                />
+              </div>
+            </div>
+
+            {/* ============================================================== */}
+            {/* RIGHT COLUMN (Desktop & Tablet): Layered 6-Image Composition   */}
+            {/* ============================================================== */}
+            <div
+              ref={collageRef}
+              className="hidden md:grid md:col-span-7 lg:col-span-7 grid-cols-12 gap-2.5 lg:gap-3.5 xl:gap-4 items-center"
+            >
+              {/* Left Sub-column: Couple Frame + Keychain */}
+              <div className="col-span-4 flex flex-col gap-2.5 lg:gap-3.5 pt-4 lg:pt-6">
+                <HeroProductCard
+                  card={HERO_CARDS.coupleFrame}
+                  className="rounded-2xl xl:rounded-3xl h-28 lg:h-36 xl:h-40"
+                />
+                <HeroProductCard
+                  card={HERO_CARDS.keychain}
+                  className="rounded-2xl xl:rounded-3xl h-32 lg:h-40 xl:h-44"
+                />
+              </div>
+
+              {/* Center Focal Column: Tall Tree Lamp + Layered Overlapping Porsche Model */}
+              <div className="col-span-4 flex flex-col items-stretch">
+                <HeroProductCard
+                  card={HERO_CARDS.treeLamp}
+                  wrapperClassName="relative z-10"
+                  className="rounded-2xl xl:rounded-3xl h-48 lg:h-60 xl:h-68 shadow-md"
+                />
+                <HeroProductCard
+                  card={HERO_CARDS.porscheModel}
+                  wrapperClassName="relative z-20 -mt-4 lg:-mt-5 ml-3 lg:ml-4"
+                  className="rounded-2xl xl:rounded-3xl h-26 lg:h-32 xl:h-36 ring-4 ring-[#F3F1EC] shadow-md"
+                />
+              </div>
+
+              {/* Right Sub-column: Tall ESP32 Board + Arduino Robot */}
+              <div className="col-span-4 flex flex-col gap-2.5 lg:gap-3.5 pb-4 lg:pb-6">
+                <HeroProductCard
+                  card={HERO_CARDS.esp32Board}
+                  className="rounded-2xl xl:rounded-3xl h-38 lg:h-48 xl:h-54"
+                />
+                <HeroProductCard
+                  card={HERO_CARDS.arduinoRobot}
+                  className="rounded-2xl xl:rounded-3xl h-28 lg:h-36 xl:h-40"
+                />
+              </div>
+            </div>
+
+            {/* ============================================================== */}
+            {/* MOBILE LAYOUT (< md): Reorganized 6-Image Layered Mosaic       */}
+            {/* ============================================================== */}
+            <div className="md:hidden grid grid-cols-3 gap-2.5 w-full">
+              {/* Left Column */}
+              <div className="flex flex-col gap-2.5 pt-2">
+                <HeroProductCard
+                  card={HERO_CARDS.coupleFrame}
+                  className="rounded-xl h-28 sm:h-32"
+                />
+                <HeroProductCard
+                  card={HERO_CARDS.keychain}
+                  className="rounded-xl h-28 sm:h-32"
+                />
+              </div>
+
+              {/* Center Focal Column */}
+              <div className="flex flex-col">
+                <HeroProductCard
+                  card={HERO_CARDS.treeLamp}
+                  wrapperClassName="relative z-10"
+                  className="rounded-xl h-36 sm:h-44 shadow-md"
+                />
+                <HeroProductCard
+                  card={HERO_CARDS.porscheModel}
+                  wrapperClassName="relative z-20 -mt-3 ml-1.5"
+                  className="rounded-xl h-24 sm:h-28 ring-2 ring-[#F3F1EC] shadow-md"
+                />
+              </div>
+
+              {/* Right Column */}
+              <div className="flex flex-col gap-2.5 pb-2">
+                <HeroProductCard
+                  card={HERO_CARDS.esp32Board}
+                  className="rounded-xl h-32 sm:h-36"
+                />
+                <HeroProductCard
+                  card={HERO_CARDS.arduinoRobot}
+                  className="rounded-xl h-24 sm:h-28"
+                />
+              </div>
+            </div>
           </div>
         </div>
-
       </div>
     </section>
   );

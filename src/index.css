@@ -168,6 +168,126 @@
   animation-delay: 150ms;
 }
 
+/* ==========================================================================
+   Hero Editorial Motion System
+   ========================================================================== */
+@keyframes heroWordReveal {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroBlurWordReveal {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes heroCardEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes heroFloat {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes heroAmbientDrift {
+  0% {
+    transform: translate3d(-50%, 0, 0) scale(1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-50%, 8px, 0) scale(1.04);
+    opacity: 1;
+  }
+}
+
+.hero-word {
+  display: inline-block;
+  animation: heroWordReveal 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.hero-word-italic {
+  display: inline-block;
+  animation: heroBlurWordReveal 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.hero-card-enter {
+  animation: heroCardEnter 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.hero-float {
+  animation: heroFloat var(--float-duration, 7s) ease-in-out var(--float-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.hero-parallax {
+  transform: translate3d(
+    calc(var(--px, 0) * var(--depth, 0px)),
+    calc(var(--py, 0) * var(--depth, 0px)),
+    0
+  );
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.hero-ambient-aura {
+  animation: heroAmbientDrift 14s ease-in-out infinite alternate;
+}
+
+.hero-drafting-grid {
+  background-image: radial-gradient(rgba(31, 41, 51, 0.085) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 42%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 42%, #000 35%, transparent 100%);
+}
+
+@keyframes heroFloatMobile {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-parallax {
+    transform: none !important;
+  }
+
+  .hero-float {
+    animation-name: heroFloatMobile;
+  }
+}
+
 .delay-100 { animation-delay: 100ms; }
 .delay-200 { animation-delay: 200ms; }
 .delay-300 { animation-delay: 300ms; }
@@ -182,6 +302,10 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .hero-parallax {
+    transform: none !important;
   }
 }
 
