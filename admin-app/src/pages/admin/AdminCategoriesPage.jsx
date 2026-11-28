@@ -46,7 +46,7 @@ function CategoryFormModal({ category, onClose, onSaved }) {
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#E8E6E0]">
           <h2 className="text-sm font-semibold text-[#172330]">{isEdit ? 'Edit Category' : 'New Category'}</h2>
           <button onClick={onClose} className="p-1 rounded text-[#6B7280] hover:text-[#172330] hover:bg-[#F7F7F4] transition-colors">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12"/></svg>
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
         <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
@@ -107,14 +107,14 @@ function ConfirmDialog({ message, onConfirm, onCancel, busy }) {
 
 // ── Admin Categories Page ─────────────────────────────────────────────────────
 export default function AdminCategoriesPage() {
-  const [categories, setCategories]   = useState([]);
-  const [isLoading, setIsLoading]     = useState(true);
-  const [error, setError]             = useState('');
-  const [search, setSearch]           = useState('');
-  const [modal, setModal]             = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [modal, setModal] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleteBusy, setDeleteBusy]   = useState(false);
-  const [toast, setToast]             = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [toast, setToast] = useState('');
 
   const showToast = (msg) => {
     setToast(msg);
@@ -192,22 +192,22 @@ export default function AdminCategoriesPage() {
             <p className="text-xs text-[#6B7280] mt-0.5">{categories.length} product categories defined</p>
           </div>
           <button onClick={() => setModal('create')} className="admin-btn-primary self-start sm:self-auto">
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 4v16m8-8H4"/></svg>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 4v16m8-8H4" /></svg>
             Add Category
           </button>
         </div>
 
         {/* Search */}
         <div className="relative max-w-md">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          <svg className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input
             type="search"
             placeholder="Search categories by name…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="admin-input w-full pl-9"
+            className="admin-input w-full pl-10 pr-3"
           />
         </div>
 

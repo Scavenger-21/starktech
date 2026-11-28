@@ -8,7 +8,7 @@ import SearchModal from '../components/SearchModal';
 import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
 import { useCart } from '../context/CartContext';
-import { getCategories, getProducts } from '../lib/catalog';
+import { getCategories, getProducts, countProductsByCategory } from '../lib/catalog';
 import { categories as rawCategories } from '../data/categories';
 import { ArrowRight, Grid, Sparkles, Cpu, CircuitBoard, Gift, Zap, Box, AlertCircle } from 'lucide-react';
 
@@ -49,14 +49,9 @@ export default function CategoriesPage() {
     loadData();
   }, []);
 
-  // Helper to dynamically count products per category
-  const getProductCount = (catSlug) => {
-    return allProducts.filter(
-      (p) =>
-        p.categorySlug === catSlug ||
-        (p.category && p.category.toLowerCase().includes(catSlug.replace(/-/g, ' ')))
-    ).length;
-  };
+  // Dynamic active product counts per canonical category slug
+  const categoryCounts = countProductsByCategory(allProducts);
+  const getProductCount = (catSlug) => categoryCounts[catSlug] ?? 0;
 
   const handleCategoryClick = (catSlug) => {
     navigate(`/products?category=${catSlug}`);
@@ -202,7 +197,7 @@ export default function CategoriesPage() {
                           </div>
                         )}
                         <div className="absolute top-2.5 right-2.5 bg-white/90 backdrop-blur-md px-2.5 py-0.5 rounded-full text-xs font-semibold text-[#1F2933] shadow-xs">
-                          {dynamicCount > 0 ? `${dynamicCount} Products` : `${cat.itemCount} Items`}
+                          {dynamicCount} {dynamicCount === 1 ? 'Product' : 'Products'}
                         </div>
                       </div>
 

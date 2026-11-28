@@ -51,37 +51,128 @@ function triggerDownload(blob, filename) {
 }
 
 /**
- * 1. Export Customers as CSV
+ * Format item variants and customization summary cleanly for CSV export.
  */
-export function exportCustomersToCSV(customers = []) {
-  const data = prepareCustomerExportData(customers);
-  if (!data.length) {
+function formatOrderItemVariants(item) {
+  const parts = [];
+  if (item?.selected_variants && typeof item.selected_variants === 'object') {
+    for (const [k, v] of Object.entries(item.selected_variants)) {
+      if (v) parts.push(`${k}: ${v}`);
+    }
+  }
+  if (item?.customization_summary) {
+    parts.push(String(item.customization_summary));
+  }
+  return parts.join(', ');
+}
+
+/**
+ * Build one row per order (repeating customer info per order).
+ * Customers with zero orders receive a single row with blank order columns.
+ */
+export function prepareCustomerOrderExportRows(customers = [], ordersByUserId = {}) {
+  const rows = [];
+
+  for (const c of customers) {
+    const customerId = String(c.id ?? '');
+    const customerName = String(c.full_name ?? '');
+    const email = String(c.email ?? '');
+    const phone = String(c.phone ?? '');
+    const customerOrders = Array.isArray(ordersByUserId[customerId])
+      ? ordersByUserId[customerId]
+      : [];
+
+    if (customerOrders.length === 0) {
+      rows.push({
+        'Customer ID': customerId,
+        'Customer Name': customerName,
+        'Email': email,
+        'Phone Number': phone,
+        'Order ID': '',
+        'Order Number': '',
+        'Order Date': '',
+        'Product Names': '',
+        'Product Quantities': '',
+        'Product Variants / Customizations': '',
+        'Subtotal': '',
+        'Total Amount': '',
+        'Payment Status': '',
+        'Order Status': '',
+      });
+      continue;
+    }
+
+    for (const order of customerOrders) {
+      const items = Array.isArray(order.order_items) ? order.order_items : [];
+      const orderDateObj = order.created_at ? new Date(order.created_at) : null;
+      const orderDate =
+        orderDateObj && !isNaN(orderDateObj)
+          ? orderDateObj.toISOString().split('T')[0]
+          : '';
+
+      const productNames = items.map((it) => String(it.product_name ?? '')).join('; ');
+      const productQuantities = items.map((it) => String(it.quantity ?? '')).join('; ');
+      const productVariants = items
+        .map((it) => {
+          const meta = formatOrderItemVariants(it);
+          return meta ? `${it.product_name ?? 'Item'}: ${meta}` : '';
+        })
+        .filter(Boolean)
+        .join('; ');
+
+      rows.push({
+        'Customer ID': customerId,
+        'Customer Name': customerName,
+        'Email': email,
+        'Phone Number': phone,
+        'Order ID': String(order.id ?? ''),
+        'Order Number': String(order.order_number ?? ''),
+        'Order Date': orderDate,
+        'Product Names': productNames,
+        'Product Quantities': productQuantities,
+        'Product Variants / Customizations': productVariants,
+        'Subtotal': order.subtotal != null ? String(Number(order.subtotal)) : '',
+        'Total Amount': order.total_amount != null ? String(Number(order.total_amount)) : '',
+        'Payment Status': String(order.payment_status ?? ''),
+        'Order Status': String(order.status ?? ''),
+      });
+    }
+  }
+
+  return rows;
+}
+
+/**
+ * Generate RFC-4180 compliant UTF-8 CSV string for customers and their orders.
+ */
+export function generateCustomersCSVString(customers = [], ordersByUserId = {}) {
+  const rows = prepareCustomerOrderExportRows(customers, ordersByUserId);
+  if (!rows.length) {
     throw new Error('No customer records available to export.');
   }
 
-  const headers = Object.keys(data[0]);
-  
-  // Build CSV lines with proper quote escaping
-  const csvRows = [];
-  
-  // Header row
-  csvRows.push(headers.map(h => `"${h.replace(/"/g, '""')}"`).join(','));
-  
-  // Data rows
-  data.forEach((row) => {
+  const headers = Object.keys(rows[0]);
+  const csvRows = [headers.map((h) => `"${h.replace(/"/g, '""')}"`).join(',')];
+
+  for (const row of rows) {
     const values = headers.map((header) => {
       const val = row[header] ?? '';
-      const strVal = String(val).replace(/"/g, '""');
-      return `"${strVal}"`;
+      return `"${String(val).replace(/"/g, '""')}"`;
     });
     csvRows.push(values.join(','));
-  });
+  }
 
-  // Include UTF-8 BOM \uFEFF for Excel compatibility
-  const csvContent = '\uFEFF' + csvRows.join('\r\n');
+  return '\uFEFF' + csvRows.join('\r\n');
+}
+
+/**
+ * 1. Export Customers & Orders as CSV
+ */
+export function exportCustomersToCSV(customers = [], ordersByUserId = {}) {
+  const csvContent = generateCustomersCSVString(customers, ordersByUserId);
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const filename = `starx-labs-customers-${getFormattedDate()}.csv`;
-  
+
   triggerDownload(blob, filename);
 }
 

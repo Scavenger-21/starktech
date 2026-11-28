@@ -39,59 +39,21 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
   const [updateError, setUpdateError] = useState('');
   const [updateSuccess, setUpdateSuccess] = useState('');
 
-  const [showPaymentForm, setShowPaymentForm] = useState(false);
-  const [payProvider, setPayProvider]         = useState('upi');
-  const [payRef, setPayRef]                   = useState('');
-  const [payAmount, setPayAmount]             = useState(order.total_amount || '');
-  const [payNotes, setPayNotes]               = useState('');
-  const [codCollected, setCodCollected]       = useState(false);
-
-  // Confirm Order & Deduct Stock
-  const handleConfirmOrder = async () => {
+  // Accept Order (confirms external payment, deducts stock atomically, moves to processing)
+  const handleAcceptOrder = async () => {
     setUpdating(true);
     setUpdateError('');
     setUpdateSuccess('');
     try {
-      const { data, error } = await supabase.rpc('admin_confirm_order', {
+      const { error } = await supabase.rpc('admin_accept_order', {
         p_order_id: order.id,
       });
       if (error) throw error;
-      setUpdateSuccess('Order confirmed! Stock has been atomically deducted.');
+      setUpdateSuccess('Order accepted, payment confirmed, and stock atomically deducted.');
       setNewStatus('processing');
       onStatusUpdated();
     } catch (err) {
-      setUpdateError(err.message || 'Failed to confirm order.');
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  // Record Payment
-  const handleRecordPayment = async (e) => {
-    if (e) e.preventDefault();
-    setUpdating(true);
-    setUpdateError('');
-    setUpdateSuccess('');
-    try {
-      const isCodCollected = payProvider === 'cod' ? codCollected : true;
-      const { data, error } = await supabase.rpc('admin_record_order_payment', {
-        p_order_id: order.id,
-        p_provider: payProvider,
-        p_provider_payment_id: payRef.trim() || (payProvider === 'cod' && !isCodCollected ? 'COD_PENDING' : 'MANUAL_VERIFIED'),
-        p_amount: Number(payAmount) || Number(order.total_amount),
-        p_notes: payNotes.trim() || null,
-        p_cod_collected: isCodCollected,
-      });
-      if (error) throw error;
-      setUpdateSuccess(
-        data?.paymentStatus === 'captured'
-          ? 'Payment recorded and marked CAPTURED.'
-          : 'COD payment preference recorded. Order remains UNPAID until collected.'
-      );
-      setShowPaymentForm(false);
-      onStatusUpdated();
-    } catch (err) {
-      setUpdateError(err.message || 'Failed to record payment.');
+      setUpdateError(err.message || 'Failed to accept order.');
     } finally {
       setUpdating(false);
     }
@@ -178,7 +140,9 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#E8E6E0] flex-shrink-0">
           <div>
-            <span className="text-[10px] text-[#6B7280] font-mono tracking-wider uppercase block">{order.order_number}</span>
+            <span className="text-[10px] text-[#6B7280] font-mono tracking-wider uppercase block">
+              {order.order_number} · {new Date(order.created_at).toLocaleDateString('en-IN')}
+            </span>
             <h2 className="text-sm font-semibold text-[#172330] mt-0.5">{order.customer_name}</h2>
           </div>
           <button onClick={onClose} className="p-1 rounded text-[#6B7280] hover:text-[#172330] hover:bg-[#F7F7F4] transition-colors">
@@ -224,15 +188,27 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
               </div>
             ) : (
               <div className="space-y-1.5">
-                {orderItems.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between bg-[#F7F7F4] border border-[#E8E6E0] rounded-md px-3.5 py-2.5">
-                    <div>
-                      <p className="text-xs text-[#172330] font-medium">{item.product_name}</p>
-                      <p className="text-[11px] text-[#6B7280]">Qty: {item.quantity} · ₹{Number(item.unit_price).toLocaleString('en-IN')}</p>
+                {orderItems.map((item) => {
+                  const variants = item.selected_variants && typeof item.selected_variants === 'object'
+                    ? Object.entries(item.selected_variants)
+                        .filter(([, v]) => Boolean(v))
+                        .map(([k, v]) => `${k}: ${v}`)
+                        .join(' · ')
+                    : '';
+                  const customText = [variants, item.customization_summary].filter(Boolean).join(' · ');
+                  return (
+                    <div key={item.id} className="flex items-center justify-between bg-[#F7F7F4] border border-[#E8E6E0] rounded-md px-3.5 py-2.5">
+                      <div className="min-w-0 pr-3">
+                        <p className="text-xs text-[#172330] font-medium">{item.product_name}</p>
+                        {customText && (
+                          <p className="text-[10px] text-[#6F7658] mt-0.5">{customText}</p>
+                        )}
+                        <p className="text-[11px] text-[#6B7280]">Qty: {item.quantity} · ₹{Number(item.unit_price).toLocaleString('en-IN')}</p>
+                      </div>
+                      <p className="text-xs text-[#172330] font-semibold shrink-0">₹{Number(item.subtotal).toLocaleString('en-IN')}</p>
                     </div>
-                    <p className="text-xs text-[#172330] font-semibold">₹{Number(item.subtotal).toLocaleString('en-IN')}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -270,114 +246,24 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
           {/* WhatsApp Commerce Actions */}
           <div className="bg-[#F7F7F4] border border-[#E8E6E0] rounded-md p-3.5 space-y-3">
             <span className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider block">
-              WhatsApp Commerce Actions
+              Order Actions
             </span>
 
-            {/* Confirm & Deduct Stock action (for pending orders) */}
+            {/* Accept Order action (for eligible pending orders) */}
             {order.status === 'pending' && (
               <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded text-xs space-y-1.5">
                 <p className="font-semibold text-emerald-800">Order Request Pending</p>
                 <p className="text-[11px] text-emerald-700">
-                  After agreeing on items & shipping with customer on WhatsApp, click below to confirm and atomically deduct stock.
+                  After verifying items, shipping, and external payment on WhatsApp, click below to accept the order, confirm payment, and atomically deduct stock.
                 </p>
                 <button
                   type="button"
-                  onClick={handleConfirmOrder}
+                  onClick={handleAcceptOrder}
                   disabled={updating}
                   className="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-medium text-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {updating ? 'Processing…' : '✓ Confirm Order & Deduct Stock'}
+                  {updating ? 'Processing…' : '✓ Accept Order'}
                 </button>
-              </div>
-            )}
-
-            {/* Record Payment action */}
-            {order.payment_status !== 'captured' && (
-              <div className="space-y-2">
-                {!showPaymentForm ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowPaymentForm(true)}
-                    className="w-full py-2 px-3 border border-[#6F7658] text-[#6F7658] hover:bg-[#6F7658]/5 rounded font-medium text-xs transition-colors cursor-pointer text-center"
-                  >
-                    + Record Verified Payment (UPI / Bank / COD)
-                  </button>
-                ) : (
-                  <form onSubmit={handleRecordPayment} className="p-3 bg-white border border-[#E8E6E0] rounded space-y-2 text-xs">
-                    <span className="font-semibold text-[#172330] block">Record Customer Payment</span>
-                    <div>
-                      <label className="text-[10px] text-[#6B7280] block mb-0.5">Payment Method</label>
-                      <select
-                        value={payProvider}
-                        onChange={(e) => setPayProvider(e.target.value)}
-                        className="admin-input w-full text-xs"
-                      >
-                        <option value="upi">UPI (GPay / PhonePe / QR)</option>
-                        <option value="bank_transfer">Direct Bank Transfer (NEFT/IMPS)</option>
-                        <option value="cod">Cash on Delivery (COD)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-[#6B7280] block mb-0.5">Transaction UTR / Reference ID</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. UPI-UTR-432810982312 or Receipt #"
-                        value={payRef}
-                        onChange={(e) => setPayRef(e.target.value)}
-                        className="admin-input w-full text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-[#6B7280] block mb-0.5">Amount (₹)</label>
-                      <input
-                        type="number"
-                        min="1"
-                        step="0.01"
-                        required
-                        value={payAmount}
-                        onChange={(e) => setPayAmount(e.target.value)}
-                        className="admin-input w-full text-xs"
-                      />
-                    </div>
-                    {payProvider === 'cod' && (
-                      order.status === 'delivered' ? (
-                        <label className="flex items-center gap-2 p-2 bg-emerald-50 border border-emerald-200 rounded text-[11px] text-emerald-800 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={codCollected}
-                            onChange={(e) => setCodCollected(e.target.checked)}
-                            className="rounded border-emerald-300"
-                          />
-                          <span>Confirm cash collected on delivery</span>
-                        </label>
-                      ) : (
-                        <div className="p-2 bg-amber-50 border border-amber-200 rounded text-[11px] text-amber-800">
-                          Order is not yet delivered. Recording COD logs the payment method while keeping status <strong>UNPAID</strong> until delivered & collected.
-                        </div>
-                      )
-                    )}
-                    <div className="flex gap-2 pt-1">
-                      <button
-                        type="submit"
-                        disabled={updating}
-                        className="flex-1 py-1.5 bg-[#6F7658] text-white rounded text-xs font-medium hover:bg-[#5C6249] transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        {updating
-                          ? 'Saving…'
-                          : payProvider === 'cod' && !codCollected
-                            ? 'Save COD (Unpaid)'
-                            : 'Save as Captured'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowPaymentForm(false)}
-                        className="px-3 py-1.5 border border-[#E8E6E0] text-[#6B7280] rounded text-xs hover:bg-[#F7F7F4] cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                )}
               </div>
             )}
 
@@ -414,7 +300,7 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
             ) : (
               <p className="text-[11px] text-[#6B7280] bg-white border border-[#E8E6E0] rounded px-2.5 py-2">
                 {order.status === 'pending'
-                  ? 'Pending orders must be confirmed via "Confirm Order & Deduct Stock" or rejected via "Cancel Order" above.'
+                  ? 'Pending orders must be accepted via "Accept Order" or rejected via "Cancel Order" above.'
                   : `Order is ${order.status}. No further status transitions are permitted.`}
               </p>
             )}
@@ -499,7 +385,7 @@ export default function AdminOrdersPage() {
         {/* Filters */}
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
             <input
@@ -507,7 +393,7 @@ export default function AdminOrdersPage() {
               placeholder="Search by order #, customer name, email…"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(0); }}
-              className="admin-input w-full pl-9"
+              className="admin-input w-full pl-10 pr-3"
             />
           </div>
 

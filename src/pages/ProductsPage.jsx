@@ -9,7 +9,7 @@ import SearchModal from '../components/SearchModal';
 import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
 import { useCart } from '../context/CartContext';
-import { getProducts, getCategories } from '../lib/catalog';
+import { getProducts, getCategories, filterProductsByCategory, resolveCanonicalCategory } from '../lib/catalog';
 import { searchProducts } from '../lib/search';
 import { Search, SlidersHorizontal, X, Box, RotateCcw, AlertCircle } from 'lucide-react';
 
@@ -68,15 +68,7 @@ export default function ProductsPage() {
     let result = [...allProducts];
 
     // 1. Category Filter
-    if (categoryParam && categoryParam !== 'All' && categoryParam !== 'all') {
-      const catLower = categoryParam.toLowerCase();
-      result = result.filter(
-        (p) =>
-          (p.categorySlug && p.categorySlug.toLowerCase() === catLower) ||
-          (p.category && p.category.toLowerCase().includes(catLower)) ||
-          (p.subCategory && p.subCategory.toLowerCase().includes(catLower))
-      );
-    }
+    result = filterProductsByCategory(result, categoryParam);
 
     // 2. Search Query Filter (shared ranked + alias-aware searchProducts)
     const hasSearchQuery = Boolean(searchQuery && searchQuery.trim() !== '');
@@ -301,7 +293,11 @@ export default function ProductsPage() {
               </button>
 
               {businessCats.map((cat) => {
-                const isSelected = categoryParam === cat.slug || categoryParam === cat.name;
+                const selectedCanonical = resolveCanonicalCategory(categoryParam);
+                const isSelected =
+                  categoryParam === cat.slug ||
+                  categoryParam === cat.name ||
+                  Boolean(selectedCanonical && selectedCanonical.slug === cat.slug);
                 return (
                   <button
                     key={cat.id}

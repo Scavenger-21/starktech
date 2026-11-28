@@ -211,16 +211,27 @@ export default function AdminCustomersPage() {
         return;
       }
 
-      // 2. Fetch order metrics to calculate order count & total spent per customer
+      // 2. Fetch full orders + line items for each customer
       const userIds = profilesData.map((p) => p.id);
-      const { data: ordersData } = await supabase
+      const { data: ordersData, error: ordersErr } = await supabase
         .from('orders')
-        .select('user_id, total_amount, status')
-        .in('user_id', userIds);
+        .select(
+          'id, user_id, order_number, created_at, subtotal, total_amount, payment_status, status, order_items (product_name, quantity, selected_variants, customization_summary)'
+        )
+        .in('user_id', userIds)
+        .order('created_at', { ascending: false });
+
+      if (ordersErr) throw ordersErr;
 
       const orderStats = {};
+      const ordersByUserId = {};
       if (ordersData) {
         ordersData.forEach((o) => {
+          if (!ordersByUserId[o.user_id]) {
+            ordersByUserId[o.user_id] = [];
+          }
+          ordersByUserId[o.user_id].push(o);
+
           if (!orderStats[o.user_id]) {
             orderStats[o.user_id] = { count: 0, totalSpent: 0 };
           }
@@ -240,8 +251,8 @@ export default function AdminCustomersPage() {
 
       // 4. Trigger format-specific download
       if (format === 'csv') {
-        exportCustomersToCSV(enrichedCustomers);
-        showToast('✅ Customer list exported as CSV');
+        exportCustomersToCSV(enrichedCustomers, ordersByUserId);
+        showToast('✅ Customer & order export downloaded as CSV');
       } else if (format === 'excel') {
         exportCustomersToExcel(enrichedCustomers);
         showToast('✅ Customer list exported as Excel (.xlsx)');
@@ -336,7 +347,7 @@ export default function AdminCustomersPage() {
 
         {/* Search */}
         <div className="relative max-w-sm">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
           </svg>
           <input
@@ -344,7 +355,7 @@ export default function AdminCustomersPage() {
             placeholder="Search by name or email…"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(0); }}
-            className="admin-input w-full pl-9"
+            className="admin-input w-full pl-10 pr-3"
           />
         </div>
 

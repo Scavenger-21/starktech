@@ -29,112 +29,112 @@
 }
 
 /* ─── Shared Admin UI Utilities ─────────────────────────────────────────────── */
+@layer components {
+  .admin-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E8E6E0;
+    border-radius: 8px;
+  }
 
-.admin-card {
-  background-color: #FFFFFF;
-  border: 1px solid #E8E6E0;
-  border-radius: 8px;
-}
+  /* Primary button — deep navy (20%) */
+  .admin-btn-primary {
+    background-color: #172330;
+    color: #FFFFFF;
+    border-radius: 6px;
+    padding: 0.5rem 1rem;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    font-size: 0.8125rem;
+    transition: all 150ms ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
 
-/* Primary button — deep navy (20%) */
-.admin-btn-primary {
-  background-color: #172330;
-  color: #FFFFFF;
-  border-radius: 6px;
-  padding: 0.5rem 1rem;
-  font-family: 'Inter', sans-serif;
-  font-weight: 500;
-  font-size: 0.8125rem;
-  transition: all 150ms ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  cursor: pointer;
-  border: 1px solid transparent;
-}
+  .admin-btn-primary:hover {
+    background-color: #1E2D3D;
+  }
 
-.admin-btn-primary:hover {
-  background-color: #1E2D3D;
-}
+  /* Secondary button — white with subtle border */
+  .admin-btn-secondary {
+    background-color: #FFFFFF;
+    color: #172330;
+    border: 1px solid #E8E6E0;
+    border-radius: 6px;
+    padding: 0.5rem 1rem;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    font-size: 0.8125rem;
+    transition: all 150ms ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    cursor: pointer;
+  }
 
-/* Secondary button — white with subtle border */
-.admin-btn-secondary {
-  background-color: #FFFFFF;
-  color: #172330;
-  border: 1px solid #E8E6E0;
-  border-radius: 6px;
-  padding: 0.5rem 1rem;
-  font-family: 'Inter', sans-serif;
-  font-weight: 500;
-  font-size: 0.8125rem;
-  transition: all 150ms ease;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  cursor: pointer;
-}
+  .admin-btn-secondary:hover {
+    background-color: #F4F4F0;
+    border-color: #D4D2CC;
+  }
 
-.admin-btn-secondary:hover {
-  background-color: #F4F4F0;
-  border-color: #D4D2CC;
-}
+  /* Input */
+  .admin-input {
+    background-color: #FAFAF8;
+    border: 1px solid #E8E6E0;
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+    color: #172330;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
 
-/* Input */
-.admin-input {
-  background-color: #FAFAF8;
-  border: 1px solid #E8E6E0;
-  border-radius: 6px;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.8125rem;
-  color: #172330;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
+  .admin-input:focus {
+    outline: none;
+    border-color: #6F7658;
+    box-shadow: 0 0 0 2px rgba(111, 118, 88, 0.12);
+  }
 
-.admin-input:focus {
-  outline: none;
-  border-color: #6F7658;
-  box-shadow: 0 0 0 2px rgba(111, 118, 88, 0.12);
-}
+  /* Status Badges */
+  .admin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+  }
 
-/* ─── Status Badges ──────────────────────────────────────────────────────────── */
+  /* Success — muted olive tint (uses accent family) */
+  .admin-badge-success {
+    background-color: #EFF1EA;
+    color: #4A5240;
+    border: 1px solid #C9CDB9;
+  }
 
-.admin-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.125rem 0.5rem;
-  border-radius: 4px;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  line-height: 1.25rem;
-}
+  /* Warning — warm neutral cream */
+  .admin-badge-warning {
+    background-color: #FAF6ED;
+    color: #7A5C2A;
+    border: 1px solid #E8D9B4;
+  }
 
-/* Success — muted olive tint (uses accent family) */
-.admin-badge-success {
-  background-color: #EFF1EA;
-  color: #4A5240;
-  border: 1px solid #C9CDB9;
-}
+  /* Danger — muted red, reserved for truly destructive/error states */
+  .admin-badge-danger {
+    background-color: #FDF2F2;
+    color: #922B2B;
+    border: 1px solid #F0BFBF;
+  }
 
-/* Warning — warm neutral cream */
-.admin-badge-warning {
-  background-color: #FAF6ED;
-  color: #7A5C2A;
-  border: 1px solid #E8D9B4;
-}
-
-/* Danger — muted red, reserved for truly destructive/error states */
-.admin-badge-danger {
-  background-color: #FDF2F2;
-  color: #922B2B;
-  border: 1px solid #F0BFBF;
-}
-
-/* Neutral — warm off-white */
-.admin-badge-neutral {
-  background-color: #F4F4F0;
-  color: #5A5A50;
-  border: 1px solid #E2E0DA;
+  /* Neutral — warm off-white */
+  .admin-badge-neutral {
+    background-color: #F4F4F0;
+    color: #5A5A50;
+    border: 1px solid #E2E0DA;
+  }
 }
 
 /* ─── Custom Scrollbar ───────────────────────────────────────────────────────── */

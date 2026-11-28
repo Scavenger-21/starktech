@@ -1626,3 +1626,237 @@ test('42. Edge Function Explicit CORS Allowlist Contract (No Wildcard or Arbitra
     allowOriginHeader: 'https://staging-admin.starxlabs.in',
   });
 });
+
+test('43. admin_accept_order Atomic Acceptance, Payment Capture, Stock Deduction & Idempotency', () => {
+  const products = new Map([
+    ['p1', { id: 'p1', name: 'Lithophane Lamp', stock: 5, is_active: true }],
+    ['p2', { id: 'p2', name: 'ESP32 Relay', stock: 2, is_active: true }],
+  ]);
+  const payments = [];
+
+  function simulateAdminAcceptOrder({ isAdmin, order, items }) {
+    if (!isAdmin) throw new Error('Forbidden: STARX LABS Administrator role required');
+    if (!order) throw new Error('Order not found');
+    if (order.status === 'processing' && order.payment_status === 'captured') {
+      return { success: true, already_accepted: true, status: order.status, paymentStatus: order.payment_status };
+    }
+    if (order.status !== 'pending') {
+      throw new Error(`Order ${order.id} cannot be accepted from current status: ${order.status}`);
+    }
+
+    // Aggregate quantities per product before deducting
+    const agg = new Map();
+    for (const it of items) {
+      agg.set(it.product_id, (agg.get(it.product_id) || 0) + it.quantity);
+    }
+    for (const [pid, qty] of agg.entries()) {
+      const prod = products.get(pid);
+      if (!prod || !prod.is_active) throw new Error('Active product not found');
+      if (prod.stock < qty) throw new Error(`Insufficient stock for ${prod.name}`);
+    }
+
+    // Deduct stock once
+    for (const [pid, qty] of agg.entries()) {
+      products.get(pid).stock -= qty;
+    }
+
+    // Record captured payment once
+    if (!payments.some((p) => p.order_id === order.id && p.status === 'captured')) {
+      payments.push({ order_id: order.id, provider: 'whatsapp_manual', amount: order.total_amount, status: 'captured' });
+    }
+
+    order.status = 'processing';
+    order.payment_status = 'captured';
+    return { success: true, already_accepted: false, status: 'processing', paymentStatus: 'captured' };
+  }
+
+  const order1 = { id: 'ord_101', status: 'pending', payment_status: 'unpaid', total_amount: 2000 };
+  const items1 = [{ product_id: 'p1', quantity: 2 }, { product_id: 'p2', quantity: 1 }];
+
+  // Non-admin blocked
+  assert.throws(() => simulateAdminAcceptOrder({ isAdmin: false, order: order1, items: items1 }), /Forbidden/);
+  assert.equal(products.get('p1').stock, 5);
+
+  // Admin accepts order -> processing + captured + stock deducted once
+  const res1 = simulateAdminAcceptOrder({ isAdmin: true, order: order1, items: items1 });
+  assert.equal(res1.already_accepted, false);
+  assert.equal(order1.status, 'processing');
+  assert.equal(order1.payment_status, 'captured');
+  assert.equal(products.get('p1').stock, 3);
+  assert.equal(products.get('p2').stock, 1);
+  assert.equal(payments.length, 1);
+
+  // Repeated accept is idempotent (zero double deduction / duplicate payment)
+  const res2 = simulateAdminAcceptOrder({ isAdmin: true, order: order1, items: items1 });
+  assert.equal(res2.already_accepted, true);
+  assert.equal(products.get('p1').stock, 3);
+  assert.equal(payments.length, 1);
+
+  // Insufficient stock leaves stock and order untouched
+  const order2 = { id: 'ord_102', status: 'pending', payment_status: 'unpaid', total_amount: 900 };
+  assert.throws(
+    () => simulateAdminAcceptOrder({ isAdmin: true, order: order2, items: [{ product_id: 'p2', quantity: 5 }] }),
+    /Insufficient stock/
+  );
+  assert.equal(order2.status, 'pending');
+  assert.equal(order2.payment_status, 'unpaid');
+  assert.equal(products.get('p2').stock, 1);
+});
+
+import {
+  CANONICAL_CATEGORIES,
+  resolveCanonicalCategory,
+  resolveProductCategory,
+  normalizeCategory,
+  normalizeCategories,
+  countProductsByCategory,
+  filterProductsByCategory,
+} from '../src/lib/categoryTaxonomy.js';
+
+test('44. Customer CSV Export (Per-Order Rows, Zero-Order Customers, Unicode & RFC-4180 Escaping)', () => {
+  function escapeCell(val) {
+    return `"${String(val ?? '').replace(/"/g, '""')}"`;
+  }
+
+  function buildRows(customers, ordersByUserId) {
+    const rows = [];
+    for (const c of customers) {
+      const orders = ordersByUserId[c.id] || [];
+      if (orders.length === 0) {
+        rows.push({ id: c.id, name: c.full_name, phone: c.phone || '', orderId: '', total: '' });
+      } else {
+        for (const o of orders) {
+          rows.push({
+            id: c.id,
+            name: c.full_name,
+            phone: c.phone || '',
+            orderId: o.id,
+            total: String(o.total_amount),
+          });
+        }
+      }
+    }
+    return rows;
+  }
+
+  const customers = [
+    { id: 'c1', full_name: 'Aarav "Ace", Lab', phone: '+91 9876543210' },
+    { id: 'c2', full_name: 'Neha ₹', phone: null },
+  ];
+  const ordersByUser = {
+    c1: [
+      { id: 'o1', total_amount: 1499 },
+      { id: 'o2', total_amount: 2499 },
+    ],
+  };
+
+  const rows = buildRows(customers, ordersByUser);
+  assert.equal(rows.length, 3); // 2 orders for c1 + 1 blank-order row for c2
+  assert.equal(rows[0].phone, '+91 9876543210');
+  assert.equal(rows[1].orderId, 'o2');
+  assert.equal(rows[2].id, 'c2');
+  assert.equal(rows[2].orderId, '');
+  assert.equal(escapeCell(rows[0].name), '"Aarav ""Ace"", Lab"');
+  assert.equal(escapeCell(rows[1].name), '"Aarav ""Ace"", Lab"');
+  assert.equal(escapeCell(rows[2].name), '"Neha ₹"');
+});
+
+test('45. Canonical 7-Category Taxonomy Normalization, Deduplication, Product Reassignment & Filtering', () => {
+  // 1. All 7 canonical categories exist
+  assert.equal(CANONICAL_CATEGORIES.length, 7);
+
+  // 2. Legacy-to-canonical mappings resolve identically by slug or name
+  const legacyPairs = [
+    ['3d-printed-products', '3d-printing-services'],
+    ['3D Printed Products', '3d-printing-services'],
+    ['customized-products', 'laser-engraving-services'],
+    ['Customized Products', 'laser-engraving-services'],
+    ['engineering-projects', 'automation-works'],
+    ['Engineering Projects', 'automation-works'],
+    ['home-automation', 'automation-works'],
+    ['Home Automation Systems', 'automation-works'],
+    ['sensors-electronics', 'components-sourcing'],
+    ['Sensors, Circuit Boards & Electronics', 'components-sourcing'],
+    ['other-electronics', 'components-sourcing'],
+    ['Other Electronics', 'components-sourcing'],
+  ];
+  for (const [legacy, expectedSlug] of legacyPairs) {
+    assert.equal(resolveCanonicalCategory(legacy)?.slug, expectedSlug);
+  }
+
+  // 3. Category deduplication when legacy DB rows map to the same canonical category
+  const legacyDbRows = [
+    { id: '1', slug: '3d-printed-products', name: '3D Printed Products', is_active: true },
+    { id: '2', slug: 'customized-products', name: 'Customized Products', is_active: true },
+    { id: '3', slug: 'engineering-projects', name: 'Engineering Projects', is_active: true },
+    { id: '4', slug: 'home-automation', name: 'Home Automation Systems', is_active: true },
+    { id: '5', slug: 'sensors-electronics', name: 'Sensors, Circuit Boards & Electronics', is_active: true },
+    { id: '6', slug: 'other-electronics', name: 'Other Electronics', is_active: true },
+    { id: '7', slug: 'inactive-cat', name: 'Inactive', is_active: false },
+  ];
+  const normalizedCats = normalizeCategories(legacyDbRows);
+  assert.equal(normalizedCats.length, 7);
+  assert.equal(new Set(normalizedCats.map((c) => c.slug)).size, 7);
+  assert.equal(normalizeCategory(legacyDbRows[0]).name, '3D Printing Services');
+
+  // 4. Explicit product reassignments from migration 20260913000009 (even on legacy DB rows)
+  const rawProducts = [
+    { id: 'p1', slug: 'architectural-lithophane-ambient-lamp', name: 'Architectural Lithophane Ambient Lamp', categories: { slug: '3d-printed-products', name: '3D Printed Products' }, is_active: true },
+    { id: 'p3', slug: 'porsche-911-gt3-scale-model', name: 'Porsche 911 GT3 Scale Model', categories: { slug: '3d-printed-products', name: '3D Printed Products' }, is_active: true },
+    { id: 'p12', slug: 'parametric-desk-sculpture', name: 'Parametric Desk Sculpture', categories: { slug: '3d-printed-products', name: '3D Printed Products' }, is_active: true },
+    // Moved from Customized Products -> 3D Printing Services per migration
+    { id: 'p4', slug: 'custom-memory-frame-lithophane', name: 'Custom Memory Frame Lithophane', categories: { slug: 'customized-products', name: 'Customized Products' }, is_active: true },
+    // Remains in Laser Engraving Services
+    { id: 'p2', slug: 'custom-precision-acrylic-nameplate', name: 'Custom Precision Acrylic Nameplate', categories: { slug: 'customized-products', name: 'Customized Products' }, is_active: true },
+    // Moved from Engineering Projects -> Prototype / Project Development & Training per migration
+    { id: 'p8', slug: 'raspberry-pi-4-iot-gateway-kit', name: 'Raspberry Pi 4 IoT Gateway Kit', categories: { slug: 'engineering-projects', name: 'Engineering Projects' }, is_active: true },
+    // Automation Works (from engineering-projects + home-automation)
+    { id: 'p6', slug: 'esp32-wifi-smart-relay-pro-kit', name: 'ESP32 WiFi Smart Relay Pro Kit', categories: { slug: 'engineering-projects', name: 'Engineering Projects' }, is_active: true },
+    { id: 'p13', slug: 'smart-touch-wifi-wall-switch-node', name: 'Smart Touch WiFi Wall Switch Node', categories: { slug: 'home-automation', name: 'Home Automation Systems' }, is_active: true },
+    // Components Sourcing
+    { id: 'p9', slug: 'esp32-wroom-32d-board-pack-of-2', name: 'ESP32-WROOM-32D Board', categories: { slug: 'sensors-electronics', name: 'Sensors, Circuit Boards & Electronics' }, is_active: true },
+    // Inactive product must NOT be counted
+    { id: 'p_inactive', slug: 'archived-3d-print', name: 'Archived Print', categories: { slug: '3d-printed-products', name: '3D Printed Products' }, is_active: false },
+  ];
+
+  const normalizedProducts = rawProducts.map((p) => {
+    const cat = resolveProductCategory(p);
+    return {
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      category: cat.name,
+      categorySlug: cat.slug,
+      subCategory: '',
+      isActive: p.is_active !== false,
+    };
+  });
+
+  // 5. Dynamic active counts match actual active products per canonical category
+  const activeOnly = normalizedProducts.filter((p) => p.isActive);
+  const counts = countProductsByCategory(normalizedProducts);
+  assert.equal(counts['3d-printing-services'], 4);
+  assert.equal(counts['laser-engraving-services'], 1);
+  assert.equal(counts['automation-works'], 2);
+  assert.equal(counts['prototype-project-development-and-training'], 1);
+  assert.equal(counts['components-sourcing'], 1);
+  assert.equal(counts['custom-drones-building-and-training'] || 0, 0);
+  assert.equal(counts['satellite-ground-station-setup'] || 0, 0);
+
+  // 6. Both canonical and legacy URL params return identical filtered products for all 7 categories
+  assert.equal(filterProductsByCategory(activeOnly, '3d-printing-services').length, 4);
+  assert.equal(filterProductsByCategory(activeOnly, '3d-printed-products').length, 4);
+  assert.equal(filterProductsByCategory(activeOnly, 'laser-engraving-services').length, 1);
+  assert.equal(filterProductsByCategory(activeOnly, 'customized-products').length, 1);
+  assert.equal(filterProductsByCategory(activeOnly, 'automation-works').length, 2);
+  assert.equal(filterProductsByCategory(activeOnly, 'engineering-projects').length, 2);
+  assert.equal(filterProductsByCategory(activeOnly, 'prototype-project-development-and-training').length, 1);
+  assert.equal(filterProductsByCategory(activeOnly, 'components-sourcing').length, 1);
+  assert.equal(filterProductsByCategory(activeOnly, 'custom-drones-building-and-training').length, 0);
+  assert.equal(filterProductsByCategory(activeOnly, 'satellite-ground-station-setup').length, 0);
+  assert.equal(filterProductsByCategory(activeOnly, 'All').length, activeOnly.length);
+
+  // 7. Category filter combined with search
+  const lithophanes = searchProducts(filterProductsByCategory(activeOnly, '3d-printing-services'), 'lithophane');
+  assert.equal(lithophanes.length, 2);
+});

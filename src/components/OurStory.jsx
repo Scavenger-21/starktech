@@ -1,17 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   ArrowUpRight, 
   Heart, 
   Sparkles
 } from 'lucide-react';
-import { businessCategories } from '../data/categories';
+import {
+  CANONICAL_CATEGORIES,
+  getCategories,
+  getProducts,
+  countProductsByCategory,
+} from '../lib/catalog';
 
 export default function OurStory() {
   const navigate = useNavigate();
+  const [categoriesList, setCategoriesList] = useState(CANONICAL_CATEGORIES);
+  const [categoryCounts, setCategoryCounts] = useState({});
   const [activeTabSlug, setActiveTabSlug] = useState('custom-drones-building-and-training');
 
-  const activeCategory = businessCategories.find(c => c.slug === activeTabSlug) || businessCategories[0];
+  useEffect(() => {
+    let active = true;
+    async function loadCategoryCounts() {
+      try {
+        const [cats, prods] = await Promise.all([getCategories(), getProducts()]);
+        if (!active) return;
+        if (cats && cats.length > 0) setCategoriesList(cats);
+        setCategoryCounts(countProductsByCategory(prods || []));
+      } catch (err) {
+        console.warn('[OurStory] Failed to load dynamic category counts:', err?.message || err);
+      }
+    }
+    loadCategoryCounts();
+    return () => { active = false; };
+  }, []);
+
+  const activeCategory = categoriesList.find(c => c.slug === activeTabSlug) || categoriesList[0];
 
   const handleImgError = (e) => {
     e.target.onerror = null;
@@ -186,11 +209,11 @@ export default function OurStory() {
               
               {/* Left Column (5 Cols): Editorial Category Selector Menu */}
               <div className="lg:col-span-5 flex flex-col justify-center divide-y divide-[#E1DDD3]">
-                {businessCategories.map((cat) => {
+                {categoriesList.map((cat) => {
                   const isActive = activeTabSlug === cat.slug;
                   return (
                     <button
-                      key={cat.id}
+                      key={cat.id || cat.slug}
                       type="button"
                       onClick={() => setActiveTabSlug(cat.slug)}
                       className={`w-full text-left py-3 px-3 transition-all duration-200 cursor-pointer flex items-center justify-between text-xs sm:text-sm ${
@@ -200,7 +223,7 @@ export default function OurStory() {
                       }`}
                     >
                       <span>{cat.name}</span>
-                      <span className="text-[10px] text-[#525E4A] font-normal ml-2">{cat.itemCount} items</span>
+                      <span className="text-[10px] text-[#525E4A] font-normal ml-2">{categoryCounts[cat.slug] ?? 0} items</span>
                     </button>
                   );
                 })}
@@ -234,7 +257,7 @@ export default function OurStory() {
 
                   <div className="p-3 rounded-2xl bg-[#E8E5DC] border border-[#D8D4C8] flex items-center gap-2 text-xs text-[#1C2B1E] font-medium">
                     <Sparkles className="w-4 h-4 text-[#2E3E2B] shrink-0" />
-                    <span>{activeCategory.itemCount} items available in catalog</span>
+                    <span>{categoryCounts[activeCategory.slug] ?? 0} items available in catalog</span>
                   </div>
                 </div>
 

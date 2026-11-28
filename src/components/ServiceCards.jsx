@@ -1,10 +1,33 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Sparkles, Grid } from 'lucide-react';
-import { businessCategories } from '../data/categories';
+import {
+  CANONICAL_CATEGORIES,
+  getCategories,
+  getProducts,
+  countProductsByCategory,
+} from '../lib/catalog';
 
 export default function ServiceCards() {
   const navigate = useNavigate();
+  const [categoriesList, setCategoriesList] = useState(CANONICAL_CATEGORIES);
+  const [categoryCounts, setCategoryCounts] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    async function loadCatalogSummary() {
+      try {
+        const [cats, prods] = await Promise.all([getCategories(), getProducts()]);
+        if (!active) return;
+        if (cats && cats.length > 0) setCategoriesList(cats);
+        setCategoryCounts(countProductsByCategory(prods || []));
+      } catch (err) {
+        console.warn('[ServiceCards] Failed to load dynamic category counts:', err?.message || err);
+      }
+    }
+    loadCatalogSummary();
+    return () => { active = false; };
+  }, []);
 
   const handleCategoryClick = (slug) => {
     navigate(`/products?category=${slug}`);
@@ -35,11 +58,11 @@ export default function ServiceCards() {
           </button>
         </div>
 
-        {/* 6 Category Showcase Grid */}
+        {/* 7 Category Showcase Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-          {businessCategories.map((cat) => (
+          {categoriesList.map((cat) => (
             <div 
-              key={cat.id}
+              key={cat.id || cat.slug}
               onClick={() => handleCategoryClick(cat.slug)}
               className="group bg-white rounded-[24px] p-5 border border-[#E6E4DF] shadow-soft hover:shadow-soft-hover transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1"
             >
@@ -66,7 +89,7 @@ export default function ServiceCards() {
               {/* Action Footer */}
               <div className="pt-3 border-t border-[#E6E4DF] flex items-center justify-between text-xs font-semibold text-[#1F2933] group-hover:text-[#5E6F52] transition-colors">
                 <span className="text-xs font-semibold text-[#5E6F52]">
-                  Explore Category ({cat.itemCount})
+                  Explore Category ({categoryCounts[cat.slug] ?? 0})
                 </span>
                 <div className="w-7 h-7 rounded-full bg-[#F8F7F4] border border-[#E6E4DF] flex items-center justify-center group-hover:bg-[#5E6F52] group-hover:text-white group-hover:border-[#5E6F52] transition-all">
                   <ArrowRight className="w-3.5 h-3.5" />

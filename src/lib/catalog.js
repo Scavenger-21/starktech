@@ -1,18 +1,25 @@
 import { supabase } from './supabase';
+import {
+  CANONICAL_CATEGORIES,
+  LEGACY_CATEGORY_MAP,
+  PRODUCT_SLUG_CATEGORY_OVERRIDES,
+  resolveCanonicalCategory,
+  resolveProductCategory,
+  normalizeCategory,
+  normalizeCategories,
+  countProductsByCategory,
+  filterProductsByCategory,
+} from './categoryTaxonomy';
 
-const LEGACY_CATEGORY_MAP = {
-  'engineering-projects': { name: 'Automation Works', slug: 'automation-works' },
-  'home-automation': { name: 'Automation Works', slug: 'automation-works' },
-  '3d-printed-products': { name: '3D Printing Services', slug: '3d-printing-services' },
-  'customized-products': { name: 'Laser Engraving Services', slug: 'laser-engraving-services' },
-  'sensors-electronics': { name: 'Components Sourcing', slug: 'components-sourcing' },
-  'other-electronics': { name: 'Components Sourcing', slug: 'components-sourcing' },
-  'Engineering Projects': { name: 'Automation Works', slug: 'automation-works' },
-  'Home Automation Systems': { name: 'Automation Works', slug: 'automation-works' },
-  '3D Printed Products': { name: '3D Printing Services', slug: '3d-printing-services' },
-  'Customized Products': { name: 'Laser Engraving Services', slug: 'laser-engraving-services' },
-  'Sensors, Circuit Boards & Electronics': { name: 'Components Sourcing', slug: 'components-sourcing' },
-  'Other Electronics': { name: 'Components Sourcing', slug: 'components-sourcing' },
+export {
+  CANONICAL_CATEGORIES,
+  LEGACY_CATEGORY_MAP,
+  PRODUCT_SLUG_CATEGORY_OVERRIDES,
+  resolveCanonicalCategory,
+  normalizeCategory,
+  normalizeCategories,
+  countProductsByCategory,
+  filterProductsByCategory,
 };
 
 /**
@@ -25,16 +32,7 @@ const LEGACY_CATEGORY_MAP = {
 export function normalizeProduct(p, variants = []) {
   if (!p) return null;
 
-  let rawCat = p.source_category_label || (p.categories ? p.categories.name : '');
-  let rawSlug = p.categories?.slug || null;
-
-  if (LEGACY_CATEGORY_MAP[rawSlug]) {
-    rawCat = LEGACY_CATEGORY_MAP[rawSlug].name;
-    rawSlug = LEGACY_CATEGORY_MAP[rawSlug].slug;
-  } else if (LEGACY_CATEGORY_MAP[rawCat]) {
-    rawSlug = LEGACY_CATEGORY_MAP[rawCat].slug;
-    rawCat = LEGACY_CATEGORY_MAP[rawCat].name;
-  }
+  const { name: rawCat, slug: rawSlug } = resolveProductCategory(p);
 
   return {
     id: p.id,
@@ -43,6 +41,7 @@ export function normalizeProduct(p, variants = []) {
     category: rawCat,
     subCategory: p.sub_category || '',
     categorySlug: rawSlug,
+    isActive: p.is_active !== false,
     priceDisplay: p.price_display || `₹${Number(p.price).toLocaleString('en-IN')}`,
     price: Number(p.price),
     originalPrice: p.original_price ? Number(p.original_price) : null,
@@ -66,27 +65,8 @@ export function normalizeProduct(p, variants = []) {
 }
 
 /**
- * Normalizes a database category row.
- *
- * @param {Object} c - The database category row
- * @returns {Object|null} Normalized category object
- */
-export function normalizeCategory(c) {
-  if (!c) return null;
-  return {
-    id: c.id,
-    slug: c.slug,
-    name: c.name,
-    tagline: c.tagline || '',
-    description: c.description || '',
-    image: c.image_url || '',
-    itemCount: c.item_count || 0
-  };
-}
-
-/**
- * Fetch all active categories from Supabase.
- * Surfaces errors to callers and returns [] when no categories exist.
+ * Fetch all active categories from Supabase, normalized and deduplicated to the canonical taxonomy.
+ * Surfaces errors to callers.
  *
  * @returns {Promise<Array>} List of normalized categories
  */
@@ -102,8 +82,7 @@ export async function getCategories() {
     throw error;
   }
 
-  if (!data || data.length === 0) return [];
-  return data.map(normalizeCategory);
+  return normalizeCategories(data || []);
 }
 
 /**
