@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
 import AdminLayout from '../../components/AdminLayout';
 
@@ -56,7 +56,7 @@ export default function AdminPaymentsPage() {
         {/* Page Header */}
         <div>
           <h1 className="text-xl font-bold text-[#172330] tracking-tight">Payments</h1>
-          <p className="text-xs text-[#6B7280] mt-0.5">{total} payment records · Read-only — controlled by Razorpay webhooks</p>
+          <p className="text-xs text-[#6B7280] mt-0.5">{total} payment records · Read-only — recorded via order acceptance &amp; backend workflows</p>
         </div>
 
         {/* Read-only notice */}
@@ -65,7 +65,7 @@ export default function AdminPaymentsPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <p className="text-xs text-amber-700">
-            Payment records are read-only. Status is controlled exclusively by Razorpay webhooks and Edge Functions. Admins cannot insert, update, or delete payment records.
+            Payment records are read-only. Status is controlled exclusively by admin order acceptance (admin_accept_order) and backend payment records. Admins cannot directly insert, update, or delete payment rows.
           </p>
         </div>
 

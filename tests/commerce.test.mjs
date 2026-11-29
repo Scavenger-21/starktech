@@ -1860,3 +1860,137 @@ test('45. Canonical 7-Category Taxonomy Normalization, Deduplication, Product Re
   const lithophanes = searchProducts(filterProductsByCategory(activeOnly, '3d-printing-services'), 'lithophane');
   assert.equal(lithophanes.length, 2);
 });
+
+test('46. WhatsApp Checkout Reliability, Sync Lock, Popup Recovery & No-Duplicate-Order Retry', async () => {
+  let rpcCallCount = 0;
+
+  function createCheckoutController({
+    items = [{ id: 'p1', name: 'Lithophane Lamp', quantity: 2, price: 1499, selectedVariants: { Color: 'Warm' } }],
+    customer = { name: 'Aarav', email: 'aarav@example.com', phone: '9876543210' },
+    whatsappConfigured = true,
+    rpcResult = { data: { orderId: 'ord-uuid-1', orderNumber: 'ST-2026-77777' }, error: null },
+    popupOpens = true,
+  } = {}) {
+    const state = {
+      cart: [...items],
+      isSubmitting: false,
+      enquiryState: null,
+      error: '',
+      navigatedTo: null,
+      openedUrls: [],
+    };
+    let syncLock = false;
+
+    async function handleContinueOnWhatsApp() {
+      if (syncLock || state.isSubmitting) return { ignored: true };
+      state.error = '';
+
+      if (!state.cart || state.cart.length === 0) {
+        state.error = 'Your cart is empty.';
+        return { blocked: 'empty_cart' };
+      }
+
+      if (state.enquiryState?.url && state.enquiryState?.orderId) {
+        state.openedUrls.push(state.enquiryState.url);
+        state.navigatedTo = `/order-confirmation/${state.enquiryState.orderId}`;
+        return { retried: true, orderId: state.enquiryState.orderId };
+      }
+
+      if (!customer.name?.trim() || !customer.email?.trim() || !customer.phone?.trim()) {
+        state.error = 'Invalid customer details.';
+        return { blocked: 'validation' };
+      }
+      if (!whatsappConfigured) {
+        state.error = 'VITE_WHATSAPP_BUSINESS_NUMBER missing';
+        return { blocked: 'config' };
+      }
+
+      syncLock = true;
+      state.isSubmitting = true;
+      try {
+        rpcCallCount += 1;
+        const { data, error } = rpcResult;
+        if (error || !data?.orderId || !data?.orderNumber) {
+          state.error = error?.message || 'Order failed';
+          return { failed: true };
+        }
+        const whatsappUrl = `https://wa.me/919876543210?text=${encodeURIComponent(`Ref: ${data.orderNumber} ${state.cart[0].name} x ${state.cart[0].quantity}`)}`;
+        state.enquiryState = { ref: data.orderNumber, url: whatsappUrl, orderId: data.orderId };
+
+        const popupBlocked = !popupOpens;
+        if (!popupBlocked) {
+          state.openedUrls.push(whatsappUrl);
+          state.cart = [];
+        }
+        state.navigatedTo = `/order-confirmation/${data.orderId}`;
+        return { success: true, popupBlocked, orderNumber: data.orderNumber };
+      } finally {
+        syncLock = false;
+        state.isSubmitting = false;
+      }
+    }
+
+    return { state, handleContinueOnWhatsApp };
+  }
+
+  // 1. Empty cart & invalid customer details fail before RPC
+  const emptyCtrl = createCheckoutController({ items: [] });
+  assert.equal((await emptyCtrl.handleContinueOnWhatsApp()).blocked, 'empty_cart');
+  assert.equal(rpcCallCount, 0);
+
+  const invalidCtrl = createCheckoutController({ customer: { name: '', email: '', phone: '' } });
+  assert.equal((await invalidCtrl.handleContinueOnWhatsApp()).blocked, 'validation');
+  assert.equal(rpcCallCount, 0);
+
+  // 2. RPC failure preserves cart and does NOT open WhatsApp
+  const failCtrl = createCheckoutController({
+    rpcResult: { data: null, error: { message: 'Database unavailable' } },
+  });
+  const failRes = await failCtrl.handleContinueOnWhatsApp();
+  assert.equal(failRes.failed, true);
+  assert.equal(failCtrl.state.cart.length, 1);
+  assert.equal(failCtrl.state.openedUrls.length, 0);
+
+  // 3. Popup blocked preserves order, enables retry WITHOUT duplicate RPC call
+  rpcCallCount = 0;
+  const blockedCtrl = createCheckoutController({ popupOpens: false });
+  const firstAttempt = await blockedCtrl.handleContinueOnWhatsApp();
+  assert.equal(firstAttempt.popupBlocked, true);
+  assert.equal(rpcCallCount, 1);
+  assert.equal(blockedCtrl.state.navigatedTo, '/order-confirmation/ord-uuid-1');
+
+  const retryAttempt = await blockedCtrl.handleContinueOnWhatsApp();
+  assert.equal(retryAttempt.retried, true);
+  assert.equal(rpcCallCount, 1, 'Retrying WhatsApp must NOT create a second order');
+  assert.equal(blockedCtrl.state.openedUrls.length, 1);
+  assert.match(blockedCtrl.state.openedUrls[0], /ST-2026-77777/);
+});
+
+test('47. Razorpay Retirement Verification & Generic Payment Infrastructure Preservation', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const root = process.cwd();
+
+  // 1. Razorpay-only local Edge Functions must be removed
+  for (const fnDir of ['create-razorpay-order', 'razorpay-webhook', 'verify-payment']) {
+    assert.equal(
+      fs.existsSync(path.join(root, 'supabase', 'functions', fnDir)),
+      false,
+      `${fnDir} must be retired locally`
+    );
+  }
+
+  // 2. Generic Edge Functions & admin_accept_order migration must remain intact
+  assert.equal(fs.existsSync(path.join(root, 'supabase', 'functions', 'create-order', 'index.ts')), true);
+  assert.equal(fs.existsSync(path.join(root, 'supabase', 'functions', 'update-order-status', 'index.ts')), true);
+  assert.equal(
+    fs.existsSync(path.join(root, 'supabase', 'migrations', '20261128000001_accept_order_atomic_workflow.sql')),
+    true
+  );
+
+  // 3. .env.example and package.json files must contain zero Razorpay entries
+  for (const relPath of ['.env.example', 'package.json', 'admin-app/package.json']) {
+    const content = fs.readFileSync(path.join(root, relPath), 'utf8');
+    assert.equal(/razorpay/i.test(content), false, `${relPath} must not contain active Razorpay references`);
+  }
+});

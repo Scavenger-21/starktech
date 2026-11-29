@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -207,8 +207,9 @@ export default function CheckoutPage() {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
-  const [enquiryState, setEnquiryState] = useState(null); // { ref, url }
+  const [enquiryState, setEnquiryState] = useState(null); // { ref, url, orderId }
   const [confirmRemoveKey, setConfirmRemoveKey] = useState(null);
+  const isSubmittingRef = useRef(false);
 
   // Sync customer data if user logs in during session
   useEffect(() => {
@@ -272,8 +273,23 @@ export default function CheckoutPage() {
 
   // WhatsApp Business Ordering Flow (fails safely if order persistence fails)
   const handleContinueOnWhatsApp = async () => {
-    if (isSubmitting) return;
+    if (isSubmittingRef.current || isSubmitting) return;
     setCheckoutError('');
+
+    if (!items || items.length === 0) {
+      setCheckoutError('Your cart is empty. Please add items before continuing to WhatsApp.');
+      return;
+    }
+
+    // If an order was already created in this checkout session, retry WhatsApp without creating a duplicate order
+    if (enquiryState?.url && enquiryState?.orderId) {
+      window.open(enquiryState.url, '_blank', 'noopener,noreferrer');
+      navigate(`/order-confirmation/${enquiryState.orderId}`, {
+        state: { whatsappUrl: enquiryState.url, popupBlocked: false },
+      });
+      return;
+    }
+
     setSubmitted(true);
 
     const allFields = { ...customer, ...delivery };
@@ -294,6 +310,7 @@ export default function CheckoutPage() {
       return;
     }
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
 
     // Open blank tab synchronously during user click to avoid async popup blocking
@@ -354,6 +371,8 @@ export default function CheckoutPage() {
         return;
       }
 
+      setEnquiryState({ ref: data.orderNumber, url: whatsappUrl, orderId: data.orderId });
+
       // 3. Navigate the opened WhatsApp window (or detect popup block)
       let popupBlocked = false;
       if (pendingPopup && !pendingPopup.closed) {
@@ -361,6 +380,16 @@ export default function CheckoutPage() {
       } else {
         const fallbackPopup = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
         popupBlocked = !fallbackPopup || fallbackPopup.closed || typeof fallbackPopup.closed === 'undefined';
+      }
+
+      // Persist recovery link in sessionStorage so OrderConfirmationPage survives refreshes
+      try {
+        sessionStorage.setItem(
+          `starx_wa_recovery_${data.orderId}`,
+          JSON.stringify({ whatsappUrl, popupBlocked })
+        );
+      } catch {
+        // Ignore storage quota errors
       }
 
       // 4. Clear cart only when WhatsApp handoff succeeded; preserve on popup block for recovery
@@ -374,6 +403,7 @@ export default function CheckoutPage() {
       if (pendingPopup && !pendingPopup.closed) pendingPopup.close();
       setCheckoutError(err?.message || 'An unexpected error occurred while submitting your order.');
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
