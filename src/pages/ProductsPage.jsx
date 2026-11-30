@@ -233,7 +233,7 @@ export default function ProductsPage() {
               </div>
 
               {/* Sort & Price Filter Controls */}
-              <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end min-w-0">
                 
                 {/* Max Price Filter Slider */}
                 <div className="flex items-center gap-2 bg-[#F8F7F4] border border-[#E6E4DF] px-3 py-1.5 rounded-xl text-xs">
@@ -265,7 +265,7 @@ export default function ProductsPage() {
                 <select
                   value={sortParam}
                   onChange={(e) => updateQueryParam('sort', e.target.value)}
-                  className="bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl px-3 py-2 text-xs font-semibold text-[#1F2933] focus:outline-none focus:border-[#5E6F52] cursor-pointer"
+                  className="bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl px-3 py-2 text-xs font-semibold text-[#1F2933] focus:outline-none focus:border-[#5E6F52] cursor-pointer max-w-full"
                   aria-label="Sort products"
                 >
                   <option value="featured">Featured First</option>

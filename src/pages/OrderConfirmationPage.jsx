@@ -6,6 +6,37 @@ import { useOrders } from '../context/OrderContext';
 import { useCart } from '../context/CartContext';
 import { CheckCircle2, Package, MapPin, Calendar, ChevronRight, ArrowLeft, AlertCircle, Clock, MessageSquare, ExternalLink } from 'lucide-react';
 
+const FULFILLMENT_STATUS_META = {
+  pending: {
+    label: 'Pending Confirmation',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+  },
+  processing: {
+    label: 'Processing',
+    badgeClass: 'bg-[#F4F6F3] text-[#1F2933] border-[#C8D3C3]',
+  },
+  shipped: {
+    label: 'Shipped',
+    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+  },
+  delivered: {
+    label: 'Delivered',
+    badgeClass: 'bg-[#5E6F52]/10 text-[#5E6F52] border-[#5E6F52]/25',
+  },
+  cancelled: {
+    label: 'Cancelled',
+    badgeClass: 'bg-red-50 text-red-700 border-red-200',
+  },
+};
+
+export function getFulfillmentStatusMeta(status) {
+  const normalized = String(status || 'pending').toLowerCase();
+  return FULFILLMENT_STATUS_META[normalized] || {
+    label: normalized ? normalized.charAt(0).toUpperCase() + normalized.slice(1) : 'Pending Confirmation',
+    badgeClass: 'bg-[#F8F7F4] text-[#1F2933] border-[#E6E4DF]',
+  };
+}
+
 export default function OrderConfirmationPage() {
   const { orderId } = useParams();
   const location = useLocation();
@@ -69,6 +100,7 @@ export default function OrderConfirmationPage() {
   }
 
   const isPaid = order && (order.paymentStatus === 'captured' || order.paymentStatus === 'paid');
+  const fulfillmentMeta = order ? getFulfillmentStatusMeta(order.status) : null;
 
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white flex flex-col justify-between">
@@ -93,6 +125,23 @@ export default function OrderConfirmationPage() {
               </h1>
               <p className="text-xs text-[#667085] mt-2 max-w-md mx-auto leading-relaxed">
                 We could not find an active order record for ID #{orderId}. If you placed an enquiry or order via WhatsApp, our team will coordinate the details with you directly.
+              </p>
+            </>
+          ) : order.status === 'cancelled' ? (
+            <>
+              <div className="w-16 h-16 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4 border border-red-200">
+                <AlertCircle className="w-8 h-8" />
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-red-600">
+                {isPaid ? 'Order Cancelled — Payment Captured' : 'Order Cancelled'}
+              </span>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#1F2933] mt-1">
+                Order Cancelled
+              </h1>
+              <p className="text-xs text-[#667085] mt-2 max-w-md mx-auto leading-relaxed">
+                {isPaid
+                  ? 'This order has been cancelled. Since payment was previously captured, our team will coordinate any manual refund directly with you.'
+                  : 'This order has been cancelled and will not be fulfilled.'}
               </p>
             </>
           ) : isPaid ? (
@@ -130,10 +179,19 @@ export default function OrderConfirmationPage() {
           )}
 
           {order && (
-            <div className="mt-6 p-4 bg-[#F8F7F4] border border-[#E6E4DF] rounded-2xl max-w-md mx-auto flex items-center justify-between text-xs">
+            <div className="mt-6 p-4 bg-[#F8F7F4] border border-[#E6E4DF] rounded-2xl max-w-md mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="text-left">
                 <span className="text-[10px] text-[#667085] uppercase tracking-wider block">Order ID</span>
                 <span className="font-bold text-[#1F2933]">#{order.orderNumber || order.id}</span>
+              </div>
+              <div className="text-center">
+                <span className="text-[10px] text-[#667085] uppercase tracking-wider block mb-0.5">Order Status</span>
+                <span
+                  data-testid="order-fulfillment-status"
+                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${fulfillmentMeta.badgeClass}`}
+                >
+                  {fulfillmentMeta.label}
+                </span>
               </div>
               <div className="text-right">
                 <span className="text-[10px] text-[#667085] uppercase tracking-wider block">

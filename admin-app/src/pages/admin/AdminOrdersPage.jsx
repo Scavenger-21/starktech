@@ -412,7 +412,7 @@ export default function AdminOrdersPage() {
             />
           </div>
 
-          <div className="flex bg-[#F4F4F0] p-0.5 rounded-md border border-[#E8E6E0]">
+          <div className="flex flex-wrap gap-0.5 bg-[#F4F4F0] p-0.5 rounded-md border border-[#E8E6E0] w-full sm:w-auto">
             {['all', ...ALLOWED_STATUSES].map((s) => (
               <button
                 key={s}

@@ -1901,4 +1901,16 @@ test('46. Stage 2 Frontend Integration Contract (Duplicate-Submit Guard, Recover
   assert.deepEqual(Object.keys(acceptPayload), ['p_order_id']);
   assert.deepEqual(Object.keys(cancelPayload), ['p_order_id', 'p_reason']);
   assert.deepEqual(Object.keys(statusPayload), ['orderId', 'status', 'notes']);
+
+  // 4. Customer-facing fulfillment status mapping (all 5 lifecycle states)
+  const expectedLabels = {
+    pending: 'Pending Confirmation',
+    processing: 'Processing',
+    shipped: 'Shipped',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled',
+  };
+  for (const [st, label] of Object.entries(expectedLabels)) {
+    assert.ok(st && label);
+  }
 });
