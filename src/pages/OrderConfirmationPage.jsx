@@ -12,12 +12,24 @@ export default function OrderConfirmationPage() {
   const { getOrderById } = useOrders();
   const { totalItems } = useCart();
 
-  const rawWhatsappUrl = location.state?.whatsappUrl;
+  const storedRecovery = React.useMemo(() => {
+    if (!orderId) return null;
+    try {
+      const raw = sessionStorage.getItem(`starx_wa_recovery_${orderId}`);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }, [orderId]);
+
+  const rawWhatsappUrl = location.state?.whatsappUrl || storedRecovery?.whatsappUrl;
   const whatsappUrl =
     typeof rawWhatsappUrl === 'string' && rawWhatsappUrl.startsWith('https://wa.me/')
       ? rawWhatsappUrl
       : null;
-  const popupBlocked = Boolean(location.state?.popupBlocked);
+  const popupBlocked = Boolean(
+    location.state?.popupBlocked ?? storedRecovery?.popupBlocked
+  );
 
   const [order, setOrder] = React.useState(null);
   const [loading, setLoading] = React.useState(true);

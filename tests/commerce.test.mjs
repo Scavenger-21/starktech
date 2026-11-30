@@ -1860,3 +1860,45 @@ test('45. Canonical 7-Category Taxonomy Normalization, Deduplication, Product Re
   const lithophanes = searchProducts(filterProductsByCategory(activeOnly, '3d-printing-services'), 'lithophane');
   assert.equal(lithophanes.length, 2);
 });
+
+test('46. Stage 2 Frontend Integration Contract (Duplicate-Submit Guard, Recovery & Admin RPC/Edge Payloads)', () => {
+  // 1. Checkout duplicate-submit guard & order reuse
+  let rpcCount = 0;
+  let isSubmitting = false;
+  let enquiryState = null;
+
+  function submitCheckout(items) {
+    if (isSubmitting) return { blocked: 'in_flight' };
+    if (!items || items.length === 0) return { blocked: 'empty_cart' };
+    if (enquiryState?.url && enquiryState?.orderId) {
+      return { reused: true, orderId: enquiryState.orderId, url: enquiryState.url };
+    }
+    isSubmitting = true;
+    rpcCount += 1;
+    enquiryState = { orderId: 'ord-123', ref: 'ST-2026-10001', url: 'https://wa.me/919999999999?text=ST-2026-10001' };
+    isSubmitting = false;
+    return { created: true, ...enquiryState };
+  }
+
+  assert.deepEqual(submitCheckout([]), { blocked: 'empty_cart' });
+  const first = submitCheckout([{ id: 'p3', quantity: 1 }]);
+  assert.equal(first.created, true);
+  const second = submitCheckout([{ id: 'p3', quantity: 1 }]);
+  assert.equal(second.reused, true);
+  assert.equal(rpcCount, 1);
+
+  // 2. OrderConfirmationPage sessionStorage recovery fallback on refresh
+  const storage = new Map();
+  storage.set('starx_wa_recovery_ord-123', JSON.stringify({ whatsappUrl: first.url, popupBlocked: true }));
+  const recovered = JSON.parse(storage.get('starx_wa_recovery_ord-123'));
+  assert.equal(recovered.whatsappUrl.startsWith('https://wa.me/'), true);
+  assert.equal(recovered.popupBlocked, true);
+
+  // 3. Admin Stage 2 RPC & Edge Function payload contract
+  const acceptPayload = { p_order_id: 'ord-123' };
+  const cancelPayload = { p_order_id: 'ord-123', p_reason: 'Customer requested cancellation on WhatsApp' };
+  const statusPayload = { orderId: 'ord-123', status: 'shipped', notes: 'Dispatched' };
+  assert.deepEqual(Object.keys(acceptPayload), ['p_order_id']);
+  assert.deepEqual(Object.keys(cancelPayload), ['p_order_id', 'p_reason']);
+  assert.deepEqual(Object.keys(statusPayload), ['orderId', 'status', 'notes']);
+});

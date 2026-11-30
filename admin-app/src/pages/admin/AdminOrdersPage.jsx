@@ -45,11 +45,15 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
     setUpdateError('');
     setUpdateSuccess('');
     try {
-      const { error } = await supabase.rpc('admin_accept_order', {
+      const { data, error } = await supabase.rpc('admin_accept_order', {
         p_order_id: order.id,
       });
       if (error) throw error;
-      setUpdateSuccess('Order accepted, payment confirmed, and stock atomically deducted.');
+      setUpdateSuccess(
+        data?.already_accepted
+          ? 'Order was already accepted and payment captured.'
+          : 'Order accepted, payment confirmed, and stock atomically deducted.'
+      );
       setNewStatus('processing');
       onStatusUpdated();
     } catch (err) {
@@ -73,7 +77,12 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
         p_reason: reason || 'Cancelled by Admin',
       });
       if (error) throw error;
-      setUpdateSuccess('Order cancelled. Stock has been restored if previously deducted.');
+      const parts = [
+        data?.already_cancelled ? 'Order was already cancelled.' : 'Order cancelled.',
+        data?.stockRestored ? 'Stock restored.' : null,
+        data?.manualRefundRequired ? 'Manual refund review required for captured payment.' : null,
+      ].filter(Boolean);
+      setUpdateSuccess(parts.join(' '));
       setNewStatus('cancelled');
       onStatusUpdated();
     } catch (err) {
@@ -104,6 +113,7 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
 
     try {
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
 
@@ -111,16 +121,21 @@ function OrderDetailDrawer({ order, onClose, onStatusUpdated }) {
         throw new Error('Not authenticated');
       }
 
+      const headers = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      };
+      if (supabaseAnonKey) {
+        headers.apikey = supabaseAnonKey;
+      }
+
       const res = await fetch(`${supabaseUrl}/functions/v1/update-order-status`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+        headers,
         body: JSON.stringify({ orderId: order.id, status: newStatus, notes }),
       });
 
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || 'Failed to update status');
       setUpdateSuccess(`Status updated to "${newStatus}".`);
       onStatusUpdated();
