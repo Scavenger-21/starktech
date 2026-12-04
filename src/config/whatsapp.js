@@ -2,18 +2,21 @@
  * STARX LABS WhatsApp Business Configuration
  * Centralized helpers for WhatsApp Business ordering and product enquiry flows.
  *
- * Phone number is read exclusively from VITE_WHATSAPP_BUSINESS_NUMBER
- * (international digits without '+' or spaces, e.g. 919876543210).
+ * Phone number is read from VITE_WHATSAPP_BUSINESS_NUMBER with a centralized
+ * fallback to the official STARX LABS business number
+ * (international digits without '+' or spaces, e.g. 919110633600).
  */
+
+export const DEFAULT_WHATSAPP_BUSINESS_NUMBER = '919110633600';
 
 /**
  * Return the sanitized WhatsApp Business number from environment config,
- * or an empty string if not configured.
+ * falling back to DEFAULT_WHATSAPP_BUSINESS_NUMBER if not configured.
  * @returns {string}
  */
 export function getWhatsAppBusinessNumber() {
-  const raw = import.meta.env.VITE_WHATSAPP_BUSINESS_NUMBER || '';
-  return String(raw).replace(/\D/g, '');
+  const raw = import.meta.env?.VITE_WHATSAPP_BUSINESS_NUMBER || DEFAULT_WHATSAPP_BUSINESS_NUMBER;
+  return String(raw).replace(/\D/g, '') || DEFAULT_WHATSAPP_BUSINESS_NUMBER;
 }
 
 /**

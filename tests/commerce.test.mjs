@@ -2188,6 +2188,7 @@ test('53. Stage 4: Footer Contact Details & Admin Storefront URL Preview Safety'
   assert.match(sfUrlSrc, /return ''/);
 });
 
+<<<<<<< HEAD
 test('54. P1 Quick-Add Customization Bypass Guard & Metadata Detection', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
@@ -2321,4 +2322,33 @@ test('55. Emergency Blockers: Admin Featured Reviews products(name) & WhatsApp P
     'Attached: family.jpg'
   );
   assert.match(productMsg, /attach and send your required customization photo directly in this WhatsApp chat/i);
+});
+
+test('56. Centralized WhatsApp Business Number Generates Official Checkout & Product URLs', async () => {
+  const {
+    DEFAULT_WHATSAPP_BUSINESS_NUMBER,
+    getWhatsAppBusinessNumber,
+    isWhatsAppConfigured,
+    getWhatsAppCheckoutUrl,
+    getWhatsAppProductUrl,
+  } = await import('../src/config/whatsapp.js');
+
+  assert.equal(DEFAULT_WHATSAPP_BUSINESS_NUMBER, '919110633600');
+  assert.equal(getWhatsAppBusinessNumber(), '919110633600');
+  assert.equal(isWhatsAppConfigured(), true);
+
+  const orderUrl = getWhatsAppCheckoutUrl({
+    enquiryRef: 'ST-2026-00001',
+    items: [{ name: 'ESP32 Kit', quantity: 2, price: 499 }],
+    subtotal: 998,
+    customer: { name: 'QA Tester', phone: '9000000000', email: 'qa@example.com' },
+    delivery: { address1: 'Test St', city: 'Bengaluru', state: 'Karnataka', pin: '560001', country: 'India' },
+  });
+  assert.ok(orderUrl && orderUrl.startsWith('https://wa.me/919110633600?text='));
+  const decoded = decodeURIComponent(orderUrl.split('?text=')[1]);
+  assert.match(decoded, /ST-2026-00001/);
+  assert.match(decoded, /ESP32 Kit/);
+
+  const productUrl = getWhatsAppProductUrl({ id: 'p1', name: 'ESP32 Kit', price: 499 }, '', { quantity: 1 });
+  assert.ok(productUrl && productUrl.startsWith('https://wa.me/919110633600?text='));
 });
