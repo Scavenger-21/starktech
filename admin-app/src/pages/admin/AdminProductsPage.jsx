@@ -189,7 +189,7 @@ function ProductFormModal({ product, categories, categoriesLoading, categoryErro
               <input required className="admin-input w-full" value={form.id} onChange={(e) => set('id', e.target.value)} placeholder="e.g. p-drone-001" />
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Product Name</label>
               <input required className="admin-input w-full" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Product name" />
@@ -203,7 +203,7 @@ function ProductFormModal({ product, categories, categoriesLoading, categoryErro
             <label className={labelClass}>Description</label>
             <textarea rows={3} className="admin-input w-full resize-none" value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="Detailed description…" />
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className={labelClass}>Price (₹)</label>
               <input required type="number" min="0" step="0.01" className="admin-input w-full" value={form.price} onChange={(e) => set('price', e.target.value)} />
@@ -217,7 +217,7 @@ function ProductFormModal({ product, categories, categoriesLoading, categoryErro
               <input required type="number" min="0" className="admin-input w-full" value={form.stock} onChange={(e) => set('stock', e.target.value)} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Category</label>
               <select

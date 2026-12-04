@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Trash2, Plus, Minus, ArrowRight, ShieldCheck, ShoppingBag, ExternalLink } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { getCartItemSignature } from '../lib/cartStorage';
 
 export default function CartDrawer({ 
   isOpen, 
@@ -66,9 +67,12 @@ export default function CartDrawer({
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto pr-1 space-y-4 my-2">
-            {items.map((item) => (
+            {items.map((item) => {
+              const itemSig = getCartItemSignature(item) || item.id;
+              const maxStock = typeof item.stock === 'number' && item.stock > 0 ? item.stock : Infinity;
+              return (
               <div 
-                key={item.id}
+                key={itemSig}
                 className="flex items-center justify-between p-3 rounded-2xl bg-[#F8F7F4] border border-[#E6E4DF]"
               >
                 <div className="flex items-center gap-3">
@@ -87,29 +91,31 @@ export default function CartDrawer({
                 <div className="flex items-center gap-3">
                   <div className="flex items-center border border-[#E6E4DF] bg-white rounded-full">
                     <button 
-                      onClick={() => updateQty(item.id, item.quantity - 1)}
+                      onClick={() => updateQty(itemSig, item.quantity - 1)}
                       className="w-6 h-6 flex items-center justify-center text-xs hover:bg-[#F8F7F4] rounded-l-full"
                     >
                       <Minus className="w-3 h-3" />
                     </button>
                     <span className="text-xs font-semibold px-2">{item.quantity}</span>
                     <button 
-                      onClick={() => updateQty(item.id, item.quantity + 1)}
-                      className="w-6 h-6 flex items-center justify-center text-xs hover:bg-[#F8F7F4] rounded-r-full"
+                      onClick={() => updateQty(itemSig, item.quantity + 1)}
+                      disabled={item.quantity >= maxStock}
+                      className="w-6 h-6 flex items-center justify-center text-xs hover:bg-[#F8F7F4] rounded-r-full disabled:opacity-40"
                     >
                       <Plus className="w-3 h-3" />
                     </button>
                   </div>
 
                   <button 
-                    onClick={() => removeItem(item.id)}
+                    onClick={() => removeItem(itemSig)}
                     className="text-[#667085] hover:text-red-500 transition-colors p-1"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

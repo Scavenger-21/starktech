@@ -1,12 +1,17 @@
 import React from 'react';
-import { Mail, Phone, MapPin } from 'lucide-react';
+import { Mail, Phone, MapPin, MessageCircle } from 'lucide-react';
+
+const WHATSAPP_ENQUIRY_URL = `https://wa.me/919110633600?text=${encodeURIComponent(
+  'Hi STARXLABS, I would like to enquire about purchasing a product.'
+)}`;
+const INSTAGRAM_URL = 'https://www.instagram.com/stark_tech_consultancy_/?fqnt=ZDNlZDc0MzIxNw==';
 
 export default function Footer({ onOpenProjectWizard }) {
   return (
-    <footer id="contact" className="bg-[#1C232B] text-white pt-20 pb-12 border-t border-white/10">
+    <footer id="contact" className="bg-[#1C232B] text-white pt-12 sm:pt-20 pb-8 sm:pb-12 border-t border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-16 border-b border-white/10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-7 sm:gap-10 pb-10 sm:pb-16 border-b border-white/10">
           
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
@@ -53,15 +58,45 @@ export default function Footer({ onOpenProjectWizard }) {
             <ul className="space-y-2.5 text-xs text-white/70">
               <li className="flex items-center gap-2">
                 <MapPin className="w-3.5 h-3.5 text-[#B08D57] shrink-0" />
-                <span>Start Tech Consultancy</span>
+                <span>STARXLABS</span>
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-[#5E6F52] shrink-0" />
-                <span>+91 98765 43210</span>
+                <a href="tel:+919110633600" className="hover:text-white transition-colors">
+                  +91 9110633600
+                </a>
+              </li>
+              <li className="flex items-center gap-2">
+                <MessageCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <a
+                  href={WHATSAPP_ENQUIRY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  WhatsApp Purchase Enquiry
+                </a>
               </li>
               <li className="flex items-center gap-2">
                 <Mail className="w-3.5 h-3.5 text-[#B08D57] shrink-0" />
-                <span>starktechconsultancy@gmail.com</span>
+                <a href="mailto:starktechconsultancy@gmail.com" className="hover:text-white transition-colors break-all">
+                  starktechconsultancy@gmail.com
+                </a>
+              </li>
+              <li className="flex items-center gap-2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 text-pink-400 shrink-0" aria-hidden="true">
+                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                </svg>
+                <a
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  Instagram
+                </a>
               </li>
             </ul>
           </div>

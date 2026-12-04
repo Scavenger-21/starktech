@@ -81,7 +81,7 @@ export async function getAdminReviews() {
   try {
     const { data, error } = await supabase
       .from('product_reviews')
-      .select('id, product_id, user_id, rating, body, is_verified_purchase, author_display_name, is_featured, featured_order, created_at, updated_at')
+      .select('id, product_id, products(name), user_id, rating, body, is_verified_purchase, author_display_name, is_featured, featured_order, created_at, updated_at')
       .order('is_featured', { ascending: false })
       .order('featured_order', { ascending: true })
       .order('created_at', { ascending: false });

@@ -11,6 +11,23 @@ export const LEGACY_CART_KEY = 'stark_cart';
 export const USER_CART_PREFIX = 'stark_cart_user_';
 
 /**
+ * Determine whether a product requires mandatory customer customization input
+ * before it can be added to the shopping bag.
+ *
+ * @param {object|null|undefined} product
+ * @returns {boolean}
+ */
+export function requiresMandatoryCustomization(product) {
+  if (!product || !product.customizable) return false;
+  const fields = Array.isArray(product.customizationFields)
+    ? product.customizationFields
+    : Array.isArray(product.customization_fields)
+      ? product.customization_fields
+      : [];
+  return fields.some((field) => Boolean(field && field.required));
+}
+
+/**
  * Return the storage key for an authenticated user ID or the guest cart.
  * @param {string|null|undefined} userId
  * @returns {string}
@@ -53,18 +70,34 @@ export function mergeCartItems(baseItems = [], incomingItems = []) {
 
   for (const raw of [...baseItems, ...incomingItems]) {
     if (!raw || !raw.id) continue;
-    const qty = Number(raw.quantity) > 0 ? Number(raw.quantity) : 1;
+    const hasFiniteStock = typeof raw.stock === 'number' && Number.isFinite(raw.stock);
+    const maxStock = hasFiniteStock ? Math.max(0, Math.floor(raw.stock)) : Infinity;
+    if (hasFiniteStock && maxStock <= 0) continue;
+
+    const qty = Number(raw.quantity) > 0 ? Math.floor(Number(raw.quantity)) : 1;
     const sig = getCartItemSignature(raw);
 
     if (indexBySig.has(sig)) {
       const idx = indexBySig.get(sig);
+      const existing = result[idx];
+      const existingFiniteStock =
+        typeof existing.stock === 'number' && Number.isFinite(existing.stock)
+          ? Math.max(0, Math.floor(existing.stock))
+          : Infinity;
+      const effectiveMax = Math.min(existingFiniteStock, maxStock);
+      const mergedQty = Math.min(existing.quantity + qty, effectiveMax);
       result[idx] = {
-        ...result[idx],
-        quantity: result[idx].quantity + qty,
+        ...existing,
+        stock: Number.isFinite(effectiveMax) ? effectiveMax : existing.stock,
+        quantity: mergedQty,
       };
     } else {
       indexBySig.set(sig, result.length);
-      result.push({ ...raw, quantity: qty });
+      result.push({
+        ...raw,
+        stock: hasFiniteStock ? maxStock : raw.stock,
+        quantity: Math.min(qty, maxStock),
+      });
     }
   }
 
@@ -141,51 +174,15 @@ export function removeCartFromStorage(storage, key) {
  */
 export function resolveCartForAuthTransition(
   storage,
-  { prevUserId, nextUserId, isInitialHydration }
+  { nextUserId }
 ) {
+  if (!nextUserId) {
+    return { ownerKey: null, items: [] };
+  }
+
   const ownerKey = getCartStorageKey(nextUserId);
   if (!storage) return { ownerKey, items: [] };
 
-  const legacyItems = readCartFromStorage(storage, LEGACY_CART_KEY);
-  const hasLegacy = storage.getItem(LEGACY_CART_KEY) !== null;
-
-  if (!nextUserId) {
-    // Guest session (initial or after logout)
-    let guestItems = readCartFromStorage(storage, GUEST_CART_KEY);
-    if (hasLegacy) {
-      guestItems = mergeCartItems(guestItems, legacyItems);
-      writeCartToStorage(storage, GUEST_CART_KEY, guestItems);
-      removeCartFromStorage(storage, LEGACY_CART_KEY);
-    }
-    return { ownerKey, items: guestItems };
-  }
-
-  // Authenticated user session
-  let userItems = readCartFromStorage(storage, ownerKey);
-  const shouldMergeGuest = !prevUserId && !isInitialHydration;
-  const guestItems = shouldMergeGuest ? readCartFromStorage(storage, GUEST_CART_KEY) : [];
-
-  let changed = false;
-
-  if (shouldMergeGuest && guestItems.length > 0) {
-    userItems = mergeCartItems(userItems, guestItems);
-    changed = true;
-  }
-  if (shouldMergeGuest && storage.getItem(GUEST_CART_KEY) !== null) {
-    removeCartFromStorage(storage, GUEST_CART_KEY);
-  }
-
-  if (hasLegacy) {
-    if (legacyItems.length > 0) {
-      userItems = mergeCartItems(userItems, legacyItems);
-      changed = true;
-    }
-    removeCartFromStorage(storage, LEGACY_CART_KEY);
-  }
-
-  if (changed) {
-    writeCartToStorage(storage, ownerKey, userItems);
-  }
-
+  const userItems = readCartFromStorage(storage, ownerKey);
   return { ownerKey, items: userItems };
 }

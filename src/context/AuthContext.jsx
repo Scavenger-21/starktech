@@ -192,10 +192,10 @@ export function AuthProvider({ children }) {
   // --------------------------------------------------------------------------
   // loginWithGoogle — Supabase OAuth with Google
   // --------------------------------------------------------------------------
-  const loginWithGoogle = async (redirectToPath = '/dashboard') => {
+  const loginWithGoogle = async (redirectToPath = '/categories') => {
     try {
       const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5174';
-      const targetPath = redirectToPath && redirectToPath.startsWith('/') ? redirectToPath : '/dashboard';
+      const targetPath = redirectToPath && redirectToPath.startsWith('/') ? redirectToPath : '/categories';
       const redirectUrl = `${origin}${targetPath}`;
 
       const { data, error } = await supabase.auth.signInWithOAuth({

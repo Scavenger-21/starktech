@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { DEFAULT_LANDING_IMAGE, getHeroImages } from '../lib/landingContent';
 
 const HERO_CARDS = {
   keychain: {
@@ -70,8 +71,9 @@ function HeroProductCard({ card, wrapperClassName = '', className = '', imgClass
           style={{ animationDelay: card.enterDelay }}
         >
           <img
-            src={card.src}
-            alt={card.alt}
+            src={card.src || DEFAULT_LANDING_IMAGE}
+            alt={card.alt || 'STARX LABS showcase'}
+            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = DEFAULT_LANDING_IMAGE; }}
             className={`w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.045] ${imgClassName}`}
           />
           {/* Subtle editorial light sheen on hover */}
@@ -108,6 +110,28 @@ export default function Hero({ onBrowseCollection }) {
   const sectionRef = useRef(null);
   const headerRef = useRef(null);
   const collageRef = useRef(null);
+  const [heroCards, setHeroCards] = useState(HERO_CARDS);
+
+  useEffect(() => {
+    let active = true;
+    getHeroImages().then((rows) => {
+      if (!active || !Array.isArray(rows) || rows.length === 0) return;
+      const slotOrder = ['keychain', 'treeLamp', 'coupleFrame', 'porscheModel', 'esp32Board', 'arduinoRobot'];
+      const next = { ...HERO_CARDS };
+      slotOrder.forEach((slotKey, idx) => {
+        const match = rows[idx];
+        if (match && match.image_url) {
+          next[slotKey] = {
+            ...HERO_CARDS[slotKey],
+            src: match.image_url,
+            alt: match.alt_text || match.title || HERO_CARDS[slotKey].alt,
+          };
+        }
+      });
+      setHeroCards(next);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -197,7 +221,7 @@ export default function Hero({ onBrowseCollection }) {
     <section
       ref={sectionRef}
       id="hero"
-      className="relative pt-22 pb-8 sm:pt-24 sm:pb-10 lg:pt-26 lg:pb-12 overflow-hidden bg-[#F8F7F4]"
+      className="relative pt-18 pb-6 sm:pt-24 sm:pb-10 lg:pt-26 lg:pb-12 overflow-hidden bg-[#F8F7F4]"
     >
       {/* Subtle Architectural Drafting Dot-Grid */}
       <div
@@ -209,7 +233,7 @@ export default function Hero({ onBrowseCollection }) {
         {/* ================================================================ */}
         {/* Contained Split Editorial Hero Surface                           */}
         {/* ================================================================ */}
-        <div className="relative rounded-[28px] sm:rounded-[36px] bg-[#F3F1EC]/85 border border-[#E6E4DF] shadow-soft px-5 py-7 sm:px-9 sm:py-10 lg:px-12 lg:py-12 xl:px-14 xl:py-14 overflow-hidden">
+        <div className="relative rounded-[24px] sm:rounded-[36px] bg-[#F3F1EC]/85 border border-[#E6E4DF] shadow-soft px-4 py-5 sm:px-9 sm:py-10 lg:px-12 lg:py-12 xl:px-14 xl:py-14 overflow-hidden">
           {/* Background Soft Breathing Aura */}
           <div
             aria-hidden="true"
@@ -305,11 +329,11 @@ export default function Hero({ onBrowseCollection }) {
               {/* Left Sub-column: Couple Frame + Keychain */}
               <div className="col-span-4 flex flex-col gap-2.5 lg:gap-3.5 pt-4 lg:pt-6">
                 <HeroProductCard
-                  card={HERO_CARDS.coupleFrame}
+                  card={heroCards.coupleFrame}
                   className="rounded-2xl xl:rounded-3xl h-28 lg:h-36 xl:h-40"
                 />
                 <HeroProductCard
-                  card={HERO_CARDS.keychain}
+                  card={heroCards.keychain}
                   className="rounded-2xl xl:rounded-3xl h-32 lg:h-40 xl:h-44"
                 />
               </div>
@@ -317,12 +341,12 @@ export default function Hero({ onBrowseCollection }) {
               {/* Center Focal Column: Tall Tree Lamp + Layered Overlapping Porsche Model */}
               <div className="col-span-4 flex flex-col items-stretch">
                 <HeroProductCard
-                  card={HERO_CARDS.treeLamp}
+                  card={heroCards.treeLamp}
                   wrapperClassName="relative z-10"
                   className="rounded-2xl xl:rounded-3xl h-48 lg:h-60 xl:h-68 shadow-md"
                 />
                 <HeroProductCard
-                  card={HERO_CARDS.porscheModel}
+                  card={heroCards.porscheModel}
                   wrapperClassName="relative z-20 -mt-4 lg:-mt-5 ml-3 lg:ml-4"
                   className="rounded-2xl xl:rounded-3xl h-26 lg:h-32 xl:h-36 ring-4 ring-[#F3F1EC] shadow-md"
                 />
@@ -331,11 +355,11 @@ export default function Hero({ onBrowseCollection }) {
               {/* Right Sub-column: Tall ESP32 Board + Arduino Robot */}
               <div className="col-span-4 flex flex-col gap-2.5 lg:gap-3.5 pb-4 lg:pb-6">
                 <HeroProductCard
-                  card={HERO_CARDS.esp32Board}
+                  card={heroCards.esp32Board}
                   className="rounded-2xl xl:rounded-3xl h-38 lg:h-48 xl:h-54"
                 />
                 <HeroProductCard
-                  card={HERO_CARDS.arduinoRobot}
+                  card={heroCards.arduinoRobot}
                   className="rounded-2xl xl:rounded-3xl h-28 lg:h-36 xl:h-40"
                 />
               </div>
@@ -348,11 +372,11 @@ export default function Hero({ onBrowseCollection }) {
               {/* Left Column */}
               <div className="flex flex-col gap-2.5 pt-2">
                 <HeroProductCard
-                  card={HERO_CARDS.coupleFrame}
+                  card={heroCards.coupleFrame}
                   className="rounded-xl h-28 sm:h-32"
                 />
                 <HeroProductCard
-                  card={HERO_CARDS.keychain}
+                  card={heroCards.keychain}
                   className="rounded-xl h-28 sm:h-32"
                 />
               </div>
@@ -360,12 +384,12 @@ export default function Hero({ onBrowseCollection }) {
               {/* Center Focal Column */}
               <div className="flex flex-col">
                 <HeroProductCard
-                  card={HERO_CARDS.treeLamp}
+                  card={heroCards.treeLamp}
                   wrapperClassName="relative z-10"
                   className="rounded-xl h-36 sm:h-44 shadow-md"
                 />
                 <HeroProductCard
-                  card={HERO_CARDS.porscheModel}
+                  card={heroCards.porscheModel}
                   wrapperClassName="relative z-20 -mt-3 ml-1.5"
                   className="rounded-xl h-24 sm:h-28 ring-2 ring-[#F3F1EC] shadow-md"
                 />
@@ -374,11 +398,11 @@ export default function Hero({ onBrowseCollection }) {
               {/* Right Column */}
               <div className="flex flex-col gap-2.5 pb-2">
                 <HeroProductCard
-                  card={HERO_CARDS.esp32Board}
+                  card={heroCards.esp32Board}
                   className="rounded-xl h-32 sm:h-36"
                 />
                 <HeroProductCard
-                  card={HERO_CARDS.arduinoRobot}
+                  card={heroCards.arduinoRobot}
                   className="rounded-xl h-24 sm:h-28"
                 />
               </div>

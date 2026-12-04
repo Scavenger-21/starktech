@@ -16,11 +16,11 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [infoMessage, setInfoMessage] = useState('');
+  const [infoMessage, setInfoMessage] = useState(location.state?.authMessage || '');
   const [resetSent, setResetSent] = useState(false);
 
-  // If redirected from another page, return there upon login; default to /dashboard
-  const from = location.state?.from?.pathname || '/dashboard';
+  // If redirected from another page, return there upon login; default to /categories
+  const from = location.state?.from?.pathname || '/categories';
 
   // Automatically redirect if already authenticated (e.g. after OAuth redirect)
   useEffect(() => {

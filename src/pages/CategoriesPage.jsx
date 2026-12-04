@@ -131,11 +131,11 @@ export default function CategoriesPage() {
       />
 
       {/* Main Content Area */}
-      <main className="pt-28 pb-16 flex-grow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="pt-20 sm:pt-28 pb-12 sm:pb-16 flex-grow">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           
           {/* Header & Exact Approved Introductory Copy */}
-          <div className="mb-8 text-center sm:text-left">
+          <div className="mb-5 sm:mb-8 text-center sm:text-left">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E6E4DF] text-xs font-semibold text-[#5E6F52] mb-3 shadow-xs">
               <Grid className="w-3.5 h-3.5" />
               <span>Product Categories</span>
@@ -166,7 +166,7 @@ export default function CategoriesPage() {
                 No active categories are currently available in the catalog.
               </div>
             ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
               {businessCats.map((cat) => {
                 const dynamicCount = getProductCount(cat.slug);
                 const hasValidImage = Boolean(cat.image && cat.image.trim() && !failedImages[cat.id]);
@@ -174,11 +174,11 @@ export default function CategoriesPage() {
                   <div 
                     key={cat.id}
                     onClick={() => handleCategoryClick(cat.slug)}
-                    className="group bg-white rounded-[24px] p-4 border border-[#E6E4DF] shadow-soft shadow-soft-hover transition-all duration-300 flex flex-col justify-between cursor-pointer"
+                    className="group bg-white rounded-2xl sm:rounded-[24px] p-2.5 sm:p-4 border border-[#E6E4DF] shadow-soft shadow-soft-hover transition-all duration-300 flex flex-col justify-between cursor-pointer min-w-0"
                   >
                     <div>
                       {/* Compact Image Banner */}
-                      <div className="relative rounded-2xl overflow-hidden h-36 bg-[#F3F1EC] border border-[#E6E4DF]/60 mb-3">
+                      <div className="relative rounded-xl sm:rounded-2xl overflow-hidden aspect-[4/3] sm:aspect-auto sm:h-36 bg-[#F3F1EC] border border-[#E6E4DF]/60 mb-2 sm:mb-3">
                         {hasValidImage ? (
                           <img
                             src={cat.image}
@@ -188,34 +188,34 @@ export default function CategoriesPage() {
                           />
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#F3F1EC] to-[#E6E4DF]/60 text-[#5E6F52]">
-                            <div className="w-11 h-11 rounded-2xl bg-white/80 border border-[#E6E4DF] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform duration-300">
-                              <Box className="w-5 h-5 text-[#5E6F52]" />
+                            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-white/80 border border-[#E6E4DF] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform duration-300">
+                              <Box className="w-4 h-4 sm:w-5 sm:h-5 text-[#5E6F52]" />
                             </div>
-                            <span className="text-[10px] font-semibold uppercase tracking-widest text-[#667085]">
+                            <span className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-widest text-[#667085] px-1 text-center truncate max-w-full">
                               {cat.name}
                             </span>
                           </div>
                         )}
-                        <div className="absolute top-2.5 right-2.5 bg-white/90 backdrop-blur-md px-2.5 py-0.5 rounded-full text-xs font-semibold text-[#1F2933] shadow-xs">
+                        <div className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 bg-white/90 backdrop-blur-md px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold text-[#1F2933] shadow-xs">
                           {dynamicCount} {dynamicCount === 1 ? 'Product' : 'Products'}
                         </div>
                       </div>
 
                       {/* Primary Category Name */}
-                      <h3 className="font-serif text-lg text-[#1F2933] leading-snug mb-1 group-hover:text-[#5E6F52] transition-colors">
+                      <h3 className="font-serif text-xs sm:text-lg text-[#1F2933] leading-snug mb-1 group-hover:text-[#5E6F52] transition-colors line-clamp-2">
                         {cat.name}
                       </h3>
                       
-                      <p className="text-xs text-[#667085] leading-relaxed mb-3 line-clamp-2">
+                      <p className="hidden sm:block text-xs text-[#667085] leading-relaxed mb-3 line-clamp-2">
                         {cat.description}
                       </p>
                     </div>
 
                     {/* Footer Action */}
-                    <div className="pt-2.5 border-t border-[#E6E4DF] flex items-center justify-between text-xs font-semibold text-[#1F2933] group-hover:text-[#5E6F52] transition-colors">
+                    <div className="pt-2 sm:pt-2.5 border-t border-[#E6E4DF] flex items-center justify-between text-[11px] sm:text-xs font-semibold text-[#1F2933] group-hover:text-[#5E6F52] transition-colors">
                       <span>View Products</span>
-                      <div className="w-7 h-7 rounded-full bg-[#F8F7F4] border border-[#E6E4DF] flex items-center justify-center group-hover:bg-[#5E6F52] group-hover:text-white group-hover:border-[#5E6F52] transition-all">
-                        <ArrowRight className="w-3.5 h-3.5" />
+                      <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#F8F7F4] border border-[#E6E4DF] flex items-center justify-center shrink-0 group-hover:bg-[#5E6F52] group-hover:text-white group-hover:border-[#5E6F52] transition-all">
+                        <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                       </div>
                     </div>
 
@@ -235,27 +235,27 @@ export default function CategoriesPage() {
               </h3>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
               {rawCategories.map((subCat) => (
                 <div
                   key={subCat.id}
                   onClick={() => handleCategoryClick(subCat.slug)}
-                  className="flex items-center justify-between p-3 rounded-2xl bg-[#F8F7F4] border border-[#E6E4DF] hover:border-[#5E6F52] hover:bg-white cursor-pointer transition-all duration-200 group"
+                  className="flex items-center justify-between p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#F8F7F4] border border-[#E6E4DF] hover:border-[#5E6F52] hover:bg-white cursor-pointer transition-all duration-200 group min-w-0"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-white border border-[#E6E4DF] flex items-center justify-center shadow-xs shrink-0 group-hover:bg-[#5E6F52] group-hover:text-white transition-colors">
+                  <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white border border-[#E6E4DF] flex items-center justify-center shadow-xs shrink-0 group-hover:bg-[#5E6F52] group-hover:text-white transition-colors">
                       {getCategoryIcon(subCat.icon)}
                     </div>
-                    <div>
-                      <h4 className="font-serif text-sm font-bold text-[#1F2933] group-hover:text-[#5E6F52] transition-colors">
+                    <div className="min-w-0">
+                      <h4 className="font-serif text-xs sm:text-sm font-bold text-[#1F2933] group-hover:text-[#5E6F52] transition-colors line-clamp-2 sm:line-clamp-1">
                         {subCat.name}
                       </h4>
-                      <p className="text-[11px] text-[#667085]">
+                      <p className="hidden sm:block text-[11px] text-[#667085] truncate">
                         {subCat.description}
                       </p>
                     </div>
                   </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#667085] group-hover:text-[#5E6F52] group-hover:translate-x-1 transition-all shrink-0" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#667085] group-hover:text-[#5E6F52] group-hover:translate-x-1 transition-all shrink-0 ml-1" />
                 </div>
               ))}
             </div>

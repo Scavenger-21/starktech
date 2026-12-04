@@ -8,6 +8,7 @@ import SearchModal from '../components/SearchModal';
 import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
 import { useCart } from '../context/CartContext';
+import { getCartItemSignature } from '../lib/cartStorage';
 import { 
   ShoppingBag, 
   Trash2, 
@@ -54,18 +55,18 @@ export default function CartPage() {
       />
 
       {/* Main Cart Area */}
-      <main className="pt-28 pb-20 flex-grow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="pt-20 sm:pt-28 pb-12 sm:pb-20 flex-grow">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           
           {/* Breadcrumb */}
-          <nav className="flex items-center gap-1.5 text-xs text-[#667085] mb-6">
+          <nav className="flex items-center gap-1.5 text-[11px] sm:text-xs text-[#667085] mb-4 sm:mb-6">
             <Link to="/" className="hover:text-[#5E6F52] transition-colors">Home</Link>
             <ChevronRight className="w-3 h-3 text-[#E6E4DF]" />
             <span className="text-[#1F2933] font-semibold">Shopping Bag</span>
           </nav>
 
           {/* Page Header */}
-          <div className="flex items-center justify-between mb-8 pb-4 border-b border-[#E6E4DF]">
+          <div className="flex items-center justify-between mb-5 sm:mb-8 pb-3 sm:pb-4 border-b border-[#E6E4DF]">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-white border border-[#E6E4DF] flex items-center justify-center shadow-xs">
                 <ShoppingBag className="w-5 h-5 text-[#5E6F52]" />
@@ -110,24 +111,27 @@ export default function CartPage() {
             </div>
           ) : (
             /* 2-Column Cart Layout */
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">
               
               {/* Left Column: Cart Items List (8/12 width) */}
-              <div className="lg:col-span-8 space-y-4">
+              <div className="lg:col-span-8 space-y-3 sm:space-y-4">
                 
                 {/* Items Container */}
                 <div className="space-y-3">
-                  {items.map((item) => (
+                  {items.map((item) => {
+                    const itemSig = getCartItemSignature(item) || item.id;
+                    const maxStock = typeof item.stock === 'number' && item.stock > 0 ? item.stock : Infinity;
+                    return (
                     <div 
-                      key={item.id}
-                      className="bg-white p-4 sm:p-5 rounded-[24px] border border-[#E6E4DF] shadow-soft flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                      key={itemSig}
+                      className="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-[24px] border border-[#E6E4DF] shadow-soft flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4"
                     >
                       {/* Thumbnail & Product Details */}
-                      <div className="flex items-start gap-4">
+                      <div className="flex items-start gap-3 sm:gap-4">
                         <img 
                           src={item.image} 
                           alt={item.name} 
-                          className="w-20 h-20 rounded-2xl object-cover border border-[#E6E4DF] shrink-0" 
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl object-cover border border-[#E6E4DF] shrink-0"
                         />
                         <div className="space-y-1">
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-[#5E6F52]">
@@ -155,7 +159,7 @@ export default function CartPage() {
                         {/* Quantity Buttons */}
                         <div className="flex items-center border border-[#E6E4DF] bg-[#F8F7F4] rounded-full">
                           <button 
-                            onClick={() => updateQty(item.id, item.quantity - 1)}
+                            onClick={() => updateQty(itemSig, item.quantity - 1)}
                             className="w-8 h-8 flex items-center justify-center text-xs hover:bg-white rounded-l-full transition-colors"
                             aria-label="Decrease quantity"
                           >
@@ -163,8 +167,9 @@ export default function CartPage() {
                           </button>
                           <span className="text-xs font-semibold px-3">{item.quantity}</span>
                           <button 
-                            onClick={() => updateQty(item.id, item.quantity + 1)}
-                            className="w-8 h-8 flex items-center justify-center text-xs hover:bg-white rounded-r-full transition-colors"
+                            onClick={() => updateQty(itemSig, item.quantity + 1)}
+                            disabled={item.quantity >= maxStock}
+                            className="w-8 h-8 flex items-center justify-center text-xs hover:bg-white rounded-r-full transition-colors disabled:opacity-40"
                             aria-label="Increase quantity"
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -181,7 +186,7 @@ export default function CartPage() {
 
                         {/* Remove Action */}
                         <button 
-                          onClick={() => remove(item.id)}
+                          onClick={() => remove(itemSig)}
                           aria-label="Remove item"
                           className="text-[#667085] hover:text-red-500 p-1.5 rounded-full hover:bg-red-50 transition-all"
                         >
@@ -189,7 +194,8 @@ export default function CartPage() {
                         </button>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {/* Continue Shopping Action Bar */}
@@ -205,7 +211,7 @@ export default function CartPage() {
               </div>
 
               {/* Right Column: Order Summary Panel (4/12 width) */}
-              <div className="lg:col-span-4 bg-white rounded-[28px] p-6 border border-[#E6E4DF] shadow-soft space-y-6 sticky top-28">
+              <div className="lg:col-span-4 bg-white rounded-2xl sm:rounded-[28px] p-4 sm:p-6 border border-[#E6E4DF] shadow-soft space-y-4 sm:space-y-6 sticky top-24 sm:top-28">
                 
                 <h2 className="text-xl font-serif text-[#1F2933] pb-3 border-b border-[#E6E4DF]">
                   Order Summary

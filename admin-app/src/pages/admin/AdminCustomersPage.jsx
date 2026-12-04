@@ -363,7 +363,8 @@ export default function AdminCustomersPage() {
 
         {/* Table */}
         <div className="admin-card overflow-hidden">
-          <table className="w-full text-xs text-left">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
             <thead>
               <tr className="text-[#6B7280] text-[10px] uppercase tracking-wider border-b border-[#E8E6E0] bg-[#F7F7F4]">
                 <th className="px-4 py-3 font-semibold">Customer</th>
@@ -402,7 +403,8 @@ export default function AdminCustomersPage() {
                 ))
               )}
             </tbody>
-          </table>
+            </table>
+          </div>
 
           {totalPages > 1 && (
             <div className="flex items-center justify-between px-4 py-3 border-t border-[#E8E6E0] bg-[#F7F7F4]/40">

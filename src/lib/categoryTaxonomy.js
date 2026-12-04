@@ -1,3 +1,5 @@
+export const DEFAULT_CATEGORY_IMAGE = '/images/tree_lamp.png';
+
 export const CANONICAL_CATEGORIES = [
   {
     id: 'c1000000-0000-0000-0000-000000000001',
@@ -169,7 +171,7 @@ export function normalizeCategory(c) {
       name: canonical.name,
       tagline: isLegacyRow ? canonical.tagline : (c.tagline || canonical.tagline || ''),
       description: isLegacyRow ? canonical.description : (c.description || canonical.description || ''),
-      image: (isLegacyRow ? canonical.image : (c.image_url || canonical.image)) || '',
+      image: (isLegacyRow ? canonical.image : (c.image_url || canonical.image)) || DEFAULT_CATEGORY_IMAGE,
     };
   }
 
@@ -179,7 +181,7 @@ export function normalizeCategory(c) {
     name: c.name,
     tagline: c.tagline || '',
     description: c.description || '',
-    image: c.image_url || '',
+    image: c.image_url || c.image || DEFAULT_CATEGORY_IMAGE,
   };
 }
 
