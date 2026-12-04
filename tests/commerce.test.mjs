@@ -2188,7 +2188,6 @@ test('53. Stage 4: Footer Contact Details & Admin Storefront URL Preview Safety'
   assert.match(sfUrlSrc, /return ''/);
 });
 
-<<<<<<< HEAD
 test('54. P1 Quick-Add Customization Bypass Guard & Metadata Detection', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
