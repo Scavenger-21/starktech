@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAdmin } from '../../context/AdminContext';
 import { getStorefrontUrl } from '../../lib/storefrontUrl';
@@ -13,6 +14,7 @@ export default function AdminLoginPage() {
   const [mode, setMode] = useState('login'); // 'login' | 'forgot_password'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -175,23 +177,35 @@ export default function AdminLoginPage() {
                     </label>
                     <button
                       type="button"
-                      onClick={() => { setMode('forgot_password'); setError(''); setInfoMessage(''); setResetSent(false); }}
+                      onClick={() => { setMode('forgot_password'); setShowPassword(false); setError(''); setInfoMessage(''); setResetSent(false); }}
                       className="text-xs font-medium text-[#6F7658] hover:text-[#4B5A41] transition-colors cursor-pointer"
                     >
                       Forgot password?
                     </button>
                   </div>
-                  <input
-                    id="admin-password"
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    disabled={submitting}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-4 py-3 bg-[#F7F7F4] border border-[#E8E6E0] rounded-lg text-[#172330] text-sm placeholder-[#9CA3AF] focus:outline-none focus:border-[#6F7658] focus:ring-1 focus:ring-[#6F7658]/40 transition-colors disabled:opacity-60"
-                    placeholder="••••••••"
-                  />
+                  <div className="relative">
+                    <input
+                      id="admin-password"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      autoComplete="current-password"
+                      disabled={submitting}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full pl-4 pr-11 py-3 bg-[#F7F7F4] border border-[#E8E6E0] rounded-lg text-[#172330] text-sm placeholder-[#9CA3AF] focus:outline-none focus:border-[#6F7658] focus:ring-1 focus:ring-[#6F7658]/40 transition-colors disabled:opacity-60"
+                      placeholder="••••••••"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      disabled={submitting}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#6B7280] hover:text-[#172330] transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
               )}
 
