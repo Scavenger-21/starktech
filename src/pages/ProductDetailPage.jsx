@@ -329,11 +329,11 @@ export default function ProductDetailPage() {
       />
 
       {/* Main Product Content */}
-      <main className="pt-28 pb-20 flex-grow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="pt-20 sm:pt-28 pb-12 sm:pb-20 flex-grow">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           
           {/* Breadcrumb Navigation */}
-          <nav className="flex items-center gap-1.5 text-xs text-[#667085] mb-6 overflow-x-auto py-1">
+          <nav className="flex items-center gap-1.5 text-[11px] sm:text-xs text-[#667085] mb-3 sm:mb-6 overflow-x-auto py-1">
             <Link to="/" className="hover:text-[#5E6F52] transition-colors whitespace-nowrap">Home</Link>
             <ChevronRight className="w-3 h-3 text-[#E6E4DF] shrink-0" />
             <Link to="/categories" className="hover:text-[#5E6F52] transition-colors whitespace-nowrap">Categories</Link>
@@ -349,13 +349,13 @@ export default function ProductDetailPage() {
           </nav>
 
           {/* Above-the-fold Product Hero Area */}
-          <div className="bg-white rounded-[32px] p-6 sm:p-10 border border-[#E6E4DF] shadow-soft mb-12">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          <div className="bg-white rounded-2xl sm:rounded-[32px] p-4 sm:p-10 border border-[#E6E4DF] shadow-soft mb-8 sm:mb-12">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-12 items-start">
               
               {/* Left Column: Image Gallery (5/12 width) */}
-              <div className="lg:col-span-5 space-y-4">
+              <div className="lg:col-span-5 space-y-3 sm:space-y-4">
                 {/* Primary Image View */}
-                <div className="relative rounded-2xl overflow-hidden h-72 sm:h-96 bg-[#F3F1EC] border border-[#E6E4DF]/60 shadow-xs">
+                <div className="relative rounded-xl sm:rounded-2xl overflow-hidden aspect-[4/3] sm:aspect-auto sm:h-96 bg-[#F3F1EC] border border-[#E6E4DF]/60 shadow-xs">
                   <img 
                     src={galleryImages[selectedImageIndex] || product.image} 
                     alt={product.name} 
@@ -402,7 +402,7 @@ export default function ProductDetailPage() {
               </div>
 
               {/* Right Column: Product Information & Purchase Controls (7/12 width) */}
-              <div className="lg:col-span-7 space-y-5">
+              <div className="lg:col-span-7 space-y-3.5 sm:space-y-5">
                 
                 {/* Category & Stock Badges */}
                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -427,15 +427,15 @@ export default function ProductDetailPage() {
                 </div>
 
                 {/* Product Name */}
-                <h1 className="text-2xl sm:text-3xl font-serif text-[#1F2933] leading-tight">
+                <h1 className="text-xl sm:text-3xl font-serif text-[#1F2933] leading-tight">
                   {product.name}
                 </h1>
 
                 {/* Rating is now sourced from real database reviews in the Customer Reviews section below */}
 
                 {/* Pricing & Discounts */}
-                <div className="flex items-baseline gap-3 pt-1 border-t border-[#E6E4DF] pt-4">
-                  <span className="text-3xl font-serif font-bold text-[#1F2933]">
+                <div className="flex items-baseline gap-2.5 sm:gap-3 border-t border-[#E6E4DF] pt-3 sm:pt-4 flex-wrap">
+                  <span className="text-2xl sm:text-3xl font-serif font-bold text-[#1F2933]">
                     {product.priceDisplay || `₹${product.price?.toLocaleString('en-IN')}`}
                   </span>
                   {product.originalPrice && product.originalPrice > product.price && (
@@ -581,12 +581,12 @@ export default function ProductDetailPage() {
                   </div>
 
                   {/* Action Buttons: Add to Cart & Buy Now */}
-                  <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 pt-1 sm:pt-2">
                     <button
                       type="button"
                       disabled={isOutOfStock}
                       onClick={handleAddToCart}
-                      className={`flex-1 btn-pill-primary justify-center py-3.5 text-xs sm:text-sm shadow-md gap-2 ${
+                      className={`flex-1 btn-pill-primary justify-center py-3 sm:py-3.5 text-xs sm:text-sm shadow-md gap-2 ${
                         isAddedFeedback ? 'bg-[#5E6F52] text-white' : ''
                       }`}
                     >
@@ -598,7 +598,7 @@ export default function ProductDetailPage() {
                       type="button"
                       disabled={isOutOfStock}
                       onClick={handleBuyNow}
-                      className="flex-1 btn-pill-accent justify-center py-3.5 text-xs sm:text-sm shadow-md gap-2"
+                      className="flex-1 btn-pill-accent justify-center py-3 sm:py-3.5 text-xs sm:text-sm shadow-md gap-2"
                     >
                       <span>Buy Now</span>
                       <ArrowRight className="w-4 h-4" />

@@ -58,24 +58,24 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
   };
 
   return (
-    <section id="automation-works" className="py-20 bg-[#F8F7F4] relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="automation-works" className="py-10 sm:py-20 bg-[#F8F7F4] relative">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="mb-10">
-          <span className="text-xs font-semibold uppercase tracking-widest text-[#5E6F52]">Hardware & Firmware Prototyping</span>
-          <h2 className="text-3xl sm:text-4xl font-serif text-[#1F2933] mt-1">
+        <div className="mb-6 sm:mb-10">
+          <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-widest text-[#5E6F52]">Hardware & Firmware Prototyping</span>
+          <h2 className="text-2xl sm:text-4xl font-serif text-[#1F2933] mt-1">
             Featured Products
           </h2>
         </div>
 
-        {/* 4 Cards Grid - 4 per row on Desktop (lg:grid-cols-4) */}
+        {/* 4 Cards Grid - 2 per row on Mobile, 4 per row on Desktop */}
         {isLoading ? (
           <div className="py-12 text-center text-xs text-[#667085]">
             Loading featured products...
           </div>
         ) : featuredProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {featuredProducts.map((proj) => {
               const title = proj.name;
               const level = proj.tag || proj.category || 'Featured';
@@ -98,13 +98,13 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
               return (
                 <div 
                   key={proj.id}
-                  className="group bg-white rounded-[24px] p-4.5 border border-[#E6E4DF] shadow-soft shadow-soft-hover transition-all duration-300 flex flex-col justify-between"
+                  className="group bg-white rounded-2xl sm:rounded-[24px] p-2.5 sm:p-4.5 border border-[#E6E4DF] shadow-soft shadow-soft-hover transition-all duration-300 flex flex-col justify-between min-w-0"
                 >
                   <div>
                     {/* Visual Image with Hover Zoom */}
                     <div 
                       onClick={() => setSelectedProject(projModalData)}
-                      className="relative rounded-2xl overflow-hidden h-40 sm:h-44 mb-3.5 bg-[#F3F1EC] border border-[#E6E4DF]/60 cursor-pointer"
+                      className="relative rounded-xl sm:rounded-2xl overflow-hidden aspect-[4/3] sm:aspect-auto sm:h-44 mb-2.5 sm:mb-3.5 bg-[#F3F1EC] border border-[#E6E4DF]/60 cursor-pointer"
                     >
                       <img 
                         src={proj.image} 
@@ -113,7 +113,7 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
                       />
 
                       {/* Level Pill - Single primary status badge */}
-                      <div className="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-md px-2.5 py-0.5 rounded-full border border-[#E6E4DF] text-[10px] font-semibold text-[#1F2933] shadow-xs">
+                      <div className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 bg-white/90 backdrop-blur-md px-2 sm:px-2.5 py-0.5 rounded-full border border-[#E6E4DF] text-[9px] sm:text-[10px] font-semibold text-[#1F2933] shadow-xs max-w-[85%] truncate">
                         {level}
                       </div>
                     </div>
@@ -121,19 +121,19 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
                     {/* Title */}
                     <h3 
                       onClick={() => setSelectedProject(projModalData)}
-                      className="font-serif text-base sm:text-lg text-[#1F2933] mb-1.5 leading-snug group-hover:text-[#5E6F52] transition-colors cursor-pointer"
+                      className="font-serif text-xs sm:text-lg text-[#1F2933] mb-1.5 leading-snug group-hover:text-[#5E6F52] transition-colors cursor-pointer line-clamp-2"
                     >
                       {title}
                     </h3>
 
-                    {/* Description */}
-                    <p className="text-xs text-[#667085] leading-relaxed mb-3 line-clamp-2">
+                    {/* Description (desktop only for compact 2-col mobile cards) */}
+                    <p className="hidden sm:block text-xs text-[#667085] leading-relaxed mb-3 line-clamp-2">
                       {shortDescription}
                     </p>
 
-                    {/* Tech Stack Metadata Tags */}
+                    {/* Tech Stack Metadata Tags (desktop only) */}
                     {techStack.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mb-1">
+                      <div className="hidden sm:flex flex-wrap gap-1 mb-1">
                         {techStack.map((tech, i) => (
                           <span 
                             key={i}
@@ -147,10 +147,10 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
                   </div>
 
                   {/* Pricing & Details Action Footer */}
-                  <div className="pt-3 mt-3 border-t border-[#E6E4DF] flex items-center justify-between">
+                  <div className="pt-2 sm:pt-3 mt-2 sm:mt-3 border-t border-[#E6E4DF] flex items-center justify-between gap-1">
                     <div>
-                      <span className="text-[9px] uppercase tracking-wider text-[#667085] block">Price</span>
-                      <span className="text-sm sm:text-base font-serif font-bold text-[#1F2933]">
+                      <span className="hidden sm:block text-[9px] uppercase tracking-wider text-[#667085]">Price</span>
+                      <span className="text-xs sm:text-base font-serif font-bold text-[#1F2933]">
                         {priceDisplay}
                       </span>
                     </div>
@@ -158,9 +158,9 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
                     <button
                       type="button"
                       onClick={() => setSelectedProject(projModalData)}
-                      className="text-xs font-semibold text-[#5E6F52] group-hover:underline cursor-pointer"
+                      className="text-[11px] sm:text-xs font-semibold text-[#5E6F52] group-hover:underline cursor-pointer shrink-0"
                     >
-                      View Details →
+                      Details →
                     </button>
                   </div>
 

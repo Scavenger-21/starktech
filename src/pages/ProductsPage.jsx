@@ -186,11 +186,11 @@ export default function ProductsPage() {
       />
 
       {/* Main Catalog View */}
-      <main className="pt-28 pb-20 flex-grow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="pt-20 sm:pt-28 pb-12 sm:pb-20 flex-grow">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           
           {/* Header */}
-          <div className="mb-8">
+          <div className="mb-5 sm:mb-8">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E6E4DF] text-xs font-semibold text-[#5E6F52] mb-3 shadow-xs">
               <Box className="w-3.5 h-3.5" />
               <span>Workshop Catalog</span>
@@ -205,20 +205,20 @@ export default function ProductsPage() {
           </div>
 
           {/* Search & Main Controls Strip */}
-          <div className="bg-white rounded-[24px] p-4 border border-[#E6E4DF] shadow-soft mb-6 space-y-4">
+          <div className="bg-white rounded-2xl sm:rounded-[24px] p-3 sm:p-4 border border-[#E6E4DF] shadow-soft mb-4 sm:mb-6 space-y-3 sm:space-y-4">
             
             {/* Top Bar: Search input & Sort dropdown */}
-            <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
+            <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-stretch sm:items-center justify-between">
               
               {/* Live Search Input */}
               <div className="relative w-full sm:max-w-md">
-                <Search className="w-4 h-4 text-[#667085] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#667085] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input 
                   type="text"
                   value={searchQuery}
                   onChange={(e) => updateQueryParam('search', e.target.value)}
-                  placeholder="Search products, sensors, ESP32, lithophanes..."
-                  className="w-full bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl pl-10 pr-9 py-2 text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52]"
+                  placeholder="Search products, sensors, ESP32..."
+                  className="w-full bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl pl-10 pr-9 py-2.5 sm:py-2 text-xs text-[#1F2933] focus:outline-none focus:border-[#5E6F52]"
                   aria-label="Search products catalog"
                 />
                 {searchQuery && (
@@ -233,13 +233,13 @@ export default function ProductsPage() {
               </div>
 
               {/* Sort & Price Filter Controls */}
-              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end min-w-0">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end min-w-0">
                 
                 {/* Max Price Filter Slider */}
-                <div className="flex items-center gap-2 bg-[#F8F7F4] border border-[#E6E4DF] px-3 py-1.5 rounded-xl text-xs">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#5E6F52]" />
-                  <span className="text-[#667085]">Max:</span>
-                  <span className="font-semibold text-[#1F2933]">
+                <div className="flex items-center gap-2 bg-[#F8F7F4] border border-[#E6E4DF] px-3 py-2 sm:py-1.5 rounded-xl text-xs w-full sm:w-auto min-w-0">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#5E6F52] shrink-0" />
+                  <span className="text-[#667085] shrink-0">Max:</span>
+                  <span className="font-semibold text-[#1F2933] shrink-0 min-w-[3.2rem]">
                     {priceMaxParam ? `₹${parseInt(priceMaxParam).toLocaleString('en-IN')}` : 'All'}
                   </span>
                   <input 
@@ -249,12 +249,14 @@ export default function ProductsPage() {
                     step="100"
                     value={priceMaxParam || maxCatalogPrice}
                     onChange={(e) => updateQueryParam('price_max', e.target.value)}
-                    className="w-20 accent-[#5E6F52] cursor-pointer"
+                    aria-label="Maximum price filter"
+                    className="flex-1 sm:w-20 min-w-0 accent-[#5E6F52] cursor-pointer"
                   />
                   {priceMaxParam && (
                     <button 
                       onClick={() => updateQueryParam('price_max', '')}
-                      className="text-[#667085] hover:text-red-500 ml-1"
+                      aria-label="Clear price filter"
+                      className="text-[#667085] hover:text-red-500 ml-1 shrink-0"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -265,7 +267,7 @@ export default function ProductsPage() {
                 <select
                   value={sortParam}
                   onChange={(e) => updateQueryParam('sort', e.target.value)}
-                  className="bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl px-3 py-2 text-xs font-semibold text-[#1F2933] focus:outline-none focus:border-[#5E6F52] cursor-pointer max-w-full"
+                  className="w-full sm:w-auto bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl px-3 py-2.5 sm:py-2 text-xs font-semibold text-[#1F2933] focus:outline-none focus:border-[#5E6F52] cursor-pointer"
                   aria-label="Sort products"
                 >
                   <option value="featured">Featured First</option>
@@ -278,12 +280,12 @@ export default function ProductsPage() {
               </div>
             </div>
 
-            {/* Category Filter Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-[#E6E4DF] pb-1">
+            {/* Category Filter Pills (wrap cleanly on narrow screens) */}
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-2.5 border-t border-[#E6E4DF]">
               <button
                 type="button"
                 onClick={() => updateQueryParam('category', 'All')}
-                className={`text-xs font-semibold px-4 py-1.5 rounded-full whitespace-nowrap transition-all ${
+                className={`text-[11px] sm:text-xs font-semibold px-3 sm:px-4 py-1.5 rounded-full transition-all ${
                   categoryParam === 'All'
                     ? 'bg-[#1F2933] text-white shadow-xs'
                     : 'bg-[#F8F7F4] text-[#667085] hover:text-[#1F2933] border border-[#E6E4DF]'
@@ -303,7 +305,7 @@ export default function ProductsPage() {
                     key={cat.id}
                     type="button"
                     onClick={() => updateQueryParam('category', cat.slug)}
-                    className={`text-xs font-semibold px-4 py-1.5 rounded-full whitespace-nowrap transition-all ${
+                    className={`text-[11px] sm:text-xs font-semibold px-3 sm:px-4 py-1.5 rounded-full transition-all ${
                       isSelected
                         ? 'bg-[#1F2933] text-white shadow-xs'
                         : 'bg-[#F8F7F4] text-[#667085] hover:text-[#1F2933] border border-[#E6E4DF]'
@@ -352,7 +354,7 @@ export default function ProductsPage() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
               {filteredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

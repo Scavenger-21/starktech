@@ -202,3 +202,20 @@ export async function getFeaturedProducts() {
   }
 }
 
+/**
+ * Determine whether a product requires mandatory customer customization input
+ * before it can be added to the shopping bag.
+ *
+ * @param {Object|null|undefined} product
+ * @returns {boolean}
+ */
+export function requiresMandatoryCustomization(product) {
+  if (!product || !product.customizable) return false;
+  const fields = Array.isArray(product.customizationFields)
+    ? product.customizationFields
+    : Array.isArray(product.customization_fields)
+      ? product.customization_fields
+      : [];
+  return fields.some((field) => Boolean(field && field.required));
+}
+

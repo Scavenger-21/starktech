@@ -93,6 +93,9 @@ export function buildWhatsAppProductMessage(product, customizationNote = '', opt
 
   if (customizationNote && customizationNote.trim()) {
     lines.push(`• *Variants / Customizations:* ${customizationNote.trim()}`);
+    if (/Attached:/i.test(customizationNote)) {
+      lines.push('*Photo Attachment Required:* Please attach and send your required customization photo directly in this WhatsApp chat.');
+    }
   }
 
   lines.push('');
@@ -149,6 +152,7 @@ export function buildWhatsAppCheckoutMessage({
 
   lines.push('');
   lines.push('*Items:*');
+  let requiresPhotoInWhatsApp = false;
   items.forEach((item, index) => {
     const qty = item.quantity || 1;
     const pricePart = item.price != null
@@ -159,8 +163,16 @@ export function buildWhatsAppCheckoutMessage({
     const meta = formatOrderItemMeta(item);
     if (meta) {
       lines.push(`   _Specs/Custom:_ ${meta}`);
+      if (/Attached:/i.test(meta)) {
+        requiresPhotoInWhatsApp = true;
+      }
     }
   });
+
+  if (requiresPhotoInWhatsApp) {
+    lines.push('');
+    lines.push('*Photo Attachment Required:* Please attach and send your required customization photo directly in this WhatsApp chat.');
+  }
 
   lines.push('');
   lines.push(`*Estimated Subtotal:* ₹${Number(subtotal || 0).toLocaleString('en-IN')}`);

@@ -2187,3 +2187,138 @@ test('53. Stage 4: Footer Contact Details & Admin Storefront URL Preview Safety'
   assert.match(sfUrlSrc, /starxlabs-admin\.vercel\.app/);
   assert.match(sfUrlSrc, /return ''/);
 });
+
+test('54. P1 Quick-Add Customization Bypass Guard & Metadata Detection', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { requiresMandatoryCustomization, mergeCartItems } = await import('../src/lib/cartStorage.js');
+
+  // Evaluate catalog products array cleanly without extensionless category import
+  const productsSrc = fs
+    .readFileSync(path.resolve('src/data/products.js'), 'utf8')
+    .replace(/import\s+\{[^}]+\}\s+from\s+'\.\/categories';\s*/, '')
+    .replace(/export\s+\{[^}]+\};\s*/, '')
+    .replace('export const products =', 'return');
+  const products = new Function(productsSrc)();
+
+  const mandatorySlugs = [
+    'custom-memory-frame-lithophane',
+    'minimalist-custom-monogram-keychains',
+    'parametric-desk-sculpture',
+    'custom-engraved-desk-organizer-station',
+  ];
+
+  // 1-4. All 4 mandatory-customization products are detected via metadata (not hardcoded names)
+  for (const slug of mandatorySlugs) {
+    const prod = products.find((p) => p.slug === slug);
+    assert.ok(prod, `Expected product ${slug} in catalog`);
+    assert.equal(requiresMandatoryCustomization(prod), true, `${slug} must require mandatory customization`);
+  }
+
+  // Raw DB shape (customization_fields) is also supported
+  assert.equal(
+    requiresMandatoryCustomization({
+      id: 'db-1',
+      customizable: true,
+      customization_fields: [{ id: 'photo', required: true }],
+    }),
+    true
+  );
+
+  // 5. Non-customizable and optional-customization products allow normal quick-add
+  const normalProd = products.find((p) => !p.customizable);
+  assert.ok(normalProd, 'Expected at least one non-customizable product');
+  assert.equal(requiresMandatoryCustomization(normalProd), false);
+  const optionalProd = products.find(
+    (p) => p.customizable && Array.isArray(p.customizationFields) && p.customizationFields.every((f) => !f.required)
+  );
+  assert.ok(optionalProd, 'Expected an optional-customization product');
+  assert.equal(requiresMandatoryCustomization(optionalProd), false);
+
+  // 6-9. Simulate ProductCard handleQuickAdd flow (auth, stock, redirect, cart preservation)
+  function simulateQuickAdd({ product, user }) {
+    const navigated = [];
+    const added = [];
+    const navigate = (to, opts) => navigated.push({ to, opts });
+    const add = (item, qty) => added.push({ item, qty });
+    const stock = typeof product.stock === 'number' ? product.stock : 15;
+    const isOutOfStock = stock <= 0;
+
+    if (requiresMandatoryCustomization(product)) {
+      navigate(`/products/${product.slug || product.id}`);
+      return { navigated, added };
+    }
+    if (!user) {
+      navigate('/login', { state: { authMessage: 'Please sign in to add products to your shopping bag.' } });
+      return { navigated, added };
+    }
+    if (isOutOfStock) return { navigated, added };
+    add({ id: product.id, name: product.name, stock }, 1);
+    return { navigated, added };
+  }
+
+  for (const slug of mandatorySlugs) {
+    const prod = products.find((p) => p.slug === slug);
+    const res = simulateQuickAdd({ product: prod, user: { id: 'u1' } });
+    assert.equal(res.added.length, 0, `${slug} must NOT be added to cart prematurely`);
+    assert.equal(res.navigated[0].to, `/products/${slug}`);
+  }
+
+  // Guest clicking quick-add on normal product redirects to /login
+  const guestRes = simulateQuickAdd({ product: normalProd, user: null });
+  assert.equal(guestRes.added.length, 0);
+  assert.equal(guestRes.navigated[0].to, '/login');
+
+  // Authenticated user clicking quick-add on normal product adds 1 item respecting stock
+  const authRes = simulateQuickAdd({ product: normalProd, user: { id: 'u1' } });
+  assert.equal(authRes.added.length, 1);
+  assert.equal(mergeCartItems([], [{ ...normalProd, stock: 0, quantity: 1 }]).length, 0);
+
+  // Verify ProductCard.jsx wires requiresMandatoryCustomization before add()
+  const cardSrc = fs.readFileSync(path.resolve('src/components/ProductCard.jsx'), 'utf8');
+  assert.match(cardSrc, /requiresMandatoryCustomization/);
+  assert.match(cardSrc, /if\s*\(needsCustomization\)/);
+  assert.match(cardSrc, /navigate\(`\/products\/\$\{product\.slug \|\| product\.id\}`\)/);
+});
+
+test('55. Emergency Blockers: Admin Featured Reviews products(name) & WhatsApp Photo Instruction', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { buildWhatsAppCheckoutMessage, buildWhatsAppProductMessage } = await import('../src/config/whatsapp.js');
+
+  // Task 1: getAdminReviews selects products(name) and UI renders rev.products?.name
+  const featuredLibSrc = fs.readFileSync(path.resolve('admin-app/src/lib/adminFeatured.js'), 'utf8');
+  assert.match(featuredLibSrc, /products\(name\)/);
+  const landingEditsSrc = fs.readFileSync(path.resolve('admin-app/src/pages/admin/AdminLandingPageEditsPage.jsx'), 'utf8');
+  assert.match(landingEditsSrc, /rev\.products\?\.name/);
+
+  // Task 2: WhatsApp checkout & product messages instruct customer to attach photo in WhatsApp
+  const checkoutMsg = buildWhatsAppCheckoutMessage({
+    enquiryRef: 'ST-2026-00099',
+    items: [
+      {
+        name: 'Custom Memory Frame Lithophane',
+        quantity: 1,
+        price: 899,
+        customizationNote: 'Attached: family.jpg',
+      },
+    ],
+    subtotal: 899,
+    customer: { name: 'QA User', phone: '9000000000', email: 'qa@example.com' },
+  });
+  assert.match(checkoutMsg, /attach and send your required customization photo directly in this WhatsApp chat/i);
+
+  const nonPhotoMsg = buildWhatsAppCheckoutMessage({
+    enquiryRef: 'ST-2026-00100',
+    items: [{ name: 'Arduino Smart Irrigation System', quantity: 1, price: 2899 }],
+    subtotal: 2899,
+    customer: { name: 'QA User', phone: '9000000000', email: 'qa@example.com' },
+  });
+  assert.doesNotMatch(nonPhotoMsg, /Photo Attachment Required/);
+
+  const productMsg = buildWhatsAppProductMessage(
+    { name: 'Custom Memory Frame Lithophane', price: 899 },
+    'Attached: family.jpg'
+  );
+  assert.match(productMsg, /attach and send your required customization photo directly in this WhatsApp chat/i);
+});

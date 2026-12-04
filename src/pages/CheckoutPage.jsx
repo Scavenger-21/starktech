@@ -494,11 +494,11 @@ export default function CheckoutPage() {
         cartCount={totalItems}
       />
 
-      <main className="pt-28 pb-20 flex-grow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main className="pt-20 sm:pt-28 pb-12 sm:pb-20 flex-grow">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
 
           {/* Breadcrumb */}
-          <nav className="flex items-center gap-1.5 text-xs text-[#667085] mb-6" aria-label="Breadcrumb">
+          <nav className="flex items-center gap-1.5 text-[11px] sm:text-xs text-[#667085] mb-4 sm:mb-6" aria-label="Breadcrumb">
             <Link to="/" className="hover:text-[#5E6F52] transition-colors">Home</Link>
             <ChevronRight className="w-3 h-3 text-[#E6E4DF]" />
             <Link to="/cart" className="hover:text-[#5E6F52] transition-colors">Cart</Link>
@@ -507,7 +507,7 @@ export default function CheckoutPage() {
           </nav>
 
           {/* Page header */}
-          <div className="mb-8 pb-4 border-b border-[#E6E4DF]">
+          <div className="mb-5 sm:mb-8 pb-3 sm:pb-4 border-b border-[#E6E4DF]">
             <h1 className="text-2xl sm:text-3xl font-serif text-[#1F2933] tracking-tight">
               Checkout
             </h1>
@@ -517,12 +517,12 @@ export default function CheckoutPage() {
           </div>
 
           {/* Two-column layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">
 
             {/* ================================================================
                 LEFT COLUMN — Forms
             ================================================================ */}
-            <div className="lg:col-span-7 space-y-6">
+            <div className="lg:col-span-7 space-y-4 sm:space-y-6">
 
               {/* ---- Saved address banner (authenticated users only) ---- */}
               {isAuthenticated && userAddresses.length > 0 && (
@@ -624,7 +624,7 @@ export default function CheckoutPage() {
               </div>
 
               {/* ---- Section 2: Delivery Address ---- */}
-              <div className="bg-white rounded-[24px] border border-[#E6E4DF] shadow-soft p-6">
+              <div className="bg-white rounded-2xl sm:rounded-[24px] border border-[#E6E4DF] shadow-soft p-4 sm:p-6">
                 <SectionHeader icon={MapPin} step="2" title="Delivery Address" />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -711,7 +711,7 @@ export default function CheckoutPage() {
               </div>
 
               {/* ---- Section 3: Order via WhatsApp ---- */}
-              <div className="bg-white rounded-[24px] border border-[#E6E4DF] shadow-soft p-6">
+              <div className="bg-white rounded-2xl sm:rounded-[24px] border border-[#E6E4DF] shadow-soft p-4 sm:p-6">
                 <SectionHeader icon={MessageSquare} step="3" title="Order Method" />
 
                 {/* WhatsApp Business option — active */}

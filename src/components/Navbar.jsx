@@ -80,24 +80,24 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
     <header 
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 animate-nav-in ${
         scrolled 
-          ? 'bg-[#F8F7F4]/90 backdrop-blur-md border-b border-[#E6E4DF] py-3 shadow-xs' 
-          : 'bg-transparent py-5'
+          ? 'bg-[#F8F7F4]/90 backdrop-blur-md border-b border-[#E6E4DF] py-2.5 sm:py-3 shadow-xs'
+          : 'bg-transparent py-3.5 sm:py-5'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-2">
           
           {/* Logo */}
           <Link 
             to="/" 
             onClick={(e) => handleNavClick(e, '#hero')}
-            className="flex items-center gap-3 group shrink-0"
+            className="flex items-center gap-2 sm:gap-3 group shrink-0 min-w-0"
           >
-            <div className="w-11 h-11 sm:w-[49px] sm:h-[49px] rounded-full overflow-hidden bg-black flex items-center justify-center shadow-xs border border-[#1F2933]/15 shrink-0 group-hover:scale-105 transition-transform duration-300">
+            <div className="w-9 h-9 sm:w-[49px] sm:h-[49px] rounded-full overflow-hidden bg-black flex items-center justify-center shadow-xs border border-[#1F2933]/15 shrink-0 group-hover:scale-105 transition-transform duration-300">
               <img src="/logo-square.png" alt="STARX LABS" className="w-full h-full object-cover" />
             </div>
-            <div className="flex flex-col justify-center">
-              <span className="font-serif tracking-tight text-xl font-normal text-[#1F2933] leading-none">STARX LABS</span>
+            <div className="flex flex-col justify-center min-w-0">
+              <span className="font-serif tracking-tight text-base sm:text-xl font-normal text-[#1F2933] leading-none whitespace-nowrap">STARX LABS</span>
             </div>
           </Link>
 
@@ -144,7 +144,7 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
           </nav>
 
           {/* Actions & CTA */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
             {/* Search Trigger */}
             <button 
               type="button"
@@ -170,27 +170,44 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenSearch, cartCount
               )}
             </button>
 
-            {/* Login / Signup or Logged-in First Name Button */}
-            {isAuthenticated ? (
-              <button 
-                type="button"
-                onClick={handleAuthClick}
-                className="hidden sm:inline-flex btn-pill-primary text-xs lg:text-sm py-2.5 px-5 shadow-xs hover:shadow-md gap-2 cursor-pointer"
-                title={`Logged in as ${user?.name || user?.email}`}
-              >
-                <User className="w-4 h-4 text-[#5E6F52]" />
-                <span>{getUserFirstName()}</span>
-              </button>
-            ) : (
-              <button 
-                type="button"
-                onClick={handleAuthClick}
-                className="hidden sm:inline-flex btn-pill-primary text-xs lg:text-sm py-2.5 px-5 shadow-xs hover:shadow-md gap-2 cursor-pointer"
-              >
-                <User className="w-4 h-4" />
-                <span>Login / Signup</span>
-              </button>
-            )}
+            {/* Mobile compact account icon button (hides account name on narrow screens) */}
+            <button
+              type="button"
+              onClick={handleAuthClick}
+              aria-label={isAuthenticated ? 'My Account' : 'Sign In'}
+              title={isAuthenticated ? `Logged in as ${user?.name || user?.email}` : 'Sign In'}
+              className={`sm:hidden w-10 h-10 rounded-full border flex items-center justify-center transition-all shadow-xs cursor-pointer ${
+                isAuthenticated
+                  ? 'bg-[#1F2933] border-[#1F2933] text-white'
+                  : 'bg-white border-[#E6E4DF] text-[#1F2933] hover:border-[#1F2933] hover:text-[#5E6F52]'
+              }`}
+            >
+              <User className="w-4 h-4" />
+            </button>
+
+            {/* Login / Signup or Logged-in First Name Button (desktop/tablet only) */}
+            <div className="hidden sm:inline-flex">
+              {isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={handleAuthClick}
+                  className="btn-pill-primary text-xs lg:text-sm py-2.5 px-5 shadow-xs hover:shadow-md gap-2 cursor-pointer"
+                  title={`Logged in as ${user?.name || user?.email}`}
+                >
+                  <User className="w-4 h-4 text-[#5E6F52]" />
+                  <span>{getUserFirstName()}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleAuthClick}
+                  className="btn-pill-primary text-xs lg:text-sm py-2.5 px-5 shadow-xs hover:shadow-md gap-2 cursor-pointer"
+                >
+                  <User className="w-4 h-4" />
+                  <span>Login / Signup</span>
+                </button>
+              )}
+            </div>
 
             {/* Mobile Menu Toggle */}
             <button 

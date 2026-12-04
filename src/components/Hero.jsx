@@ -221,7 +221,7 @@ export default function Hero({ onBrowseCollection }) {
     <section
       ref={sectionRef}
       id="hero"
-      className="relative pt-22 pb-8 sm:pt-24 sm:pb-10 lg:pt-26 lg:pb-12 overflow-hidden bg-[#F8F7F4]"
+      className="relative pt-18 pb-6 sm:pt-24 sm:pb-10 lg:pt-26 lg:pb-12 overflow-hidden bg-[#F8F7F4]"
     >
       {/* Subtle Architectural Drafting Dot-Grid */}
       <div
@@ -233,7 +233,7 @@ export default function Hero({ onBrowseCollection }) {
         {/* ================================================================ */}
         {/* Contained Split Editorial Hero Surface                           */}
         {/* ================================================================ */}
-        <div className="relative rounded-[28px] sm:rounded-[36px] bg-[#F3F1EC]/85 border border-[#E6E4DF] shadow-soft px-5 py-7 sm:px-9 sm:py-10 lg:px-12 lg:py-12 xl:px-14 xl:py-14 overflow-hidden">
+        <div className="relative rounded-[24px] sm:rounded-[36px] bg-[#F3F1EC]/85 border border-[#E6E4DF] shadow-soft px-4 py-5 sm:px-9 sm:py-10 lg:px-12 lg:py-12 xl:px-14 xl:py-14 overflow-hidden">
           {/* Background Soft Breathing Aura */}
           <div
             aria-hidden="true"

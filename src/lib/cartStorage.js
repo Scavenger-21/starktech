@@ -11,6 +11,23 @@ export const LEGACY_CART_KEY = 'stark_cart';
 export const USER_CART_PREFIX = 'stark_cart_user_';
 
 /**
+ * Determine whether a product requires mandatory customer customization input
+ * before it can be added to the shopping bag.
+ *
+ * @param {object|null|undefined} product
+ * @returns {boolean}
+ */
+export function requiresMandatoryCustomization(product) {
+  if (!product || !product.customizable) return false;
+  const fields = Array.isArray(product.customizationFields)
+    ? product.customizationFields
+    : Array.isArray(product.customization_fields)
+      ? product.customization_fields
+      : [];
+  return fields.some((field) => Boolean(field && field.required));
+}
+
+/**
  * Return the storage key for an authenticated user ID or the guest cart.
  * @param {string|null|undefined} userId
  * @returns {string}
