@@ -28,7 +28,7 @@ function getBrowserStorage() {
 export function CartProvider({ children }) {
   const { user, isLoading: authLoading } = useAuth();
   const userId = user?.id || null;
-  const activeKey = getCartStorageKey(userId);
+  const activeKey = userId ? getCartStorageKey(userId) : null;
 
   const prevUserIdRef = useRef(undefined);
 
@@ -90,6 +90,10 @@ export function CartProvider({ children }) {
 
   const updateCartItems = useCallback(
     (updater) => {
+      if (!userId || !activeKey) {
+        setCartState({ ownerKey: null, items: [] });
+        return;
+      }
       const storage = getBrowserStorage();
       setCartState((prev) => {
         const baseItems =
@@ -102,7 +106,7 @@ export function CartProvider({ children }) {
         return { ownerKey: activeKey, items: nextItems };
       });
     },
-    [activeKey]
+    [activeKey, userId]
   );
 
   // ---- Derived values -------------------------------------------------------
@@ -127,9 +131,10 @@ export function CartProvider({ children }) {
 
   const add = useCallback(
     (product, qty = 1) => {
+      if (!userId) return;
       updateCartItems((prev) => mergeCartItems(prev, [{ ...product, quantity: qty }]));
     },
-    [updateCartItems]
+    [updateCartItems, userId]
   );
 
   const remove = useCallback(

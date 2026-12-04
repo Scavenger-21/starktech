@@ -55,7 +55,7 @@ export default function AuthModal({ isOpen, onClose, onSuccess }) {
     setIsLoading(true);
 
     try {
-      const res = await loginWithGoogle('/dashboard');
+      const res = await loginWithGoogle('/categories');
       if (res && !res.success) {
         setError(res.error || 'Google Sign-In failed. Please try again.');
         setIsLoading(false);

@@ -10,6 +10,7 @@ import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
 import ProductReviews from '../components/ProductReviews';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
 import { getProductBySlug, getProducts, getCategories } from '../lib/catalog';
 import { 
@@ -34,6 +35,7 @@ export default function ProductDetailPage() {
   const navigate = useNavigate();
   
   const { items, totalItems, add, updateQty, remove, clear } = useCart();
+  const { user } = useAuth();
   const { isWishlisted, toggle: toggleWishlist } = useWishlist();
 
   const [product, setProduct] = useState(null);
@@ -217,9 +219,16 @@ export default function ProductDetailPage() {
   }
 
   // Stock status determination
-  const stock = product.stock ?? 10;
+  const stock =
+    typeof product.stock === 'number' && Number.isFinite(product.stock)
+      ? Math.max(0, Math.floor(product.stock))
+      : 0;
   const isOutOfStock = stock <= 0;
   const isLowStock = stock > 0 && stock <= 5;
+  const inCartQty = items
+    .filter((i) => i.id === product.id)
+    .reduce((sum, i) => sum + (Number(i.quantity) || 0), 0);
+  const remainingStock = Math.max(0, stock - inCartQty);
 
   const wishlisted = isWishlisted(product.id);
 
@@ -254,40 +263,52 @@ export default function ProductDetailPage() {
     return parts.join(' | ');
   };
 
+  const buildCartProduct = () => ({
+    id: product.id,
+    name: product.name,
+    price: product.price,
+    priceDisplay: product.priceDisplay,
+    image: product.image,
+    category: product.category,
+    stock,
+    customizationNote: buildCustomizationSummary(),
+  });
+
   // Add to Cart handler
   const handleAddToCart = () => {
+    if (!user) {
+      navigate('/login', {
+        state: { authMessage: 'Please sign in to add products to your shopping bag.' },
+      });
+      return;
+    }
+    if (isOutOfStock || remainingStock <= 0) {
+      setCustomizationError('Maximum available stock is already in your shopping bag.');
+      return;
+    }
     if (!validateCustomization()) return;
 
-    const cartProduct = {
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      priceDisplay: product.priceDisplay,
-      image: product.image,
-      category: product.category,
-      customizationNote: buildCustomizationSummary()
-    };
-
-    add(cartProduct, quantity);
+    const qtyToAdd = Math.min(quantity, remainingStock);
+    add(buildCartProduct(), qtyToAdd);
     setIsAddedFeedback(true);
     setTimeout(() => setIsAddedFeedback(false), 2000);
   };
 
   // Buy Now handler (adds to cart & navigates to Checkout)
   const handleBuyNow = () => {
+    if (!user) {
+      navigate('/login', {
+        state: { authMessage: 'Please sign in to add products to your shopping bag.' },
+      });
+      return;
+    }
+    if (isOutOfStock) return;
     if (!validateCustomization()) return;
 
-    const cartProduct = {
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      priceDisplay: product.priceDisplay,
-      image: product.image,
-      category: product.category,
-      customizationNote: buildCustomizationSummary()
-    };
-
-    add(cartProduct, quantity);
+    if (remainingStock > 0) {
+      const qtyToAdd = Math.min(quantity, remainingStock);
+      add(buildCartProduct(), qtyToAdd);
+    }
     navigate('/checkout');
   };
 

@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { X, ShoppingBag, Star, CheckCircle2, Shield, Sparkles } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 export default function ProductDetailModal({ product, onClose, onAddToCart }) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [customizationNote, setCustomizationNote] = useState('');
   const [isAdded, setIsAdded] = useState(false);
 
@@ -12,7 +16,18 @@ export default function ProductDetailModal({ product, onClose, onAddToCart }) {
 
   if (!product) return null;
 
+  const hasFiniteStock = typeof product.stock === 'number' && Number.isFinite(product.stock);
+  const isOutOfStock = hasFiniteStock && product.stock <= 0;
+
   const handleAdd = () => {
+    if (!user) {
+      onClose();
+      navigate('/login', {
+        state: { authMessage: 'Please sign in to add products to your shopping bag.' },
+      });
+      return;
+    }
+    if (isOutOfStock || !onAddToCart) return;
     onAddToCart({ ...product, customizationNote });
     setIsAdded(true);
     setTimeout(() => {

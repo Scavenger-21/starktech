@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAdmin } from '../context/AdminContext';
+import { getStorefrontUrl } from '../lib/storefrontUrl';
 
 const NAV_ITEMS = [
   {
@@ -54,28 +55,8 @@ const NAV_ITEMS = [
     ),
   },
   {
-    label: 'Customizations',
-    path: '/admin/customizations',
-    icon: (
-      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-      </svg>
-    ),
-  },
-  {
-    label: 'Payments',
-    path: '/admin/payments',
-    icon: (
-      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-          d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-      </svg>
-    ),
-  },
-  {
-    label: 'Featured Content',
-    path: '/admin/featured',
+    label: 'Landing Page Edits',
+    path: '/admin/landing-edits',
     icon: (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
@@ -157,8 +138,25 @@ export default function AdminLayout({ children }) {
           ))}
         </nav>
 
-        {/* Bottom: Administrator Profile + Logout */}
-        <div className="mt-auto border-t border-[#E8E6E0] p-3.5 bg-white">
+        {/* Bottom: Storefront Redirect + Administrator Profile + Logout */}
+        <div className="mt-auto border-t border-[#E8E6E0] p-3.5 bg-white space-y-2.5">
+          {getStorefrontUrl() ? (
+            <a
+              href={getStorefrontUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-[#E8E6E0] bg-[#F8F7F4] hover:bg-[#172330] hover:text-white text-xs font-semibold text-[#172330] transition-colors"
+            >
+              <span>Visit Storefront ↗</span>
+            </a>
+          ) : (
+            <span
+              title="Set VITE_STOREFRONT_URL for this environment"
+              className="w-full flex items-center justify-center px-3 py-2 rounded-lg border border-[#E8E6E0] bg-[#F8F7F4] text-xs font-medium text-[#6B7280] opacity-60 cursor-not-allowed"
+            >
+              Storefront URL Unconfigured
+            </span>
+          )}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               {/* Avatar — deep navy (20%) */}

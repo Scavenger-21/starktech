@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAdmin } from '../context/AdminContext';
+import { getStorefrontUrl } from '../lib/storefrontUrl';
 
 /**
  * AdminProtectedRoute
@@ -52,12 +53,14 @@ export default function AdminProtectedRoute({ children }) {
             Your account does not have administrator privileges.<br />
             This area is restricted to authorized STARX LABS administrators only.
           </p>
-          <a
-            href="/"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-white hover:bg-[#F4F4F0] text-[#172330] text-sm font-medium rounded-lg transition-colors border border-[#E8E6E0]"
-          >
-            ← Return to Store
-          </a>
+          {getStorefrontUrl() && (
+            <a
+              href={getStorefrontUrl()}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-white hover:bg-[#F4F4F0] text-[#172330] text-sm font-medium rounded-lg transition-colors border border-[#E8E6E0]"
+            >
+              ← Return to Store
+            </a>
+          )}
         </div>
       </div>
     );

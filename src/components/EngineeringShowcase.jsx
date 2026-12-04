@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Cpu, ArrowRight, CheckCircle2, X, ShoppingBag, Sliders, Check } from 'lucide-react';
 import { getFeaturedProducts } from '../lib/catalog';
+import { useAuth } from '../context/AuthContext';
 
 export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedProject, setSelectedProject] = useState(null);
@@ -19,6 +23,13 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
   }, []);
 
   const handleAdd = (proj) => {
+    if (!user) {
+      navigate('/login', {
+        state: { authMessage: 'Please sign in to add products to your shopping bag.' },
+      });
+      return;
+    }
+    if (typeof proj.stock === 'number' && proj.stock <= 0) return;
     const cartProduct = {
       id: proj.id,
       name: proj.title || proj.name,
@@ -26,6 +37,7 @@ export default function EngineeringShowcase({ onAddToCart, onOpenProjectWizard }
       priceDisplay: proj.priceDisplay || `₹${Number(proj.price).toLocaleString('en-IN')}`,
       price: typeof proj.price === 'number' ? proj.price : (parseInt(proj.priceDisplay?.replace(/[^0-9]/g, '')) || 2999),
       image: proj.image,
+      stock: proj.stock,
       tag: proj.level || proj.tag
     };
     if (onAddToCart) onAddToCart(cartProduct);

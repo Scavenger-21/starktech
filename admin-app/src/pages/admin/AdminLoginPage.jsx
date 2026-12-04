@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useAdmin } from '../../context/AdminContext';
+import { getStorefrontUrl } from '../../lib/storefrontUrl';
 
 export default function AdminLoginPage() {
   const { isAdmin, isLoading, resetPassword } = useAdmin();
@@ -225,12 +226,14 @@ export default function AdminLoginPage() {
           )}
         </div>
 
-        <p className="text-center text-xs text-[#6B7280] mt-6">
-          Not an admin?{' '}
-          <a href="/" className="text-[#6F7658] hover:text-[#4B5A41] transition-colors font-medium">
-            Return to store
-          </a>
-        </p>
+        {getStorefrontUrl() && (
+          <p className="text-center text-xs text-[#6B7280] mt-6">
+            Not an admin?{' '}
+            <a href={getStorefrontUrl()} className="text-[#6F7658] hover:text-[#4B5A41] transition-colors font-medium">
+              Return to store
+            </a>
+          </p>
+        )}
       </div>
     </div>
   );

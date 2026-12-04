@@ -642,42 +642,50 @@ function createMemoryStorage() {
   };
 }
 
-test('22. Account-Isolated Cart Storage, Switching & Guest Merge', () => {
+test('22. Account-Isolated Cart Storage, Switching & No Guest/Legacy Merge', () => {
   const storage = createMemoryStorage();
   const userA = 'user-uuid-aaaa';
   const userB = 'user-uuid-bbbb';
 
-  // 1. Guest adds item to guest cart
-  const guestKey = getCartStorageKey(null);
-  assert.equal(guestKey, GUEST_CART_KEY);
-  writeCartToStorage(storage, guestKey, [
+  // 1. Stale guest/legacy keys must NEVER populate unauthenticated or authenticated carts
+  writeCartToStorage(storage, GUEST_CART_KEY, [
     { id: 'p1', name: 'Lithophane Lamp', price: 1499, quantity: 1, customizationNote: 'Warm' },
   ]);
+  writeCartToStorage(storage, 'stark_cart', [
+    { id: 'p2', name: 'Legacy Item', price: 999, quantity: 1 },
+  ]);
 
-  // 2. Guest -> User A login: merges guest cart into User A cart and clears guest cart
+  const guestState = resolveCartForAuthTransition(storage, {
+    prevUserId: null,
+    nextUserId: null,
+    isInitialHydration: true,
+  });
+  assert.equal(guestState.ownerKey, null);
+  assert.equal(guestState.items.length, 0);
+
+  // 2. Guest -> User A login: does NOT merge guest or legacy items
   const aLogin = resolveCartForAuthTransition(storage, {
     prevUserId: null,
     nextUserId: userA,
     isInitialHydration: false,
   });
   assert.equal(aLogin.ownerKey, `stark_cart_user_${userA}`);
-  assert.equal(aLogin.items.length, 1);
-  assert.equal(aLogin.items[0].id, 'p1');
-  assert.equal(readCartFromStorage(storage, GUEST_CART_KEY).length, 0);
+  assert.equal(aLogin.items.length, 0);
 
-  // User A adds another item
+  // User A explicitly adds items
   const aUpdated = mergeCartItems(aLogin.items, [
+    { id: 'p1', name: 'Lithophane Lamp', price: 1499, quantity: 1, customizationNote: 'Warm' },
     { id: 'p3', name: 'Porsche 911 GT3', price: 2499, quantity: 2 },
   ]);
   writeCartToStorage(storage, aLogin.ownerKey, aUpdated);
 
-  // 3. User A -> Logout: User A's cart is preserved on disk; active cart switches to empty guest cart
+  // 3. User A -> Logout: User A's cart is preserved on disk; active cart switches to empty null cart
   const aLogout = resolveCartForAuthTransition(storage, {
     prevUserId: userA,
     nextUserId: null,
     isInitialHydration: false,
   });
-  assert.equal(aLogout.ownerKey, GUEST_CART_KEY);
+  assert.equal(aLogout.ownerKey, null);
   assert.equal(aLogout.items.length, 0);
   assert.equal(readCartFromStorage(storage, `stark_cart_user_${userA}`).length, 2);
 
@@ -718,19 +726,18 @@ test('22. Account-Isolated Cart Storage, Switching & Guest Merge', () => {
     ['p6']
   );
 
-  // 7. Guest-to-user merge combines identical items without duplicating
+  // 7. Guest cart items must NOT merge into User B on login
   writeCartToStorage(storage, GUEST_CART_KEY, [
     { id: 'p6', name: 'ESP32 Relay Kit', price: 899, quantity: 2 },
     { id: 'p6', name: 'ESP32 Relay Kit', price: 899, quantity: 1, customizationNote: '8-Channel' },
   ]);
-  const bMerge = resolveCartForAuthTransition(storage, {
+  const bNoMerge = resolveCartForAuthTransition(storage, {
     prevUserId: null,
     nextUserId: userB,
     isInitialHydration: false,
   });
-  assert.equal(bMerge.items.length, 2);
-  assert.equal(bMerge.items[0].quantity, 3); // 1 + 2 merged
-  assert.equal(bMerge.items[1].quantity, 1); // distinct customization preserved
+  assert.equal(bNoMerge.items.length, 1);
+  assert.equal(bNoMerge.items[0].quantity, 1);
 });
 
 import { getCartItemSignature } from '../src/lib/cartStorage.js';
@@ -1913,4 +1920,270 @@ test('46. Stage 2 Frontend Integration Contract (Duplicate-Submit Guard, Recover
   for (const [st, label] of Object.entries(expectedLabels)) {
     assert.ok(st && label);
   }
+});
+
+test('47. B5 P0: admin_accept_order & admin_cancel_order Integrity and Locking Contracts', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const sqlPath = path.join(process.cwd(), 'supabase', 'migrations', '20261203000001_harden_order_rpcs_and_immutability.sql');
+  const sql = fs.readFileSync(sqlPath, 'utf8');
+
+  // Verify SQL migration enforces missing/deleted product checks, deterministic FOR UPDATE locking, and immutability
+  assert.match(sql, /COUNT\(\*\) FILTER \(WHERE product_id IS NULL\)/i);
+  assert.match(sql, /IF v_item_count = 0 THEN/i);
+  assert.match(sql, /IF v_missing_product_count > 0 THEN/i);
+  assert.match(sql, /ORDER BY oi\.product_id ASC[\s\S]*?FOR UPDATE/i);
+  assert.match(sql, /OLD\.confirmed_at IS DISTINCT FROM NEW\.confirmed_at/i);
+  assert.match(sql, /OLD\.cancelled_at IS DISTINCT FROM NEW\.cancelled_at/i);
+  assert.match(sql, /OLD\.shipping_address_snapshot IS DISTINCT FROM NEW\.shipping_address_snapshot/i);
+
+  // Stateful simulation: accept, missing product rollback, insufficient stock rollback, duplicate payment prevention, cancel & repeat cancel
+  const products = new Map([
+    ['p1', { id: 'p1', stock: 5, is_active: true }],
+    ['p2', { id: 'p2', stock: 2, is_active: true }],
+  ]);
+  const orders = new Map([
+    ['ord_ok', { id: 'ord_ok', status: 'pending', payment_status: 'unpaid', total_amount: 799, confirmed_at: null }],
+    ['ord_missing', { id: 'ord_missing', status: 'pending', payment_status: 'unpaid', total_amount: 500, confirmed_at: null }],
+    ['ord_low', { id: 'ord_low', status: 'pending', payment_status: 'unpaid', total_amount: 999, confirmed_at: null }],
+  ]);
+  const items = [
+    { order_id: 'ord_ok', product_id: 'p1', quantity: 2 },
+    { order_id: 'ord_missing', product_id: null, quantity: 1 },
+    { order_id: 'ord_low', product_id: 'p2', quantity: 5 },
+  ];
+  const payments = [];
+
+  function acceptOrder(orderId) {
+    const order = orders.get(orderId);
+    if (!order) throw new Error('Order not found');
+    if (order.status === 'processing' && order.payment_status === 'captured') {
+      return { success: true, already_accepted: true };
+    }
+    if (order.status !== 'pending') throw new Error('Invalid status');
+    const orderItems = items.filter((i) => i.order_id === orderId);
+    if (orderItems.length === 0) throw new Error('No order items');
+    if (orderItems.some((i) => !i.product_id)) throw new Error('Missing or deleted product reference');
+
+    const sorted = [...orderItems].sort((a, b) => a.product_id.localeCompare(b.product_id));
+    for (const it of sorted) {
+      const prod = products.get(it.product_id);
+      if (!prod || !prod.is_active) throw new Error('Active product not found');
+      if (prod.stock < it.quantity) throw new Error('Insufficient stock');
+    }
+    for (const it of sorted) {
+      products.get(it.product_id).stock -= it.quantity;
+    }
+    if (!payments.some((p) => p.order_id === orderId && p.status === 'captured')) {
+      payments.push({ order_id: orderId, provider: 'whatsapp_manual', status: 'captured', amount: order.total_amount });
+    }
+    order.status = 'processing';
+    order.payment_status = 'captured';
+    order.confirmed_at = '2026-12-03T00:00:00Z';
+    return { success: true, already_accepted: false };
+  }
+
+  function cancelOrder(orderId) {
+    const order = orders.get(orderId);
+    if (!order) throw new Error('Order not found');
+    if (order.status === 'cancelled') return { success: true, already_cancelled: true, stockRestored: false };
+    if (order.status === 'delivered') throw new Error('Delivered orders cannot be cancelled');
+    let restored = false;
+    if (order.status === 'processing' && (order.confirmed_at || order.payment_status === 'captured')) {
+      const sorted = items.filter((i) => i.order_id === orderId && i.product_id).sort((a, b) => a.product_id.localeCompare(b.product_id));
+      for (const it of sorted) {
+        const prod = products.get(it.product_id);
+        if (prod) {
+          prod.stock += it.quantity;
+          restored = true;
+        }
+      }
+    }
+    order.status = 'cancelled';
+    return { success: true, already_cancelled: false, stockRestored: restored };
+  }
+
+  // Missing product fails atomically with zero stock/payment change
+  assert.throws(() => acceptOrder('ord_missing'), /Missing or deleted product/);
+  assert.equal(payments.length, 0);
+
+  // Insufficient stock fails atomically with zero stock/payment change
+  assert.throws(() => acceptOrder('ord_low'), /Insufficient stock/);
+  assert.equal(products.get('p2').stock, 2);
+  assert.equal(payments.length, 0);
+
+  // Successful accept + repeated accept (idempotent, no duplicate payment)
+  assert.deepEqual(acceptOrder('ord_ok'), { success: true, already_accepted: false });
+  assert.equal(products.get('p1').stock, 3);
+  assert.equal(payments.length, 1);
+  assert.deepEqual(acceptOrder('ord_ok'), { success: true, already_accepted: true });
+  assert.equal(products.get('p1').stock, 3);
+  assert.equal(payments.length, 1);
+
+  // Cancel restores stock once; repeated cancel does NOT double-restore
+  assert.deepEqual(cancelOrder('ord_ok'), { success: true, already_cancelled: false, stockRestored: true });
+  assert.equal(products.get('p1').stock, 5);
+  assert.deepEqual(cancelOrder('ord_ok'), { success: true, already_cancelled: true, stockRestored: false });
+  assert.equal(products.get('p1').stock, 5);
+});
+
+test('48. B5 P1: update-order-status Edge Function Security & Validation Hardening', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const fnPath = path.join(process.cwd(), 'supabase', 'functions', 'update-order-status', 'index.ts');
+  const src = fs.readFileSync(fnPath, 'utf8');
+
+  // Static assertions against hardened Edge Function source
+  assert.match(src, /status:\s*405/);
+  assert.match(src, /UUID_RE\s*=\s*\/\^\[0-9a-f\]\{8\}-/);
+  assert.match(src, /MAX_NOTES_LENGTH\s*=\s*1000/);
+  assert.match(src, /ALLOW_LOCAL_DEV_ORIGINS/);
+  assert.doesNotMatch(src, /configured\.length > 0 \? configured : LOCAL_DEV_ORIGINS/);
+  assert.match(src, /JSON\.stringify\(\{\s*error:\s*'Internal server error'\s*\}\)/);
+  assert.match(src, /!\['processing', 'shipped'\]\.includes\(existingOrder\.status\)/);
+  assert.match(src, /idempotent:\s*true/);
+  assert.match(src, /authHeader\.startsWith\('Bearer '\)/);
+
+  // Behavioral contract assertions
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const ALLOWED = { processing: ['shipped'], shipped: ['delivered'] };
+  function handleRequest({ method = 'POST', origin = null, allowedOrigins = new Set(['https://starxlabs-admin.vercel.app']), auth = null, orderId, status, notes, existingOrder = null }) {
+    if (origin && !allowedOrigins.has(origin)) return { status: 403 };
+    if (method === 'OPTIONS') return { status: 200 };
+    if (method !== 'POST') return { status: 405 };
+    if (!auth || !auth.startsWith('Bearer ')) return { status: 401 };
+    if (auth === 'Bearer invalid') return { status: 401 };
+    if (auth !== 'Bearer admin-jwt') return { status: 403 };
+    if (!UUID_RE.test(orderId || '')) return { status: 400, error: 'invalid_uuid' };
+    if (typeof notes === 'string' && notes.length > 1000) return { status: 400, error: 'notes_too_long' };
+    if (!existingOrder) return { status: 404 };
+    if (status === existingOrder.status) {
+      if (!['processing', 'shipped'].includes(existingOrder.status)) return { status: 400, error: 'terminal_same_status' };
+      return { status: 200, idempotent: true, mutated: false };
+    }
+    if (!(ALLOWED[existingOrder.status] || []).includes(status)) return { status: 400, error: 'invalid_transition' };
+    if (existingOrder.concurrentChange) return { status: 409 };
+    return { status: 200, idempotent: false, newStatus: status };
+  }
+
+  const validId = '5f594892-215f-4e1b-902d-67e2f57938b0';
+  assert.equal(handleRequest({ origin: 'https://evil.example', auth: 'Bearer admin-jwt', orderId: validId, status: 'shipped' }).status, 403);
+  assert.equal(handleRequest({ method: 'GET', auth: 'Bearer admin-jwt', orderId: validId, status: 'shipped' }).status, 405);
+  assert.equal(handleRequest({ auth: null, orderId: validId, status: 'shipped' }).status, 401);
+  assert.equal(handleRequest({ auth: 'Bearer user-jwt', orderId: validId, status: 'shipped' }).status, 403);
+  assert.equal(handleRequest({ auth: 'Bearer admin-jwt', orderId: 'not-a-uuid', status: 'shipped' }).status, 400);
+  assert.equal(handleRequest({ auth: 'Bearer admin-jwt', orderId: validId, status: 'shipped', notes: 'x'.repeat(1001), existingOrder: { status: 'processing' } }).status, 400);
+  assert.equal(handleRequest({ auth: 'Bearer admin-jwt', orderId: validId, status: 'delivered', existingOrder: { status: 'delivered' } }).status, 400);
+  assert.equal(handleRequest({ auth: 'Bearer admin-jwt', orderId: validId, status: 'pending', existingOrder: { status: 'pending' } }).status, 400);
+  assert.deepEqual(handleRequest({ auth: 'Bearer admin-jwt', orderId: validId, status: 'shipped', existingOrder: { status: 'shipped' } }), { status: 200, idempotent: true, mutated: false });
+  assert.deepEqual(handleRequest({ auth: 'Bearer admin-jwt', orderId: validId, status: 'shipped', existingOrder: { status: 'processing' } }), { status: 200, idempotent: false, newStatus: 'shipped' });
+  assert.equal(handleRequest({ auth: 'Bearer admin-jwt', orderId: validId, status: 'shipped', existingOrder: { status: 'processing', concurrentChange: true } }).status, 409);
+});
+
+test('49. B6 Fix 1: Cart mergeCartItems Stock Cap, Existing Qty & Zero-Stock Guard', async () => {
+  const { mergeCartItems } = await import('../src/lib/cartStorage.js');
+
+  // 1. Adding within available stock succeeds and retains stock
+  const added = mergeCartItems([], [{ id: 'p1', name: 'Board', stock: 5, quantity: 3 }]);
+  assert.equal(added.length, 1);
+  assert.equal(added[0].quantity, 3);
+  assert.equal(added[0].stock, 5);
+
+  // 2. Adding beyond available stock (accounting for existing cart qty) caps at stock
+  const capped = mergeCartItems(added, [{ id: 'p1', name: 'Board', stock: 5, quantity: 4 }]);
+  assert.equal(capped[0].quantity, 5);
+
+  // 3. Zero-stock and negative-stock products cannot be added
+  assert.equal(mergeCartItems([], [{ id: 'p0', name: 'OOS', stock: 0, quantity: 1 }]).length, 0);
+  assert.equal(mergeCartItems([], [{ id: 'pneg', name: 'Neg', stock: -2, quantity: 1 }]).length, 0);
+
+  // 4. Existing cart items without finite stock retain legacy behavior
+  const legacy = mergeCartItems([], [{ id: 'pleg', name: 'Legacy', quantity: 2 }]);
+  assert.equal(legacy[0].quantity, 2);
+});
+
+test('50. B6 Fix 2: Category Image Normalization Never Emits Empty src', async () => {
+  const { normalizeCategory, normalizeCategories, DEFAULT_CATEGORY_IMAGE } = await import('../src/lib/categoryTaxonomy.js');
+
+  const customEmpty = normalizeCategory({ id: 'c-custom', slug: 'custom-iot', name: 'Custom IoT', image_url: '' });
+  assert.equal(customEmpty.image, DEFAULT_CATEGORY_IMAGE);
+
+  const customNull = normalizeCategory({ id: 'c-null', slug: 'custom-pcb', name: 'Custom PCB', image_url: null });
+  assert.equal(customNull.image, DEFAULT_CATEGORY_IMAGE);
+
+  const normalizedList = normalizeCategories([
+    { id: 'c1', slug: 'custom-iot', name: 'Custom IoT', image_url: '', is_active: true },
+    { id: 'c2', slug: 'automation-works', name: 'Automation Works', image_url: null, is_active: true },
+  ]);
+  for (const cat of normalizedList) {
+    assert.ok(typeof cat.image === 'string' && cat.image.length > 0, `Category ${cat.slug} missing image`);
+  }
+});
+
+test('51. Stage 1: Cart Auth Gate, Variant Signature & Post-Login /categories Redirect', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { getCartItemSignature } = await import('../src/lib/cartStorage.js');
+
+  // Variant signature distinguishes same product with different selectedVariants
+  const sigA = getCartItemSignature({ id: 'p1', selectedVariants: { color: 'Black' } });
+  const sigB = getCartItemSignature({ id: 'p1', selectedVariants: { color: 'White' } });
+  assert.notEqual(sigA, sigB);
+
+  const pdpSrc = fs.readFileSync(path.resolve('src/pages/ProductDetailPage.jsx'), 'utf8');
+  assert.match(pdpSrc, /if\s*\(!(user|isAuthenticated)\)/);
+  assert.match(pdpSrc, /navigate\('\/login'/);
+
+  const modalSrc = fs.readFileSync(path.resolve('src/components/ProductDetailModal.jsx'), 'utf8');
+  assert.match(modalSrc, /if\s*\(!(user|isAuthenticated)\)/);
+  assert.match(modalSrc, /navigate\('\/login'/);
+
+  const loginSrc = fs.readFileSync(path.resolve('src/pages/LoginPage.jsx'), 'utf8');
+  assert.match(loginSrc, /\/categories/);
+  assert.match(loginSrc, /authMessage/);
+
+  const authCtxSrc = fs.readFileSync(path.resolve('src/context/AuthContext.jsx'), 'utf8');
+  assert.match(authCtxSrc, /\/categories/);
+
+  const showcaseSrc = fs.readFileSync(path.resolve('src/components/EngineeringShowcase.jsx'), 'utf8');
+  assert.match(showcaseSrc, /if\s*\(!user\)/);
+  assert.match(showcaseSrc, /navigate\('\/login'/);
+});
+
+test('52. Stage 2: Landing Content Defaults & Fallback Image Integrity', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const landingSrc = fs.readFileSync(path.resolve('src/lib/landingContent.js'), 'utf8');
+
+  assert.match(landingSrc, /export const DEFAULT_LANDING_IMAGE/);
+  assert.match(landingSrc, /export const DEFAULT_HERO_IMAGES/);
+  assert.match(landingSrc, /export const DEFAULT_CORE_SERVICES/);
+  assert.match(landingSrc, /export async function getHeroImages/);
+  assert.match(landingSrc, /export async function getCoreServices/);
+
+  const heroSrc = fs.readFileSync(path.resolve('src/components/Hero.jsx'), 'utf8');
+  assert.match(heroSrc, /getHeroImages/);
+  assert.match(heroSrc, /const match = rows\[idx\]/);
+  assert.doesNotMatch(heroSrc, /getCategories|getProducts/);
+
+  const servicesSrc = fs.readFileSync(path.resolve('src/components/ServiceCards.jsx'), 'utf8');
+  assert.match(servicesSrc, /getCoreServices/);
+  assert.doesNotMatch(servicesSrc, /getCategories|getProducts/);
+});
+
+test('53. Stage 4: Footer Contact Details & Admin Storefront URL Preview Safety', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+
+  const footerSrc = fs.readFileSync(path.resolve('src/components/Footer.jsx'), 'utf8');
+  assert.match(footerSrc, /STARXLABS/);
+  assert.match(footerSrc, /tel:\+919110633600/);
+  assert.match(footerSrc, /https:\/\/wa\.me\/919110633600/);
+  assert.match(footerSrc, /starktechconsultancy@gmail\.com/);
+  assert.match(footerSrc, /https:\/\/www\.instagram\.com\/stark_tech_consultancy_/);
+
+  const sfUrlSrc = fs.readFileSync(path.resolve('admin-app/src/lib/storefrontUrl.js'), 'utf8');
+  assert.match(sfUrlSrc, /VITE_STOREFRONT_URL/);
+  assert.match(sfUrlSrc, /starxlabs-admin\.vercel\.app/);
+  assert.match(sfUrlSrc, /return ''/);
 });

@@ -51,7 +51,7 @@ function CategoryFormModal({ category, onClose, onSaved }) {
         </div>
         <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
           {error && <div className="px-3.5 py-2 bg-red-50 border border-red-200 text-red-700 text-xs rounded">{error}</div>}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Name</label>
               <input required className="admin-input w-full" value={form.name} onChange={(e) => set('name', e.target.value)} />

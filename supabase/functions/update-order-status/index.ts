@@ -17,7 +17,13 @@ function getAllowedOrigins(): Set<string> {
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
-  return new Set(configured.length > 0 ? configured : LOCAL_DEV_ORIGINS);
+  if (configured.length > 0) {
+    return new Set(configured);
+  }
+  if (Deno.env.get('ALLOW_LOCAL_DEV_ORIGINS') === 'true') {
+    return new Set(LOCAL_DEV_ORIGINS);
+  }
+  return new Set();
 }
 
 function getCorsHeaders(req: Request): { headers: Record<string, string>; originAllowed: boolean } {
@@ -48,6 +54,8 @@ function getCorsHeaders(req: Request): { headers: Record<string, string>; origin
 }
 
 const ALLOWED_STATUSES = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_NOTES_LENGTH = 1000;
 
 // Strictly allow only forward fulfillment transitions via this endpoint.
 // Confirmation (pending -> processing) MUST use admin_confirm_order() RPC.
@@ -68,6 +76,12 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
+  if (req.method !== 'POST') {
+    return new Response(
+      JSON.stringify({ error: 'Method not allowed' }),
+      { status: 405, headers: { ...corsHeaders, Allow: 'POST, OPTIONS', 'Content-Type': 'application/json' } }
+    );
+  }
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
@@ -79,14 +93,20 @@ serve(async (req) => {
 
     // 1. Authenticate user from Authorization JWT header
     const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return new Response(
-        JSON.stringify({ error: 'Missing Authorization header' }),
+        JSON.stringify({ error: 'Missing or invalid Authorization header' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    const token = authHeader.replace('Bearer ', '');
+    const token = authHeader.slice(7).trim();
+    if (!token) {
+      return new Response(
+        JSON.stringify({ error: 'Missing Authorization token' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
     const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(token);
 
@@ -106,14 +126,44 @@ serve(async (req) => {
       );
     }
 
-    const body = await req.json();
-    const { orderId, status, notes } = body;
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(
+        JSON.stringify({ error: 'Invalid JSON request body' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    const { orderId, status, notes } = body ?? {};
 
     if (!orderId || !status) {
       return new Response(
         JSON.stringify({ error: 'orderId and status are required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
+    }
+
+    if (typeof orderId !== 'string' || !UUID_RE.test(orderId)) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid orderId format; expected UUID' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (notes !== undefined && notes !== null) {
+      if (typeof notes !== 'string') {
+        return new Response(
+          JSON.stringify({ error: 'Invalid notes; expected string' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      if (notes.length > MAX_NOTES_LENGTH) {
+        return new Response(
+          JSON.stringify({ error: `Notes exceed maximum length of ${MAX_NOTES_LENGTH} characters` }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
     }
 
     if (!ALLOWED_STATUSES.includes(status)) {
@@ -126,7 +176,7 @@ serve(async (req) => {
     // 3. Fetch existing order to verify existence and current status
     const { data: existingOrder, error: fetchErr } = await supabaseAdmin
       .from('orders')
-      .select('id, status, payment_status, total_amount')
+      .select('id, order_number, status, payment_status, total_amount')
       .eq('id', orderId)
       .single();
 
@@ -138,8 +188,32 @@ serve(async (req) => {
     }
 
     // 4. Enforce strict state-transition rules (never bypass confirmation or cancellation RPCs)
-    if (status !== existingOrder.status) {
-      if (existingOrder.status === 'pending' && status === 'processing') {
+    if (status === existingOrder.status) {
+      if (!['processing', 'shipped'].includes(existingOrder.status)) {
+        return new Response(
+          JSON.stringify({
+            error: `Orders in '${existingOrder.status}' status cannot be updated via this endpoint.`,
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Legitimate idempotent no-op for active fulfillment states without mutating notes/updated_at
+      return new Response(
+        JSON.stringify({
+          success: true,
+          idempotent: true,
+          orderId: existingOrder.id,
+          orderNumber: existingOrder.order_number,
+          previousStatus: existingOrder.status,
+          newStatus: existingOrder.status,
+          paymentStatus: existingOrder.payment_status,
+        }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (existingOrder.status === 'pending' && status === 'processing') {
         return new Response(
           JSON.stringify({
             error: 'Order confirmation (pending -> processing) must use the Confirm Order workflow to validate and deduct inventory.',
@@ -166,7 +240,6 @@ serve(async (req) => {
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-    }
 
     // 5. Update ONLY allowed operational fields (status, notes, updated_at)
     // Financial and payment fields are strictly untouched; optimistic concurrency check on previous status
@@ -212,7 +285,7 @@ serve(async (req) => {
   } catch (err: any) {
     console.error('[update-order-status] Exception:', err);
     return new Response(
-      JSON.stringify({ error: err.message || 'Internal server error' }),
+      JSON.stringify({ error: 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

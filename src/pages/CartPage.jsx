@@ -8,6 +8,7 @@ import SearchModal from '../components/SearchModal';
 import ProjectConfiguratorModal from '../components/ProjectConfiguratorModal';
 import ProductDetailModal from '../components/ProductDetailModal';
 import { useCart } from '../context/CartContext';
+import { getCartItemSignature } from '../lib/cartStorage';
 import { 
   ShoppingBag, 
   Trash2, 
@@ -117,9 +118,12 @@ export default function CartPage() {
                 
                 {/* Items Container */}
                 <div className="space-y-3">
-                  {items.map((item) => (
+                  {items.map((item) => {
+                    const itemSig = getCartItemSignature(item) || item.id;
+                    const maxStock = typeof item.stock === 'number' && item.stock > 0 ? item.stock : Infinity;
+                    return (
                     <div 
-                      key={item.id}
+                      key={itemSig}
                       className="bg-white p-4 sm:p-5 rounded-[24px] border border-[#E6E4DF] shadow-soft flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                     >
                       {/* Thumbnail & Product Details */}
@@ -155,7 +159,7 @@ export default function CartPage() {
                         {/* Quantity Buttons */}
                         <div className="flex items-center border border-[#E6E4DF] bg-[#F8F7F4] rounded-full">
                           <button 
-                            onClick={() => updateQty(item.id, item.quantity - 1)}
+                            onClick={() => updateQty(itemSig, item.quantity - 1)}
                             className="w-8 h-8 flex items-center justify-center text-xs hover:bg-white rounded-l-full transition-colors"
                             aria-label="Decrease quantity"
                           >
@@ -163,8 +167,9 @@ export default function CartPage() {
                           </button>
                           <span className="text-xs font-semibold px-3">{item.quantity}</span>
                           <button 
-                            onClick={() => updateQty(item.id, item.quantity + 1)}
-                            className="w-8 h-8 flex items-center justify-center text-xs hover:bg-white rounded-r-full transition-colors"
+                            onClick={() => updateQty(itemSig, item.quantity + 1)}
+                            disabled={item.quantity >= maxStock}
+                            className="w-8 h-8 flex items-center justify-center text-xs hover:bg-white rounded-r-full transition-colors disabled:opacity-40"
                             aria-label="Increase quantity"
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -181,7 +186,7 @@ export default function CartPage() {
 
                         {/* Remove Action */}
                         <button 
-                          onClick={() => remove(item.id)}
+                          onClick={() => remove(itemSig)}
                           aria-label="Remove item"
                           className="text-[#667085] hover:text-red-500 p-1.5 rounded-full hover:bg-red-50 transition-all"
                         >
@@ -189,7 +194,8 @@ export default function CartPage() {
                         </button>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {/* Continue Shopping Action Bar */}
