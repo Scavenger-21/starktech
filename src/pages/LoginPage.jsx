@@ -94,12 +94,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="h-screen w-full flex flex-col lg:flex-row bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white overflow-hidden">
+    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-[#F8F7F4] text-[#1F2933] font-sans selection:bg-[#5E6F52] selection:text-white overflow-x-hidden">
       
       {/* =========================================================================
           LEFT SIDE: Premium Flat Vector Innovation Atelier Workbench Scene
           ========================================================================= */}
-      <div className="lg:w-1/2 h-full relative bg-[#DCE3D7] border-b lg:border-b-0 lg:border-r border-[#C8D3C3] flex flex-col justify-between p-5 sm:p-6 lg:p-7 overflow-hidden">
+      <div className="w-full lg:w-1/2 lg:min-h-screen relative bg-[#DCE3D7] border-b lg:border-b-0 lg:border-r border-[#C8D3C3] flex flex-col justify-between gap-5 p-5 sm:p-6 lg:p-8 overflow-hidden">
         
         {/* Ambient Warm Backdrops */}
         <div className="absolute top-1/4 left-1/4 w-80 h-80 bg-white/20 rounded-full blur-3xl pointer-events-none" />
@@ -112,7 +112,7 @@ export default function LoginPage() {
               <img src="/logo-square.png" alt="STARX LABS" className="w-full h-full object-cover" />
             </div>
             <div className="flex flex-col justify-center">
-              <span className="font-serif tracking-tight text-lg font-bold text-[#1F2933]">
+              <span className="font-serif tracking-normal text-lg font-bold text-[#1F2933]">
                 STARX LABS
               </span>
             </div>
@@ -128,7 +128,7 @@ export default function LoginPage() {
         </div>
 
         {/* Center Illustration Area: Rich Detailed Atelier Workbench Scene */}
-        <div className="relative z-10 my-auto flex flex-col items-center justify-center shrink min-h-0 w-full">
+        <div className="relative z-10 my-auto flex flex-col items-center justify-center gap-4 w-full">
           
           <div className="w-full max-w-lg lg:max-w-xl max-h-[270px] sm:max-h-[300px] lg:max-h-[320px] relative flex items-center justify-center">
             
@@ -149,11 +149,11 @@ export default function LoginPage() {
 
               {/* TOP FLOATING BADGES & IOT NODES */}
               {/* Badge 1: CAD / IoT Code Tag (Top Left) */}
-              <g transform="translate(50, 45)">
-                <rect x="0" y="0" width="110" height="28" rx="14" fill="#F8F7F4" stroke="#E6E4DF" strokeWidth="1.5" />
+              <g transform="translate(46, 45)">
+                <rect x="0" y="0" width="122" height="28" rx="14" fill="#F8F7F4" stroke="#E6E4DF" strokeWidth="1.5" />
                 <rect x="6" y="5" width="18" height="18" rx="5" fill="#5E6F52" />
                 <text x="15" y="17" textAnchor="middle" fontFamily="monospace" fontSize="10" fontWeight="bold" fill="#FFFFFF">&lt;/&gt;</text>
-                <text x="32" y="18" fontFamily="sans-serif" fontSize="10" fontWeight="600" fill="#1F2933">CAD &amp; Firmware</text>
+                <text x="30" y="18" fontFamily="sans-serif" fontSize="10" fontWeight="600" fill="#1F2933">CAD &amp; Firmware</text>
               </g>
 
               {/* Badge 2: Smart IoT Signal Hub (Top Right) */}
@@ -303,20 +303,24 @@ export default function LoginPage() {
           </div>
 
           {/* Headline Under Illustration */}
-          <div className="text-center mt-2.5 space-y-1 max-w-md">
-            <h2 className="text-xl sm:text-2xl font-serif text-[#1F2933] leading-tight">
+          <div className="text-center space-y-2 max-w-md px-2">
+            <h2 className="text-xl sm:text-2xl font-serif text-[#1F2933] leading-[1.28] tracking-normal">
               Engineering Smart Solutions <br />
               <span className="italic text-[#4B5A41]">for a Better Tomorrow.</span>
             </h2>
-            <p className="text-[11px] sm:text-xs text-[#374754] font-medium leading-relaxed pt-0.5">
-              IoT Systems • Home Automation • Safety Solutions • 3D Printing • Custom Engineering
+            <p className="text-[11px] sm:text-xs text-[#374754] font-medium leading-relaxed tracking-normal">
+              <span className="inline-block">IoT Systems</span> •{' '}
+              <span className="inline-block">Home Automation</span> •{' '}
+              <span className="inline-block">Safety Solutions</span> •{' '}
+              <span className="inline-block">3D Printing</span> •{' '}
+              <span className="inline-block">Custom Engineering</span>
             </p>
           </div>
 
         </div>
 
         {/* Bottom Atelier Footer Note */}
-        <div className="relative z-10 text-center shrink-0 pt-1">
+        <div className="relative z-10 text-center shrink-0 pt-2">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-[#4B5A41]">
             STARX LABS
           </p>
@@ -325,9 +329,9 @@ export default function LoginPage() {
       </div>
 
       {/* =========================================================================
-          RIGHT SIDE: Single-screen Form Container (100vh fit with zero scroll)
+          RIGHT SIDE: Responsive Form Container
           ========================================================================= */}
-      <div className="lg:w-1/2 h-full flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-y-auto lg:overflow-hidden">
+      <div className="w-full lg:w-1/2 lg:min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8 relative">
         
         <div className="max-w-md w-full my-auto shrink-0">
           
@@ -340,7 +344,7 @@ export default function LoginPage() {
                 <img src="/logo-square.png" alt="STARX LABS" className="w-full h-full object-cover" />
               </div>
               <div className="flex flex-col items-center">
-                <span className="font-serif tracking-tight text-base font-bold text-[#1F2933]">
+                <span className="font-serif tracking-normal text-base font-bold text-[#1F2933]">
                   STARX LABS
                 </span>
               </div>
@@ -441,7 +445,7 @@ export default function LoginPage() {
                       Full Name
                     </label>
                     <div className="relative">
-                      <UserIcon className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <UserIcon className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input 
                         type="text" 
                         required
@@ -461,7 +465,7 @@ export default function LoginPage() {
                     Email Address
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Mail className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input 
                       type="email" 
                       required
@@ -481,7 +485,7 @@ export default function LoginPage() {
                       Password
                     </label>
                     <div className="relative">
-                      <Lock className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Lock className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input 
                         type={showPassword ? 'text' : 'password'} 
                         required
@@ -489,12 +493,12 @@ export default function LoginPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="w-full pl-9 pr-10 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs sm:text-sm text-[#1F2933] placeholder:text-[#667085]/60 focus:outline-none focus:border-[#5E6F52] focus:bg-white transition-all disabled:opacity-60"
+                        className="w-full pl-9 pr-11 py-2.5 bg-[#F8F7F4] border border-[#E6E4DF] rounded-xl text-xs sm:text-sm text-[#1F2933] placeholder:text-[#667085]/60 focus:outline-none focus:border-[#5E6F52] focus:bg-white transition-all disabled:opacity-60"
                       />
                       <button 
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667085] hover:text-[#1F2933] transition-colors p-1"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center justify-center text-[#667085] hover:text-[#1F2933] transition-colors p-1.5"
                         aria-label={showPassword ? "Hide password" : "Show password"}
                       >
                         {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
