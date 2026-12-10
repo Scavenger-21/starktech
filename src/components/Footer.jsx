@@ -56,9 +56,17 @@ export default function Footer({ onOpenProjectWizard }) {
           <div>
             <h4 className="font-serif text-xs font-semibold text-white mb-4 uppercase tracking-wider">Workshop Contact</h4>
             <ul className="space-y-2.5 text-xs text-white/70">
-              <li className="flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-[#B08D57] shrink-0" />
-                <span>STARXLABS</span>
+              <li>
+                <a
+                  href="https://maps.app.goo.gl/hguSowN8uLDagQ9w8?g_st=ac"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open STARXLABS workshop location in Google Maps (opens in a new tab)"
+                  className="inline-flex items-center gap-2 hover:text-white transition-colors"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-[#B08D57] shrink-0" aria-hidden="true" />
+                  <span>STARXLABS</span>
+                </a>
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-[#5E6F52] shrink-0" />
