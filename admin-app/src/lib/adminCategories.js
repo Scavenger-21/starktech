@@ -95,12 +95,61 @@ export function resolveReassignmentTargetId(targets = [], currentTargetId = '') 
 export function canStartCascadeDelete({
   loading = false,
   productsLoaded = false,
+  rpcAvailable = true,
   productCount = 0,
   affectedProducts = [],
 } = {}) {
   const count = Number(productCount || 0);
-  if (loading || !productsLoaded || count <= 0) return false;
+  if (loading || !productsLoaded || !rpcAvailable || count <= 0) return false;
   return Array.isArray(affectedProducts) && affectedProducts.length === count;
+}
+
+export function isMissingRpcError(err) {
+  const code = err?.code || '';
+  return code === 'PGRST202' || code === '42883';
+}
+
+export async function checkCascadeDeleteRpcAvailable(supabaseClient) {
+  if (!supabaseClient?.rpc) {
+    return {
+      available: false,
+      status: 'unverified',
+      message: 'Permanent deletion is disabled because database function availability could not be verified.',
+    };
+  }
+  try {
+    const { error } = await supabaseClient.rpc('admin_delete_category_with_products', {
+      p_category_id: null,
+    });
+    if (error?.code === '22023') {
+      return { available: true, status: 'available', message: '' };
+    }
+    if (isMissingRpcError(error)) {
+      return {
+        available: false,
+        status: 'missing_rpc',
+        message: 'Permanent deletion is disabled because the required database migration has not been applied yet.',
+      };
+    }
+    if (error?.code === '42501' || String(error?.message ?? '').toLowerCase().includes('permission denied')) {
+      return {
+        available: false,
+        status: 'unauthorized',
+        message: 'Permanent deletion is disabled: administrator privileges are required.',
+      };
+    }
+    return {
+      available: false,
+      status: 'unverified',
+      message: 'Permanent deletion is disabled because database function availability could not be verified.',
+    };
+  } catch {
+    return {
+      available: false,
+      status: 'unverified',
+      message: 'Permanent deletion is disabled because database function availability could not be verified.',
+    };
+  }
 }
 
 export async function deleteCategoryWithProducts(supabaseClient, categoryId) {
@@ -112,10 +161,16 @@ export async function deleteCategoryWithProducts(supabaseClient, categoryId) {
       p_category_id: categoryId,
     });
     if (error) {
-      return { error: formatCategoryError(error, 'Failed to delete category and assigned products.') };
+      return {
+        error: formatCategoryError(error, 'Failed to delete category and assigned products.'),
+        rpcUnavailable: isMissingRpcError(error),
+      };
     }
     return { data };
   } catch (err) {
-    return { error: formatCategoryError(err, 'Failed to delete category and assigned products.') };
+    return {
+      error: formatCategoryError(err, 'Failed to delete category and assigned products.'),
+      rpcUnavailable: isMissingRpcError(err),
+    };
   }
 }

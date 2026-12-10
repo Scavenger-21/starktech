@@ -10,6 +10,7 @@ import {
   getReassignmentTargets,
   resolveReassignmentTargetId,
   canStartCascadeDelete,
+  checkCascadeDeleteRpcAvailable,
   deleteCategoryWithProducts,
 } from '../../lib/adminCategories';
 
@@ -178,18 +179,50 @@ function CategoryFormModal({ category, existingCategories, onClose, onSaved }) {
 }
 
 // ── Safe Delete / Reassign Dialog ─────────────────────────────────────────────
+function AffectedProductsList({ products = [], maxHeightClass = 'max-h-32' }) {
+  const nameCounts = useMemo(() => {
+    const counts = {};
+    for (const p of products) {
+      counts[p.name] = (counts[p.name] || 0) + 1;
+    }
+    return counts;
+  }, [products]);
+
+  return (
+    <div className="border border-[#E8E6E0] rounded-md overflow-hidden bg-white">
+      <div className="px-3 py-1.5 bg-[#F7F7F4] border-b border-[#E8E6E0] text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
+        Affected Products ({products.length})
+      </div>
+      <ul className={`${maxHeightClass} overflow-y-auto divide-y divide-[#E8E6E0]/60`}>
+        {products.map((p) => {
+          const disambiguator = nameCounts[p.name] > 1 ? (p.slug || p.id) : null;
+          return (
+            <li key={p.id} className="px-3 py-1.5 flex items-baseline justify-between gap-2 text-[#172330]">
+              <span className="font-medium break-words min-w-0">{p.name}</span>
+              {disambiguator && (
+                <span className="font-mono text-[10px] text-[#6B7280] shrink-0 break-all">{disambiguator}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function DeleteCategoryModal({
   category,
   productCount,
   affectedProducts = [],
   loadingProducts = false,
   productsLoaded = false,
+  rpcAvailable = false,
+  rpcMessage = '',
   reassignmentTargets,
   busy,
   error,
   onDeleteDirect,
   onReassignAndDelete,
-  onDeactivateInstead,
   onDeleteWithProducts,
   onCancel,
 }) {
@@ -201,22 +234,30 @@ function DeleteCategoryModal({
   const cascadeAllowed = canStartCascadeDelete({
     loading: loadingProducts,
     productsLoaded,
+    rpcAvailable,
     productCount,
     affectedProducts,
   });
 
+  const modalTitle = canDelete
+    ? 'Delete Category'
+    : confirmCascade
+      ? 'Confirm Permanent Deletion'
+      : 'Category In Use — Safe Action Required';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-xs">
-      <div className="bg-white border border-[#E8E6E0] rounded-lg w-full max-w-md p-5 shadow-xl space-y-4 text-xs">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-[#172330]">
-            {canDelete ? 'Delete Category' : 'Category In Use — Safe Action Required'}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/30 backdrop-blur-xs">
+      <div className="bg-white border border-[#E8E6E0] rounded-lg w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-xl text-xs">
+        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[#E8E6E0] shrink-0">
+          <h3 className={`text-sm font-semibold ${confirmCascade ? 'text-red-800' : 'text-[#172330]'}`}>
+            {modalTitle}
           </h3>
           <button
             type="button"
             onClick={onCancel}
+            disabled={busy}
             aria-label="Close delete dialog"
-            className="p-1 rounded text-[#6B7280] hover:text-[#172330] hover:bg-[#F7F7F4]"
+            className="p-1 rounded text-[#6B7280] hover:text-[#172330] hover:bg-[#F7F7F4] disabled:opacity-50"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
@@ -224,11 +265,12 @@ function DeleteCategoryModal({
           </button>
         </div>
 
-        {error && (
-          <div role="alert" className="px-3.5 py-2 bg-red-50 border border-red-200 text-red-700 rounded">
-            {error}
-          </div>
-        )}
+        <div className="p-5 overflow-y-auto space-y-4">
+          {error && (
+            <div role="alert" className="px-3.5 py-2.5 bg-red-50 border border-red-200 text-red-800 rounded-md leading-relaxed break-words">
+              {error}
+            </div>
+          )}
 
         {loadingProducts ? (
           <div className="space-y-3">
@@ -269,61 +311,61 @@ function DeleteCategoryModal({
               </button>
             </div>
           </>
-        ) : confirmCascade && cascadeAllowed ? (
+        ) : confirmCascade ? (
           <>
-            <div className="px-3.5 py-2.5 bg-red-50 border border-red-300 text-red-900 rounded leading-relaxed space-y-1.5">
-              <p className="font-semibold">Permanent Deletion Warning</p>
+            <div className="px-3.5 py-3 bg-red-50 border border-red-300 text-red-900 rounded-md leading-relaxed space-y-1.5">
+              <p className="font-semibold text-red-950">Permanent Deletion Warning</p>
               <p>
-                Category <strong>"{category.name}"</strong>, all <strong>{productCount}</strong> listed{' '}
+                Deleting <strong className="break-words">"{category.name}"</strong> will permanently remove the
+                category, all <strong>{productCount}</strong> assigned{' '}
                 {productCount === 1 ? 'product' : 'products'}, and their associated{' '}
-                <strong>product variants</strong> and <strong>product reviews</strong> will be{' '}
-                <strong>permanently deleted</strong>. This cannot be undone. Order history and customization
-                requests are never deleted—products with protected historical references will be blocked.
+                <strong>product variants</strong> and <strong>product reviews</strong>. This cannot be undone.
+              </p>
+              <p className="text-[11px] text-red-800">
+                Order history and customization requests are never deleted—products with protected historical references
+                cannot be deleted.
               </p>
             </div>
 
             {affectedProducts.length > 0 && (
-              <div className="border border-red-200 bg-red-50/40 rounded p-2.5 space-y-1">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-red-800">
-                  Products to be permanently deleted ({affectedProducts.length})
-                </p>
-                <ul className="max-h-28 overflow-y-auto space-y-0.5 text-[#172330] list-disc list-inside">
-                  {affectedProducts.map((p) => (
-                    <li key={p.id} className="truncate">{p.name}</li>
-                  ))}
-                </ul>
+              <AffectedProductsList products={affectedProducts} maxHeightClass="max-h-36" />
+            )}
+
+            {!rpcAvailable && (
+              <div role="status" className="px-3.5 py-2.5 bg-amber-50 border border-amber-300 text-amber-900 rounded-md leading-relaxed">
+                {rpcMessage || 'Permanent deletion is disabled because database function availability could not be verified.'}
               </div>
             )}
 
-            <label className="flex items-start gap-2 cursor-pointer text-[#172330] leading-snug">
+            <label className="flex items-start gap-2.5 p-3 rounded-md border border-[#E8E6E0] bg-[#F7F7F4]/70 cursor-pointer text-[#172330] leading-snug">
               <input
                 id="confirm-cascade-delete"
                 type="checkbox"
                 checked={cascadeAcknowledged}
                 onChange={(e) => setCascadeAcknowledged(e.target.checked)}
-                disabled={busy}
-                className="mt-0.5 rounded text-red-600"
+                disabled={busy || !cascadeAllowed}
+                className="mt-0.5 rounded text-red-600 shrink-0"
               />
               <span>
-                I understand that <strong>"{category.name}"</strong>,{' '}
+                I understand that <strong className="break-words">"{category.name}"</strong>,{' '}
                 <strong>{productCount}</strong> assigned {productCount === 1 ? 'product' : 'products'}, and all
                 associated <strong>product variants</strong> and <strong>product reviews</strong> will be permanently
                 deleted.
               </span>
             </label>
 
-            <div className="space-y-2 pt-2 border-t border-[#E8E6E0]">
+            <div className="space-y-2.5 pt-2 border-t border-[#E8E6E0]">
               <button
                 type="button"
                 onClick={onDeleteWithProducts}
                 disabled={busy || !cascadeAcknowledged || !cascadeAllowed}
-                className="admin-btn-primary w-full justify-center bg-red-700 hover:bg-red-800 disabled:opacity-50"
+                className="admin-btn-primary w-full justify-center py-2.5 bg-red-700 hover:bg-red-800 disabled:opacity-50"
               >
                 {busy
                   ? 'Deleting Category & Products…'
                   : 'Permanently Delete Category, Products, Variants & Reviews'}
               </button>
-              <div className="flex gap-2">
+              <div className="flex flex-col-reverse sm:flex-row gap-2">
                 <button
                   type="button"
                   onClick={() => { setConfirmCascade(false); setCascadeAcknowledged(false); }}
@@ -349,7 +391,7 @@ function DeleteCategoryModal({
             {reassignmentTargets.length > 0 && (
               <div className="space-y-2 pt-1">
                 <label className="block text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider" htmlFor="reassign-target">
-                  Option 1: Reassign {productCount} {productCount === 1 ? 'product' : 'products'} &amp; delete
+                  Reassign {productCount} {productCount === 1 ? 'Product' : 'Products'} &amp; Delete Category
                 </label>
                 <select
                   id="reassign-target"
@@ -375,38 +417,26 @@ function DeleteCategoryModal({
               </div>
             )}
 
-            <div className="space-y-2 pt-2 border-t border-[#E8E6E0]">
-              {category.is_active && (
-                <button
-                  type="button"
-                  onClick={onDeactivateInstead}
-                  disabled={busy}
-                  className="admin-btn-secondary w-full justify-center text-amber-800 border-amber-200 bg-amber-50 hover:bg-amber-100"
-                >
-                  Option 2: Deactivate Category Instead (Keep Products)
-                </button>
-              )}
-            </div>
-
-            <div className="border border-red-200 bg-red-50/60 rounded-md p-3 space-y-2">
+            <div className="border border-red-200 bg-red-50/50 rounded-md p-3.5 space-y-2.5">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-red-800">
-                Option 3: Destructive Action
+                Permanent Deletion
               </p>
-              <p className="text-red-900 leading-snug">
-                Permanently delete <strong>"{category.name}"</strong>, all <strong>{productCount}</strong> assigned{' '}
-                {productCount === 1 ? 'product' : 'products'}, and their associated{' '}
+              <p className="text-red-900 leading-relaxed">
+                Permanently delete <strong className="break-words">"{category.name}"</strong>, all{' '}
+                <strong>{productCount}</strong> assigned {productCount === 1 ? 'product' : 'products'}, and their{' '}
                 <strong>product variants</strong> and <strong>product reviews</strong>. Order history and customization
-                requests are never deleted (products with historical references are blocked):
+                requests are never deleted.
               </p>
               {affectedProducts.length > 0 ? (
-                <ul className="max-h-20 overflow-y-auto space-y-0.5 text-[#172330] list-disc list-inside bg-white/70 border border-red-100 rounded px-2 py-1.5">
-                  {affectedProducts.map((p) => (
-                    <li key={p.id} className="truncate">{p.name}</li>
-                  ))}
-                </ul>
+                <AffectedProductsList products={affectedProducts} maxHeightClass="max-h-24" />
               ) : (
-                <p className="text-[11px] text-red-800 bg-white/70 border border-red-200 rounded px-2 py-1.5">
+                <p className="text-[11px] text-red-800 bg-white border border-red-200 rounded px-2.5 py-2">
                   Affected product list could not be retrieved. Permanent deletion is disabled until products load.
+                </p>
+              )}
+              {!rpcAvailable && (
+                <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded px-2.5 py-2">
+                  {rpcMessage || 'Permanent deletion is disabled because database function availability could not be verified.'}
                 </p>
               )}
               <button
@@ -424,6 +454,7 @@ function DeleteCategoryModal({
             </button>
           </>
         )}
+        </div>
       </div>
     </div>
   );
@@ -516,24 +547,43 @@ export default function AdminCategoriesPage() {
       products: [],
       loadingProducts: true,
       productsLoaded: false,
+      rpcAvailable: false,
+      rpcMessage: '',
     });
-    const { data: prodData, error: prodErr } = await supabase
-      .from('products')
-      .select('id, name')
-      .eq('category_id', category.id)
-      .order('name');
+    const [{ data: prodData, error: prodErr }, rpcProbe] = await Promise.all([
+      supabase
+        .from('products')
+        .select('id, name, slug')
+        .eq('category_id', category.id)
+        .order('name'),
+      checkCascadeDeleteRpcAvailable(supabase),
+    ]);
     if (prodErr || !Array.isArray(prodData)) {
       setDeleteError(formatCategoryError(prodErr, 'Failed to load assigned products.'));
       setDeleteState((prev) =>
         prev && prev.category.id === category.id
-          ? { ...prev, loadingProducts: false, productsLoaded: false }
+          ? {
+              ...prev,
+              loadingProducts: false,
+              productsLoaded: false,
+              rpcAvailable: rpcProbe.available,
+              rpcMessage: rpcProbe.message,
+            }
           : prev
       );
       return;
     }
     setDeleteState((prev) =>
       prev && prev.category.id === category.id
-        ? { ...prev, count: prodData.length, products: prodData, loadingProducts: false, productsLoaded: true }
+        ? {
+            ...prev,
+            count: prodData.length,
+            products: prodData,
+            loadingProducts: false,
+            productsLoaded: true,
+            rpcAvailable: rpcProbe.available,
+            rpcMessage: rpcProbe.message,
+          }
         : prev
     );
   };
@@ -600,40 +650,28 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  const handleDeactivateInstead = async () => {
-    if (!deleteState || deleteInFlightRef.current) return;
-    deleteInFlightRef.current = true;
-    setDeleteBusy(true);
-    setDeleteError('');
-    try {
-      const { error: err } = await supabase
-        .from('categories')
-        .update({ is_active: false, updated_at: new Date().toISOString() })
-        .eq('id', deleteState.category.id);
-      if (err) throw err;
-      const name = deleteState.category.name;
-      setDeleteState(null);
-      showToast(`Category "${name}" deactivated; all products preserved.`);
-      loadCategories();
-    } catch (err) {
-      setDeleteError(formatCategoryError(err, 'Failed to deactivate category.'));
-    } finally {
-      deleteInFlightRef.current = false;
-      setDeleteBusy(false);
-    }
-  };
-
   const handleDeleteWithProducts = async () => {
-    if (!deleteState || deleteInFlightRef.current) return;
+    if (!deleteState || !deleteState.rpcAvailable || deleteInFlightRef.current) return;
     deleteInFlightRef.current = true;
     setDeleteBusy(true);
     setDeleteError('');
     try {
-      const { data, error: rpcErr } = await deleteCategoryWithProducts(
+      const { data, error: rpcErr, rpcUnavailable } = await deleteCategoryWithProducts(
         supabase,
         deleteState.category.id
       );
       if (rpcErr) {
+        if (rpcUnavailable) {
+          setDeleteState((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  rpcAvailable: false,
+                  rpcMessage: 'Permanent deletion is disabled because the required database migration has not been applied yet.',
+                }
+              : prev
+          );
+        }
         setDeleteError(rpcErr);
         loadCategories();
         return;
@@ -676,12 +714,13 @@ export default function AdminCategoriesPage() {
             affectedProducts={deleteState.products}
             loadingProducts={deleteState.loadingProducts}
             productsLoaded={deleteState.productsLoaded}
+            rpcAvailable={deleteState.rpcAvailable}
+            rpcMessage={deleteState.rpcMessage}
             reassignmentTargets={getReassignmentTargets(categories, deleteState.category.id)}
             busy={deleteBusy}
             error={deleteError}
             onDeleteDirect={handleDeleteDirect}
             onReassignAndDelete={handleReassignAndDelete}
-            onDeactivateInstead={handleDeactivateInstead}
             onDeleteWithProducts={handleDeleteWithProducts}
             onCancel={() => { setDeleteState(null); setDeleteError(''); }}
           />

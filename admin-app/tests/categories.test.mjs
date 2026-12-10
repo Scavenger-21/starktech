@@ -12,6 +12,7 @@ import {
   getReassignmentTargets,
   resolveReassignmentTargetId,
   canStartCascadeDelete,
+  checkCascadeDeleteRpcAvailable,
   deleteCategoryWithProducts,
 } from '../src/lib/adminCategories.js';
 
@@ -189,11 +190,27 @@ test('canStartCascadeDelete fails closed on loading, failed fetch, or mismatched
     false
   );
 
-  // Successful retrieval with matching products enables the flow
+  // Missing RPC blocks destructive deletion
   assert.equal(
     canStartCascadeDelete({
       loading: false,
       productsLoaded: true,
+      rpcAvailable: false,
+      productCount: 2,
+      affectedProducts: [
+        { id: 'p1', name: 'Sensor A' },
+        { id: 'p2', name: 'Sensor B' },
+      ],
+    }),
+    false
+  );
+
+  // Successful retrieval with matching products and available RPC enables the flow
+  assert.equal(
+    canStartCascadeDelete({
+      loading: false,
+      productsLoaded: true,
+      rpcAvailable: true,
       productCount: 2,
       affectedProducts: [
         { id: 'p1', name: 'Sensor A' },
@@ -202,6 +219,58 @@ test('canStartCascadeDelete fails closed on loading, failed fetch, or mismatched
     }),
     true
   );
+});
+
+test('checkCascadeDeleteRpcAvailable classifies all four probe outcomes and fails closed', async () => {
+  // 1. Missing RPC (PGRST202 / 42883)
+  const pgrst202 = await checkCascadeDeleteRpcAvailable({
+    rpc: async () => ({ error: { code: 'PGRST202', message: 'not found' } }),
+  });
+  assert.equal(pgrst202.available, false);
+  assert.equal(pgrst202.status, 'missing_rpc');
+  assert.match(pgrst202.message, /migration has not been applied/i);
+
+  const sql42883 = await checkCascadeDeleteRpcAvailable({
+    rpc: async () => ({ error: { code: '42883', message: 'undefined_function' } }),
+  });
+  assert.equal(sql42883.available, false);
+  assert.equal(sql42883.status, 'missing_rpc');
+
+  // 2. Unauthorized (42501) — must NOT be misclassified as missing migration
+  const unauth = await checkCascadeDeleteRpcAvailable({
+    rpc: async () => ({ error: { code: '42501', message: 'permission denied' } }),
+  });
+  assert.equal(unauth.available, false);
+  assert.equal(unauth.status, 'unauthorized');
+  assert.match(unauth.message, /administrator privileges/i);
+  assert.doesNotMatch(unauth.message, /migration/i);
+
+  // 3. Unverified (missing client, null error, unexpected error, or thrown exception)
+  for (const probe of [
+    await checkCascadeDeleteRpcAvailable(null),
+    await checkCascadeDeleteRpcAvailable({ rpc: async () => ({ error: null }) }),
+    await checkCascadeDeleteRpcAvailable({ rpc: async () => ({ error: { code: '500', message: 'gateway error' } }) }),
+    await checkCascadeDeleteRpcAvailable({ rpc: async () => { throw new Error('network timeout'); } }),
+  ]) {
+    assert.equal(probe.available, false);
+    assert.equal(probe.status, 'unverified');
+    assert.match(probe.message, /could not be verified/i);
+  }
+
+  // 4. Available (expected 22023 null-argument validation)
+  const ok = await checkCascadeDeleteRpcAvailable({
+    rpc: async () => ({ error: { code: '22023', message: 'Category ID is required.' } }),
+  });
+  assert.equal(ok.available, true);
+  assert.equal(ok.status, 'available');
+  assert.equal(ok.message, '');
+
+  const missingRes = await deleteCategoryWithProducts(
+    { rpc: async () => ({ data: null, error: { code: 'PGRST202', message: 'not found' } }) },
+    'cat-1'
+  );
+  assert.equal(missingRes.rpcUnavailable, true);
+  assert.match(missingRes.error, /migration/i);
 });
 
 test('AdminCategoriesPage discloses variants/reviews cascade, preserves reassignment/deactivation, and guards duplicate submits', () => {
@@ -220,8 +289,22 @@ test('AdminCategoriesPage discloses variants/reviews cascade, preserves reassign
   assert.match(pageSrc, /loadingProducts:\s*true,\s*productsLoaded:\s*false/);
   assert.match(pageSrc, /Failed to load assigned products\./);
 
-  // Existing reassignment, deactivation, and duplicate-submit protection preserved
-  assert.match(pageSrc, /Option 1: Reassign/);
-  assert.match(pageSrc, /Option 2: Deactivate Category Instead/);
+  // Modal has exactly two substantive deletion options (Reassign & Delete, Permanent Delete) and no Deactivate option
+  const modalSection = pageSrc.slice(
+    pageSrc.indexOf('function DeleteCategoryModal('),
+    pageSrc.indexOf('// ── Admin Categories Page')
+  );
+  assert.match(modalSection, /Reassign \{productCount\} \{productCount === 1 \? 'Product' : 'Products'\} &amp; Delete Category/);
+  assert.match(modalSection, /Delete Category &amp; All Assigned Products/);
+  assert.doesNotMatch(modalSection, /Deactivate Category Instead|onDeactivateInstead|Option [123]:/);
+
+  // Table-level Activate/Deactivate toggle and duplicate-submit protection preserved
+  assert.match(pageSrc, /handleToggleActive/);
   assert.match(pageSrc, /deleteInFlightRef\.current/);
+
+  // Duplicate product name disambiguation, RPC unavailable notice, and fresh acknowledgement reset
+  assert.match(pageSrc, /AffectedProductsList/);
+  assert.match(pageSrc, /p\.slug \|\| p\.id/);
+  assert.match(pageSrc, /rpcMessage \|\| 'Permanent deletion is disabled because database function availability could not be verified\.'/);
+  assert.match(pageSrc, /setCascadeAcknowledged\(false\)/);
 });
