@@ -1,10 +1,23 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import AdminLayout from '../../components/AdminLayout';
+import {
+  slugifyCategory,
+  validateCategoryInput,
+  formatCategoryError,
+  buildCategoryProductCounts,
+  canDeleteCategoryDirectly,
+  getReassignmentTargets,
+  resolveReassignmentTargetId,
+  canStartCascadeDelete,
+  checkCascadeDeleteRpcAvailable,
+  deleteCategoryWithProducts,
+} from '../../lib/adminCategories';
 
 // ── Category Form Modal ───────────────────────────────────────────────────────
-function CategoryFormModal({ category, onClose, onSaved }) {
+function CategoryFormModal({ category, existingCategories, onClose, onSaved }) {
   const isEdit = Boolean(category);
+  const [slugTouched, setSlugTouched] = useState(isEdit);
   const [form, setForm] = useState({
     slug: category?.slug ?? '',
     name: category?.name ?? '',
@@ -17,14 +30,34 @@ function CategoryFormModal({ category, onClose, onSaved }) {
   const [error, setError] = useState('');
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const labelClass = "block text-[10px] font-semibold text-[#6B7280] mb-1 uppercase tracking-wider";
+  const labelClass = 'block text-[10px] font-semibold text-[#6B7280] mb-1 uppercase tracking-wider';
+
+  const handleNameChange = (value) => {
+    setForm((f) => ({
+      ...f,
+      name: value,
+      slug: !isEdit && !slugTouched ? slugifyCategory(value) : f.slug,
+    }));
+  };
+
+  const handleSlugChange = (value) => {
+    setSlugTouched(true);
+    set('slug', slugifyCategory(value));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSaving(true);
     setError('');
+
+    const validated = validateCategoryInput(form, existingCategories, category?.id ?? null);
+    if (validated.error) {
+      setError(validated.error);
+      return;
+    }
+
+    setSaving(true);
     try {
-      const payload = { ...form, updated_at: new Date().toISOString() };
+      const payload = { ...validated.payload, updated_at: new Date().toISOString() };
       let err;
       if (isEdit) {
         ({ error: err } = await supabase.from('categories').update(payload).eq('id', category.id));
@@ -32,9 +65,9 @@ function CategoryFormModal({ category, onClose, onSaved }) {
         ({ error: err } = await supabase.from('categories').insert(payload));
       }
       if (err) throw err;
-      onSaved();
+      onSaved(isEdit ? 'Category updated successfully.' : 'Category created successfully.');
     } catch (err) {
-      setError(err.message ?? 'Failed to save category.');
+      setError(formatCategoryError(err, 'Failed to save category.'));
     } finally {
       setSaving(false);
     }
@@ -45,36 +78,92 @@ function CategoryFormModal({ category, onClose, onSaved }) {
       <div className="bg-white border border-[#E8E6E0] rounded-lg w-full max-w-md shadow-xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#E8E6E0]">
           <h2 className="text-sm font-semibold text-[#172330]">{isEdit ? 'Edit Category' : 'New Category'}</h2>
-          <button onClick={onClose} className="p-1 rounded text-[#6B7280] hover:text-[#172330] hover:bg-[#F7F7F4] transition-colors">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" /></svg>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="p-1 rounded text-[#6B7280] hover:text-[#172330] hover:bg-[#F7F7F4] transition-colors"
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         </div>
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
-          {error && <div className="px-3.5 py-2 bg-red-50 border border-red-200 text-red-700 text-xs rounded">{error}</div>}
+        <form onSubmit={handleSubmit} noValidate className="p-5 space-y-4 text-xs">
+          {error && <div role="alert" className="px-3.5 py-2 bg-red-50 border border-red-200 text-red-700 text-xs rounded">{error}</div>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>Name</label>
-              <input required className="admin-input w-full" value={form.name} onChange={(e) => set('name', e.target.value)} />
+              <label className={labelClass} htmlFor="cat-name">Name *</label>
+              <input
+                id="cat-name"
+                required
+                className="admin-input w-full"
+                value={form.name}
+                onChange={(e) => handleNameChange(e.target.value)}
+                placeholder="e.g. Robotics Kits"
+              />
             </div>
             <div>
-              <label className={labelClass}>Slug</label>
-              <input required className="admin-input w-full" value={form.slug} onChange={(e) => set('slug', e.target.value)} />
+              <label className={labelClass} htmlFor="cat-slug">Slug *</label>
+              <input
+                id="cat-slug"
+                required
+                className="admin-input w-full font-mono"
+                value={form.slug}
+                onChange={(e) => handleSlugChange(e.target.value)}
+                placeholder="e.g. robotics-kits"
+              />
             </div>
           </div>
           <div>
-            <label className={labelClass}>Tagline</label>
-            <input className="admin-input w-full" value={form.tagline} onChange={(e) => set('tagline', e.target.value)} />
+            <label className={labelClass} htmlFor="cat-tagline">Tagline</label>
+            <input
+              id="cat-tagline"
+              className="admin-input w-full"
+              value={form.tagline}
+              onChange={(e) => set('tagline', e.target.value)}
+              placeholder="Short subtitle shown in catalog"
+            />
           </div>
           <div>
-            <label className={labelClass}>Description</label>
-            <textarea rows={3} className="admin-input w-full resize-none" value={form.description} onChange={(e) => set('description', e.target.value)} />
+            <label className={labelClass} htmlFor="cat-description">Description *</label>
+            <textarea
+              id="cat-description"
+              required
+              rows={3}
+              className="admin-input w-full resize-none"
+              value={form.description}
+              onChange={(e) => set('description', e.target.value)}
+              placeholder="Describe what products belong in this category"
+            />
           </div>
           <div>
-            <label className={labelClass}>Image URL</label>
-            <input className="admin-input w-full" value={form.image_url} onChange={(e) => set('image_url', e.target.value)} />
+            <label className={labelClass} htmlFor="cat-image">Image URL</label>
+            <div className="flex items-center gap-2.5">
+              <input
+                id="cat-image"
+                className="admin-input w-full"
+                value={form.image_url}
+                onChange={(e) => set('image_url', e.target.value)}
+                placeholder="https://..."
+              />
+              {form.image_url && (
+                <img
+                  src={form.image_url}
+                  alt=""
+                  className="w-8 h-8 rounded object-cover border border-[#E8E6E0] bg-[#F7F7F4] shrink-0"
+                  onError={(e) => { e.target.style.display = 'none'; }}
+                />
+              )}
+            </div>
           </div>
           <label className="flex items-center gap-2 cursor-pointer text-xs text-[#172330]">
-            <input type="checkbox" checked={form.is_active} onChange={(e) => set('is_active', e.target.checked)} className="rounded text-[#172330]" />
+            <input
+              type="checkbox"
+              checked={form.is_active}
+              onChange={(e) => set('is_active', e.target.checked)}
+              className="rounded text-[#172330]"
+            />
             <span>Active in Store</span>
           </label>
           <div className="flex gap-2.5 pt-3 border-t border-[#E8E6E0]">
@@ -89,16 +178,274 @@ function CategoryFormModal({ category, onClose, onSaved }) {
   );
 }
 
-function ConfirmDialog({ message, onConfirm, onCancel, busy }) {
+// ── Safe Delete / Reassign Dialog ─────────────────────────────────────────────
+function AffectedProductsList({ products = [], maxHeightClass = 'max-h-28' }) {
+  const nameCounts = useMemo(() => {
+    const counts = {};
+    for (const p of products) {
+      counts[p.name] = (counts[p.name] || 0) + 1;
+    }
+    return counts;
+  }, [products]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-xs">
-      <div className="bg-white border border-[#E8E6E0] rounded-lg w-full max-w-sm p-5 shadow-xl space-y-4">
-        <p className="text-xs font-medium text-[#172330]">{message}</p>
-        <div className="flex gap-2">
-          <button onClick={onCancel} className="admin-btn-secondary flex-1 justify-center text-xs">Cancel</button>
-          <button onClick={onConfirm} disabled={busy} className="admin-btn-primary flex-1 justify-center text-xs bg-red-600 hover:bg-red-700 disabled:opacity-50">
-            {busy ? 'Deleting…' : 'Delete'}
+    <ul className={`${maxHeightClass} overflow-y-auto border border-[#E8E6E0] rounded-md divide-y divide-[#E8E6E0]/60 bg-[#F7F7F4]/40`}>
+      {products.map((p) => {
+        const disambiguator = nameCounts[p.name] > 1 ? (p.slug || p.id) : null;
+        return (
+          <li key={p.id} className="px-3 py-1.5 flex items-baseline justify-between gap-2 text-[#172330]">
+            <span className="font-medium break-words min-w-0">{p.name}</span>
+            {disambiguator && (
+              <span className="font-mono text-[10px] text-[#6B7280] shrink-0 break-all">{disambiguator}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function DeleteCategoryModal({
+  category,
+  productCount,
+  affectedProducts = [],
+  loadingProducts = false,
+  productsLoaded = false,
+  rpcAvailable = false,
+  rpcMessage = '',
+  reassignmentTargets,
+  busy,
+  error,
+  onDeleteDirect,
+  onReassignAndDelete,
+  onDeleteWithProducts,
+  onCancel,
+}) {
+  const [targetCategoryId, setTargetCategoryId] = useState('');
+  const [confirmCascade, setConfirmCascade] = useState(false);
+  const [cascadeAcknowledged, setCascadeAcknowledged] = useState(false);
+  const bodyRef = useRef(null);
+  const effectiveTargetId = resolveReassignmentTargetId(reassignmentTargets, targetCategoryId);
+  const canDelete = !loadingProducts && productsLoaded && canDeleteCategoryDirectly(productCount);
+  const cascadeAllowed = canStartCascadeDelete({
+    loading: loadingProducts,
+    productsLoaded,
+    rpcAvailable,
+    productCount,
+    affectedProducts,
+  });
+
+  useEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [category?.id, loadingProducts, confirmCascade]);
+
+  const modalTitle = canDelete
+    ? 'Delete Category'
+    : confirmCascade
+      ? 'Confirm Permanent Deletion'
+      : 'Category In Use';
+
+  const neutralDisabledBtn =
+    'w-full inline-flex items-center justify-center px-3.5 py-2 rounded-md text-xs font-medium bg-[#F3F4F6] text-[#9CA3AF] border border-[#E5E7EB] cursor-not-allowed';
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/30 backdrop-blur-xs">
+      <div className="bg-white border border-[#E8E6E0] rounded-lg w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-xl text-xs">
+        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[#E8E6E0] shrink-0">
+          <h3 className={`text-sm font-semibold ${confirmCascade ? 'text-red-800' : 'text-[#172330]'}`}>
+            {modalTitle}
+          </h3>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            aria-label="Close delete dialog"
+            className="p-1 rounded text-[#6B7280] hover:text-[#172330] hover:bg-[#F7F7F4] disabled:opacity-50"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
+        </div>
+
+        <div ref={bodyRef} className="px-5 py-4 overflow-y-auto space-y-4">
+          {error && (
+            <div role="alert" className="px-3 py-2 bg-red-50 border border-red-200 text-red-800 rounded-md leading-relaxed break-words">
+              {error}
+            </div>
+          )}
+
+          {loadingProducts ? (
+            <p className="text-[#4B5563] leading-relaxed">
+              Loading assigned products for <strong className="text-[#172330]">"{category.name}"</strong>…
+            </p>
+          ) : !productsLoaded && Number(productCount || 0) === 0 ? (
+            <p className="text-[#4B5563] leading-relaxed">
+              Could not verify assigned products for <strong className="text-[#172330]">"{category.name}"</strong>.
+              Deletion is disabled until product records can be retrieved.
+            </p>
+          ) : canDelete ? (
+            <p className="text-[#4B5563] leading-relaxed">
+              Delete category <strong className="text-[#172330]">"{category.name}"</strong>? It currently has{' '}
+              <strong>0</strong> associated products and will be permanently removed.
+            </p>
+          ) : confirmCascade ? (
+            <>
+              <div className="px-3.5 py-2.5 bg-red-50/70 border border-red-200 text-red-900 rounded-md leading-relaxed">
+                Permanently delete <strong className="break-words">"{category.name}"</strong>, its{' '}
+                <strong>{productCount}</strong> assigned {productCount === 1 ? 'product' : 'products'}, and all
+                associated <strong>variants</strong> and <strong>reviews</strong>. This cannot be undone.
+              </div>
+
+              {affectedProducts.length > 0 && (
+                <AffectedProductsList products={affectedProducts} maxHeightClass="max-h-32" />
+              )}
+
+              {!rpcAvailable && (
+                <div role="status" className="px-3 py-2 bg-amber-50/70 border border-amber-200/80 text-amber-900 rounded-md leading-relaxed">
+                  {rpcMessage || 'Permanent deletion availability could not be confirmed.'}
+                </div>
+              )}
+
+              <label className="flex items-start gap-2.5 px-3 py-2.5 rounded-md border border-[#E8E6E0] bg-[#F7F7F4]/60 cursor-pointer text-[#172330] leading-snug">
+                <input
+                  id="confirm-cascade-delete"
+                  type="checkbox"
+                  checked={cascadeAcknowledged}
+                  onChange={(e) => setCascadeAcknowledged(e.target.checked)}
+                  disabled={busy || !cascadeAllowed}
+                  className="mt-0.5 rounded text-red-600 shrink-0"
+                />
+                <span>
+                  I understand these records will be permanently deleted.
+                </span>
+              </label>
+
+              <button
+                type="button"
+                onClick={onDeleteWithProducts}
+                disabled={busy || !cascadeAcknowledged || !cascadeAllowed}
+                className={
+                  busy || !cascadeAcknowledged || !cascadeAllowed
+                    ? neutralDisabledBtn
+                    : 'admin-btn-primary w-full justify-center bg-red-600 hover:bg-red-700'
+                }
+              >
+                {busy ? 'Deleting Category & Products…' : 'Permanently Delete Category & Products'}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-[#4B5563] leading-relaxed">
+                <strong className="text-[#172330] break-words">"{category.name}"</strong> contains{' '}
+                <strong className="text-[#172330]">{productCount}</strong>{' '}
+                {productCount === 1 ? 'product' : 'products'}. Choose how to handle{' '}
+                {productCount === 1 ? 'it' : 'them'}.
+              </p>
+
+              {reassignmentTargets.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <label className="block text-[11px] font-semibold text-[#172330]" htmlFor="reassign-target">
+                    Reassign Products &amp; Delete Category
+                  </label>
+                  <select
+                    id="reassign-target"
+                    value={effectiveTargetId}
+                    onChange={(e) => setTargetCategoryId(e.target.value)}
+                    disabled={busy}
+                    className="admin-input w-full"
+                  >
+                    {reassignmentTargets.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.slug}){t.is_active ? '' : ' [Inactive]'}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => onReassignAndDelete(effectiveTargetId)}
+                    disabled={busy || !effectiveTargetId}
+                    className="admin-btn-primary w-full justify-center bg-[#172330] hover:bg-[#243447] disabled:opacity-50"
+                  >
+                    {busy ? 'Reassigning & Deleting…' : `Reassign ${productCount} Product(s) & Delete Category`}
+                  </button>
+                </div>
+              )}
+
+              <div className="pt-3.5 border-t border-[#E8E6E0] space-y-2.5">
+                <p className="text-[11px] font-semibold text-red-700">Permanent Deletion</p>
+                <p className="text-[#4B5563] leading-relaxed">
+                  Delete <strong className="text-[#172330] break-words">"{category.name}"</strong> and its{' '}
+                  <strong className="text-[#172330]">{productCount}</strong> assigned{' '}
+                  {productCount === 1 ? 'product' : 'products'}, including their variants and reviews. Products linked
+                  to order history or customization requests cannot be deleted; historical records are preserved.
+                </p>
+
+                {affectedProducts.length > 0 ? (
+                  <AffectedProductsList products={affectedProducts} maxHeightClass="max-h-24" />
+                ) : (
+                  <p className="text-[11px] text-[#6B7280]">
+                    Affected product list could not be retrieved.
+                  </p>
+                )}
+
+                {!rpcAvailable && (
+                  <div role="status" className="px-3 py-2 bg-amber-50/70 border border-amber-200/80 text-amber-900 rounded-md leading-relaxed">
+                    {rpcMessage || 'Permanent deletion availability could not be confirmed.'}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => { setCascadeAcknowledged(false); setConfirmCascade(true); }}
+                  disabled={busy || !cascadeAllowed}
+                  className={
+                    busy || !cascadeAllowed
+                      ? neutralDisabledBtn
+                      : 'admin-btn-primary w-full justify-center bg-red-600 hover:bg-red-700'
+                  }
+                >
+                  Delete Category &amp; All Assigned Products
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="px-5 py-3 border-t border-[#E8E6E0] bg-[#F7F7F4]/60 shrink-0 flex flex-col-reverse sm:flex-row gap-2">
+          {canDelete ? (
+            <>
+              <button type="button" onClick={onCancel} disabled={busy} className="admin-btn-secondary flex-1 justify-center">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={onDeleteDirect}
+                disabled={busy}
+                className="admin-btn-primary flex-1 justify-center bg-red-600 hover:bg-red-700 disabled:opacity-50"
+              >
+                {busy ? 'Deleting…' : 'Confirm Delete'}
+              </button>
+            </>
+          ) : confirmCascade ? (
+            <>
+              <button
+                type="button"
+                onClick={() => { setConfirmCascade(false); setCascadeAcknowledged(false); }}
+                disabled={busy}
+                className="admin-btn-secondary flex-1 justify-center"
+              >
+                Back
+              </button>
+              <button type="button" onClick={onCancel} disabled={busy} className="admin-btn-secondary flex-1 justify-center">
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={onCancel} disabled={busy} className="admin-btn-secondary w-full justify-center">
+              Cancel
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -108,62 +455,237 @@ function ConfirmDialog({ message, onConfirm, onCancel, busy }) {
 // ── Admin Categories Page ─────────────────────────────────────────────────────
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState([]);
+  const [productCounts, setProductCounts] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'inactive'
   const [modal, setModal] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteState, setDeleteState] = useState(null); // { category, count, products }
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [toast, setToast] = useState('');
+  const toastTimerRef = useRef(null);
+  const deleteInFlightRef = useRef(false);
 
-  const showToast = (msg) => {
+  const showToast = useCallback((msg) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 3000);
-  };
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(''), 3500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const loadCategories = useCallback(async () => {
     setIsLoading(true);
     setError('');
     try {
-      let query = supabase.from('categories').select('*').order('name');
-      if (search) query = query.ilike('name', `%${search}%`);
-      const { data, error: err } = await query;
-      if (err) throw err;
+      const [{ data: catData, error: catErr }, { data: prodData, error: prodErr }] = await Promise.all([
+        supabase.from('categories').select('*').order('name'),
+        supabase.from('products').select('id, category_id'),
+      ]);
+      if (catErr) throw catErr;
+      if (prodErr) throw prodErr;
 
-      setCategories(data ?? []);
-    } catch {
-      setError('Failed to load categories.');
+      setCategories(catData ?? []);
+      setProductCounts(buildCategoryProductCounts(prodData ?? []));
+    } catch (err) {
+      setError(formatCategoryError(err, 'Failed to load categories.'));
       setCategories([]);
     } finally {
       setIsLoading(false);
     }
-  }, [search]);
+  }, []);
 
   useEffect(() => { loadCategories(); }, [loadCategories]);
 
+  const filteredCategories = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return categories.filter((c) => {
+      if (statusFilter === 'active' && !c.is_active) return false;
+      if (statusFilter === 'inactive' && c.is_active) return false;
+      if (!q) return true;
+      return (
+        String(c.name ?? '').toLowerCase().includes(q) ||
+        String(c.slug ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [categories, search, statusFilter]);
+
   const handleToggleActive = async (category) => {
-    const { error: err } = await supabase.from('categories').update({ is_active: !category.is_active }).eq('id', category.id);
-    if (err) { showToast('Failed to update category status.'); return; }
-    showToast(`Category ${category.is_active ? 'deactivated' : 'activated'}.`);
+    const nextActive = !category.is_active;
+    const { error: err } = await supabase
+      .from('categories')
+      .update({ is_active: nextActive, updated_at: new Date().toISOString() })
+      .eq('id', category.id);
+    if (err) {
+      showToast(formatCategoryError(err, 'Failed to update category status.'));
+      return;
+    }
+    setCategories((prev) => prev.map((c) => (c.id === category.id ? { ...c, is_active: nextActive } : c)));
+    showToast(`Category "${category.name}" ${nextActive ? 'activated' : 'deactivated'}.`);
     loadCategories();
   };
 
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
+  const openDeleteModal = async (category) => {
+    setDeleteError('');
+    setDeleteState({
+      category,
+      count: productCounts[category.id] || 0,
+      products: [],
+      loadingProducts: true,
+      productsLoaded: false,
+      rpcAvailable: false,
+      rpcMessage: '',
+    });
+    const [{ data: prodData, error: prodErr }, rpcProbe] = await Promise.all([
+      supabase
+        .from('products')
+        .select('id, name, slug')
+        .eq('category_id', category.id)
+        .order('name'),
+      checkCascadeDeleteRpcAvailable(supabase),
+    ]);
+    if (prodErr || !Array.isArray(prodData)) {
+      setDeleteError(formatCategoryError(prodErr, 'Failed to load assigned products.'));
+      setDeleteState((prev) =>
+        prev && prev.category.id === category.id
+          ? {
+              ...prev,
+              loadingProducts: false,
+              productsLoaded: false,
+              rpcAvailable: rpcProbe.available,
+              rpcMessage: rpcProbe.message,
+            }
+          : prev
+      );
+      return;
+    }
+    setDeleteState((prev) =>
+      prev && prev.category.id === category.id
+        ? {
+            ...prev,
+            count: prodData.length,
+            products: prodData,
+            loadingProducts: false,
+            productsLoaded: true,
+            rpcAvailable: rpcProbe.available,
+            rpcMessage: rpcProbe.message,
+          }
+        : prev
+    );
+  };
+
+  const handleDeleteDirect = async () => {
+    if (!deleteState || deleteInFlightRef.current) return;
+    deleteInFlightRef.current = true;
     setDeleteBusy(true);
-    const { error: err } = await supabase.from('categories').delete().eq('id', deleteTarget.id);
-    setDeleteBusy(false);
-    setDeleteTarget(null);
-    if (err) { showToast('Failed to delete category.'); return; }
-    showToast('Category deleted.');
-    loadCategories();
+    setDeleteError('');
+    try {
+      const { count, error: cntErr } = await supabase
+        .from('products')
+        .select('id', { count: 'exact', head: true })
+        .eq('category_id', deleteState.category.id);
+      if (cntErr) throw cntErr;
+      const liveCount =
+        !cntErr && typeof count === 'number' ? count : (productCounts[deleteState.category.id] || 0);
+      if (liveCount > 0) {
+        setDeleteState((prev) => ({ ...prev, count: liveCount }));
+        setDeleteError(`Cannot delete "${deleteState.category.name}" because ${liveCount} product(s) are assigned to it.`);
+        return;
+      }
+
+      const { error: err } = await supabase.from('categories').delete().eq('id', deleteState.category.id);
+      if (err) throw err;
+
+      const deletedName = deleteState.category.name;
+      setDeleteState(null);
+      showToast(`Category "${deletedName}" deleted.`);
+      loadCategories();
+    } catch (err) {
+      setDeleteError(formatCategoryError(err, 'Failed to delete category.'));
+    } finally {
+      deleteInFlightRef.current = false;
+      setDeleteBusy(false);
+    }
+  };
+
+  const handleReassignAndDelete = async (targetCategoryId) => {
+    if (!deleteState || !targetCategoryId || deleteInFlightRef.current) return;
+    deleteInFlightRef.current = true;
+    setDeleteBusy(true);
+    setDeleteError('');
+    try {
+      const { error: moveErr } = await supabase
+        .from('products')
+        .update({ category_id: targetCategoryId, updated_at: new Date().toISOString() })
+        .eq('category_id', deleteState.category.id);
+      if (moveErr) throw moveErr;
+
+      const { error: delErr } = await supabase.from('categories').delete().eq('id', deleteState.category.id);
+      if (delErr) throw delErr;
+
+      const deletedName = deleteState.category.name;
+      setDeleteState(null);
+      showToast(`Reassigned products and deleted category "${deletedName}".`);
+      loadCategories();
+    } catch (err) {
+      setDeleteError(formatCategoryError(err, 'Failed to reassign products and delete category.'));
+      loadCategories();
+    } finally {
+      deleteInFlightRef.current = false;
+      setDeleteBusy(false);
+    }
+  };
+
+  const handleDeleteWithProducts = async () => {
+    if (!deleteState || !deleteState.rpcAvailable || deleteInFlightRef.current) return;
+    deleteInFlightRef.current = true;
+    setDeleteBusy(true);
+    setDeleteError('');
+    try {
+      const { data, error: rpcErr, rpcUnavailable } = await deleteCategoryWithProducts(
+        supabase,
+        deleteState.category.id
+      );
+      if (rpcErr) {
+        if (rpcUnavailable) {
+          setDeleteState((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  rpcAvailable: false,
+                  rpcMessage: 'Permanent deletion will be available after the database update is applied.',
+                }
+              : prev
+          );
+        }
+        setDeleteError(rpcErr);
+        loadCategories();
+        return;
+      }
+      const deletedName = data?.deletedCategoryName || deleteState.category.name;
+      const deletedProducts = Number(data?.deletedProductCount ?? deleteState.count ?? 0);
+      setDeleteState(null);
+      showToast(
+        `Permanently deleted "${deletedName}" and ${deletedProducts} assigned ${deletedProducts === 1 ? 'product' : 'products'}.`
+      );
+      loadCategories();
+    } finally {
+      deleteInFlightRef.current = false;
+      setDeleteBusy(false);
+    }
   };
 
   return (
     <AdminLayout>
       <div className="space-y-6">
         {toast && (
-          <div className="fixed bottom-5 right-5 z-50 px-3.5 py-2 bg-[#172330] text-white text-xs font-medium rounded-md shadow-lg">
+          <div role="status" className="fixed bottom-5 right-5 z-50 px-3.5 py-2 bg-[#172330] text-white text-xs font-medium rounded-md shadow-lg">
             {toast}
           </div>
         )}
@@ -171,17 +693,28 @@ export default function AdminCategoriesPage() {
         {modal && (
           <CategoryFormModal
             category={modal === 'create' ? null : modal}
+            existingCategories={categories}
             onClose={() => setModal(null)}
-            onSaved={() => { setModal(null); loadCategories(); showToast('Category saved successfully.'); }}
+            onSaved={(msg) => { setModal(null); loadCategories(); showToast(msg); }}
           />
         )}
 
-        {deleteTarget && (
-          <ConfirmDialog
-            message={`Delete category "${deleteTarget.name}"? Products linked to this category will unassign.`}
-            onConfirm={handleDelete}
-            onCancel={() => setDeleteTarget(null)}
+        {deleteState && (
+          <DeleteCategoryModal
+            category={deleteState.category}
+            productCount={deleteState.count}
+            affectedProducts={deleteState.products}
+            loadingProducts={deleteState.loadingProducts}
+            productsLoaded={deleteState.productsLoaded}
+            rpcAvailable={deleteState.rpcAvailable}
+            rpcMessage={deleteState.rpcMessage}
+            reassignmentTargets={getReassignmentTargets(categories, deleteState.category.id)}
             busy={deleteBusy}
+            error={deleteError}
+            onDeleteDirect={handleDeleteDirect}
+            onReassignAndDelete={handleReassignAndDelete}
+            onDeleteWithProducts={handleDeleteWithProducts}
+            onCancel={() => { setDeleteState(null); setDeleteError(''); }}
           />
         )}
 
@@ -192,23 +725,43 @@ export default function AdminCategoriesPage() {
             <p className="text-xs text-[#6B7280] mt-0.5">{categories.length} product categories defined</p>
           </div>
           <button onClick={() => setModal('create')} className="admin-btn-primary self-start sm:self-auto">
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 4v16m8-8H4" /></svg>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 4v16m8-8H4" />
+            </svg>
             Add Category
           </button>
         </div>
 
-        {/* Search */}
-        <div className="relative max-w-md">
-          <svg className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            type="search"
-            placeholder="Search categories by name…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="admin-input w-full pl-10 pr-3"
-          />
+        {/* Search & Status Filter */}
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+          <div className="relative max-w-md w-full">
+            <svg className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="search"
+              placeholder="Search categories by name or slug…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="admin-input w-full pl-10 pr-3"
+            />
+          </div>
+          <div className="flex items-center gap-1.5 text-xs">
+            {['all', 'active', 'inactive'].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-md font-medium capitalize border transition-colors ${
+                  statusFilter === st
+                    ? 'bg-[#172330] text-white border-[#172330]'
+                    : 'bg-white text-[#6B7280] border-[#E8E6E0] hover:text-[#172330]'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
         </div>
 
         {error && <div className="px-3.5 py-2.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-md">{error}</div>}
@@ -221,6 +774,7 @@ export default function AdminCategoriesPage() {
                 <tr className="text-[#6B7280] text-[10px] uppercase tracking-wider border-b border-[#E8E6E0] bg-[#F7F7F4]">
                   <th className="px-4 py-3 font-semibold">Category</th>
                   <th className="px-4 py-3 font-semibold hidden md:table-cell">Slug</th>
+                  <th className="px-4 py-3 text-center font-semibold">Products</th>
                   <th className="px-4 py-3 text-center font-semibold">Status</th>
                   <th className="px-4 py-3 text-right font-semibold">Actions</th>
                 </tr>
@@ -229,49 +783,62 @@ export default function AdminCategoriesPage() {
                 {isLoading ? (
                   Array.from({ length: 4 }).map((_, i) => (
                     <tr key={i}>
-                      {Array.from({ length: 4 }).map((_, j) => (
+                      {Array.from({ length: 5 }).map((_, j) => (
                         <td key={j} className="px-4 py-3"><div className="h-4 bg-[#F7F7F4] rounded animate-pulse" /></td>
                       ))}
                     </tr>
                   ))
-                ) : categories.length === 0 ? (
-                  <tr><td colSpan={4} className="px-4 py-8 text-center text-[#6B7280]">No categories found.</td></tr>
+                ) : filteredCategories.length === 0 ? (
+                  <tr><td colSpan={5} className="px-4 py-8 text-center text-[#6B7280]">No categories found.</td></tr>
                 ) : (
-                  categories.map((c) => (
-                    <tr key={c.id} className="hover:bg-[#F7F7F4]/50 transition-colors">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2.5">
-                          {c.image_url && <img src={c.image_url} alt="" className="w-7 h-7 rounded object-cover bg-[#F7F7F4] border border-[#E8E6E0]" onError={(e) => { e.target.style.display = 'none'; }} />}
-                          <div>
-                            <p className="text-[#172330] font-semibold">{c.name}</p>
-                            {c.tagline && <p className="text-[#6B7280] text-[11px] truncate max-w-[200px]">{c.tagline}</p>}
+                  filteredCategories.map((c) => {
+                    const count = productCounts[c.id] || 0;
+                    return (
+                      <tr key={c.id} className="hover:bg-[#F7F7F4]/50 transition-colors">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2.5">
+                            {c.image_url && (
+                              <img
+                                src={c.image_url}
+                                alt=""
+                                className="w-7 h-7 rounded object-cover bg-[#F7F7F4] border border-[#E8E6E0]"
+                                onError={(e) => { e.target.style.display = 'none'; }}
+                              />
+                            )}
+                            <div>
+                              <p className="text-[#172330] font-semibold">{c.name}</p>
+                              {c.tagline && <p className="text-[#6B7280] text-[11px] truncate max-w-[200px]">{c.tagline}</p>}
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-[11px] text-[#6B7280] hidden md:table-cell">{c.slug}</td>
-                      <td className="px-4 py-3 text-center">
-                        <span className={`admin-badge ${c.is_active ? 'admin-badge-success' : 'admin-badge-neutral'}`}>
-                          {c.is_active ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button onClick={() => setModal(c)} className="admin-btn-secondary py-1 px-2.5 text-[11px]">
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => handleToggleActive(c)}
-                            className={`admin-badge cursor-pointer ${c.is_active ? 'admin-badge-warning' : 'admin-badge-success'}`}
-                          >
-                            {c.is_active ? 'Deactivate' : 'Activate'}
-                          </button>
-                          <button onClick={() => setDeleteTarget(c)} className="admin-badge admin-badge-danger cursor-pointer">
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[11px] text-[#6B7280] hidden md:table-cell">{c.slug}</td>
+                        <td className="px-4 py-3 text-center text-[#4B5563] font-medium">
+                          {count} {count === 1 ? 'product' : 'products'}
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <span className={`admin-badge ${c.is_active ? 'admin-badge-success' : 'admin-badge-neutral'}`}>
+                            {c.is_active ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button onClick={() => setModal(c)} className="admin-btn-secondary py-1 px-2.5 text-[11px]">
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleToggleActive(c)}
+                              className={`admin-badge cursor-pointer ${c.is_active ? 'admin-badge-warning' : 'admin-badge-success'}`}
+                            >
+                              {c.is_active ? 'Deactivate' : 'Activate'}
+                            </button>
+                            <button onClick={() => openDeleteModal(c)} className="admin-badge admin-badge-danger cursor-pointer">
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
