@@ -228,7 +228,7 @@ test('checkCascadeDeleteRpcAvailable classifies all four probe outcomes and fail
   });
   assert.equal(pgrst202.available, false);
   assert.equal(pgrst202.status, 'missing_rpc');
-  assert.match(pgrst202.message, /migration has not been applied/i);
+  assert.match(pgrst202.message, /database update is applied/i);
 
   const sql42883 = await checkCascadeDeleteRpcAvailable({
     rpc: async () => ({ error: { code: '42883', message: 'undefined_function' } }),
@@ -242,8 +242,8 @@ test('checkCascadeDeleteRpcAvailable classifies all four probe outcomes and fail
   });
   assert.equal(unauth.available, false);
   assert.equal(unauth.status, 'unauthorized');
-  assert.match(unauth.message, /administrator privileges/i);
-  assert.doesNotMatch(unauth.message, /migration/i);
+  assert.match(unauth.message, /administrator permission/i);
+  assert.doesNotMatch(unauth.message, /database update/i);
 
   // 3. Unverified (missing client, null error, unexpected error, or thrown exception)
   for (const probe of [
@@ -254,7 +254,7 @@ test('checkCascadeDeleteRpcAvailable classifies all four probe outcomes and fail
   ]) {
     assert.equal(probe.available, false);
     assert.equal(probe.status, 'unverified');
-    assert.match(probe.message, /could not be verified/i);
+    assert.match(probe.message, /could not be confirmed/i);
   }
 
   // 4. Available (expected 22023 null-argument validation)
@@ -270,7 +270,7 @@ test('checkCascadeDeleteRpcAvailable classifies all four probe outcomes and fail
     'cat-1'
   );
   assert.equal(missingRes.rpcUnavailable, true);
-  assert.match(missingRes.error, /migration/i);
+  assert.match(missingRes.error, /database update is applied/i);
 });
 
 test('AdminCategoriesPage discloses variants/reviews cascade, preserves reassignment/deactivation, and guards duplicate submits', () => {
@@ -280,10 +280,10 @@ test('AdminCategoriesPage discloses variants/reviews cascade, preserves reassign
     'utf8'
   );
 
-  // Finding 1: variants & reviews explicitly disclosed; order history & customization requests never deleted
-  assert.match(pageSrc, /product variants[\s\S]*product reviews/i);
-  assert.match(pageSrc, /Order history and customization\s+requests are never deleted/i);
-  assert.match(pageSrc, /Permanently Delete Category, Products, Variants & Reviews/);
+  // Finding 1: variants & reviews explicitly disclosed; historical records preserved
+  assert.match(pageSrc, /variants[\s\S]*reviews/i);
+  assert.match(pageSrc, /historical records are preserved/i);
+  assert.match(pageSrc, /Permanently Delete Category & Products/);
 
   // Finding 2: fail-closed loading & error handling in openDeleteModal
   assert.match(pageSrc, /loadingProducts:\s*true,\s*productsLoaded:\s*false/);
@@ -294,7 +294,7 @@ test('AdminCategoriesPage discloses variants/reviews cascade, preserves reassign
     pageSrc.indexOf('function DeleteCategoryModal('),
     pageSrc.indexOf('// ── Admin Categories Page')
   );
-  assert.match(modalSection, /Reassign \{productCount\} \{productCount === 1 \? 'Product' : 'Products'\} &amp; Delete Category/);
+  assert.match(modalSection, /Reassign Products &amp; Delete Category/);
   assert.match(modalSection, /Delete Category &amp; All Assigned Products/);
   assert.doesNotMatch(modalSection, /Deactivate Category Instead|onDeactivateInstead|Option [123]:/);
 
@@ -302,9 +302,11 @@ test('AdminCategoriesPage discloses variants/reviews cascade, preserves reassign
   assert.match(pageSrc, /handleToggleActive/);
   assert.match(pageSrc, /deleteInFlightRef\.current/);
 
-  // Duplicate product name disambiguation, RPC unavailable notice, and fresh acknowledgement reset
+  // Duplicate product name disambiguation, neutral disabled button, scroll reset, and fresh acknowledgement reset
   assert.match(pageSrc, /AffectedProductsList/);
   assert.match(pageSrc, /p\.slug \|\| p\.id/);
-  assert.match(pageSrc, /rpcMessage \|\| 'Permanent deletion is disabled because database function availability could not be verified\.'/);
+  assert.match(pageSrc, /neutralDisabledBtn/);
+  assert.match(pageSrc, /bodyRef\.current\.scrollTop = 0/);
+  assert.match(pageSrc, /rpcMessage \|\| 'Permanent deletion availability could not be confirmed\.'/);
   assert.match(pageSrc, /setCascadeAcknowledged\(false\)/);
 });

@@ -179,7 +179,7 @@ function CategoryFormModal({ category, existingCategories, onClose, onSaved }) {
 }
 
 // ── Safe Delete / Reassign Dialog ─────────────────────────────────────────────
-function AffectedProductsList({ products = [], maxHeightClass = 'max-h-32' }) {
+function AffectedProductsList({ products = [], maxHeightClass = 'max-h-28' }) {
   const nameCounts = useMemo(() => {
     const counts = {};
     for (const p of products) {
@@ -189,24 +189,19 @@ function AffectedProductsList({ products = [], maxHeightClass = 'max-h-32' }) {
   }, [products]);
 
   return (
-    <div className="border border-[#E8E6E0] rounded-md overflow-hidden bg-white">
-      <div className="px-3 py-1.5 bg-[#F7F7F4] border-b border-[#E8E6E0] text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
-        Affected Products ({products.length})
-      </div>
-      <ul className={`${maxHeightClass} overflow-y-auto divide-y divide-[#E8E6E0]/60`}>
-        {products.map((p) => {
-          const disambiguator = nameCounts[p.name] > 1 ? (p.slug || p.id) : null;
-          return (
-            <li key={p.id} className="px-3 py-1.5 flex items-baseline justify-between gap-2 text-[#172330]">
-              <span className="font-medium break-words min-w-0">{p.name}</span>
-              {disambiguator && (
-                <span className="font-mono text-[10px] text-[#6B7280] shrink-0 break-all">{disambiguator}</span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <ul className={`${maxHeightClass} overflow-y-auto border border-[#E8E6E0] rounded-md divide-y divide-[#E8E6E0]/60 bg-[#F7F7F4]/40`}>
+      {products.map((p) => {
+        const disambiguator = nameCounts[p.name] > 1 ? (p.slug || p.id) : null;
+        return (
+          <li key={p.id} className="px-3 py-1.5 flex items-baseline justify-between gap-2 text-[#172330]">
+            <span className="font-medium break-words min-w-0">{p.name}</span>
+            {disambiguator && (
+              <span className="font-mono text-[10px] text-[#6B7280] shrink-0 break-all">{disambiguator}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -229,6 +224,7 @@ function DeleteCategoryModal({
   const [targetCategoryId, setTargetCategoryId] = useState('');
   const [confirmCascade, setConfirmCascade] = useState(false);
   const [cascadeAcknowledged, setCascadeAcknowledged] = useState(false);
+  const bodyRef = useRef(null);
   const effectiveTargetId = resolveReassignmentTargetId(reassignmentTargets, targetCategoryId);
   const canDelete = !loadingProducts && productsLoaded && canDeleteCategoryDirectly(productCount);
   const cascadeAllowed = canStartCascadeDelete({
@@ -239,15 +235,22 @@ function DeleteCategoryModal({
     affectedProducts,
   });
 
+  useEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [category?.id, loadingProducts, confirmCascade]);
+
   const modalTitle = canDelete
     ? 'Delete Category'
     : confirmCascade
       ? 'Confirm Permanent Deletion'
-      : 'Category In Use — Safe Action Required';
+      : 'Category In Use';
+
+  const neutralDisabledBtn =
+    'w-full inline-flex items-center justify-center px-3.5 py-2 rounded-md text-xs font-medium bg-[#F3F4F6] text-[#9CA3AF] border border-[#E5E7EB] cursor-not-allowed';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/30 backdrop-blur-xs">
-      <div className="bg-white border border-[#E8E6E0] rounded-lg w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-xl text-xs">
+      <div className="bg-white border border-[#E8E6E0] rounded-lg w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-xl text-xs">
         <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[#E8E6E0] shrink-0">
           <h3 className={`text-sm font-semibold ${confirmCascade ? 'text-red-800' : 'text-[#172330]'}`}>
             {modalTitle}
@@ -265,39 +268,153 @@ function DeleteCategoryModal({
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-4">
+        <div ref={bodyRef} className="px-5 py-4 overflow-y-auto space-y-4">
           {error && (
-            <div role="alert" className="px-3.5 py-2.5 bg-red-50 border border-red-200 text-red-800 rounded-md leading-relaxed break-words">
+            <div role="alert" className="px-3 py-2 bg-red-50 border border-red-200 text-red-800 rounded-md leading-relaxed break-words">
               {error}
             </div>
           )}
 
-        {loadingProducts ? (
-          <div className="space-y-3">
+          {loadingProducts ? (
             <p className="text-[#4B5563] leading-relaxed">
               Loading assigned products for <strong className="text-[#172330]">"{category.name}"</strong>…
             </p>
-            <button type="button" onClick={onCancel} className="admin-btn-secondary w-full justify-center">
-              Cancel
-            </button>
-          </div>
-        ) : !productsLoaded && Number(productCount || 0) === 0 ? (
-          <div className="space-y-3">
+          ) : !productsLoaded && Number(productCount || 0) === 0 ? (
             <p className="text-[#4B5563] leading-relaxed">
               Could not verify assigned products for <strong className="text-[#172330]">"{category.name}"</strong>.
               Deletion is disabled until product records can be retrieved.
             </p>
-            <button type="button" onClick={onCancel} className="admin-btn-secondary w-full justify-center">
-              Cancel
-            </button>
-          </div>
-        ) : canDelete ? (
-          <>
+          ) : canDelete ? (
             <p className="text-[#4B5563] leading-relaxed">
               Delete category <strong className="text-[#172330]">"{category.name}"</strong>? It currently has{' '}
               <strong>0</strong> associated products and will be permanently removed.
             </p>
-            <div className="flex gap-2 pt-2">
+          ) : confirmCascade ? (
+            <>
+              <div className="px-3.5 py-2.5 bg-red-50/70 border border-red-200 text-red-900 rounded-md leading-relaxed">
+                Permanently delete <strong className="break-words">"{category.name}"</strong>, its{' '}
+                <strong>{productCount}</strong> assigned {productCount === 1 ? 'product' : 'products'}, and all
+                associated <strong>variants</strong> and <strong>reviews</strong>. This cannot be undone.
+              </div>
+
+              {affectedProducts.length > 0 && (
+                <AffectedProductsList products={affectedProducts} maxHeightClass="max-h-32" />
+              )}
+
+              {!rpcAvailable && (
+                <div role="status" className="px-3 py-2 bg-amber-50/70 border border-amber-200/80 text-amber-900 rounded-md leading-relaxed">
+                  {rpcMessage || 'Permanent deletion availability could not be confirmed.'}
+                </div>
+              )}
+
+              <label className="flex items-start gap-2.5 px-3 py-2.5 rounded-md border border-[#E8E6E0] bg-[#F7F7F4]/60 cursor-pointer text-[#172330] leading-snug">
+                <input
+                  id="confirm-cascade-delete"
+                  type="checkbox"
+                  checked={cascadeAcknowledged}
+                  onChange={(e) => setCascadeAcknowledged(e.target.checked)}
+                  disabled={busy || !cascadeAllowed}
+                  className="mt-0.5 rounded text-red-600 shrink-0"
+                />
+                <span>
+                  I understand these records will be permanently deleted.
+                </span>
+              </label>
+
+              <button
+                type="button"
+                onClick={onDeleteWithProducts}
+                disabled={busy || !cascadeAcknowledged || !cascadeAllowed}
+                className={
+                  busy || !cascadeAcknowledged || !cascadeAllowed
+                    ? neutralDisabledBtn
+                    : 'admin-btn-primary w-full justify-center bg-red-600 hover:bg-red-700'
+                }
+              >
+                {busy ? 'Deleting Category & Products…' : 'Permanently Delete Category & Products'}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-[#4B5563] leading-relaxed">
+                <strong className="text-[#172330] break-words">"{category.name}"</strong> contains{' '}
+                <strong className="text-[#172330]">{productCount}</strong>{' '}
+                {productCount === 1 ? 'product' : 'products'}. Choose how to handle{' '}
+                {productCount === 1 ? 'it' : 'them'}.
+              </p>
+
+              {reassignmentTargets.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <label className="block text-[11px] font-semibold text-[#172330]" htmlFor="reassign-target">
+                    Reassign Products &amp; Delete Category
+                  </label>
+                  <select
+                    id="reassign-target"
+                    value={effectiveTargetId}
+                    onChange={(e) => setTargetCategoryId(e.target.value)}
+                    disabled={busy}
+                    className="admin-input w-full"
+                  >
+                    {reassignmentTargets.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.slug}){t.is_active ? '' : ' [Inactive]'}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => onReassignAndDelete(effectiveTargetId)}
+                    disabled={busy || !effectiveTargetId}
+                    className="admin-btn-primary w-full justify-center bg-[#172330] hover:bg-[#243447] disabled:opacity-50"
+                  >
+                    {busy ? 'Reassigning & Deleting…' : `Reassign ${productCount} Product(s) & Delete Category`}
+                  </button>
+                </div>
+              )}
+
+              <div className="pt-3.5 border-t border-[#E8E6E0] space-y-2.5">
+                <p className="text-[11px] font-semibold text-red-700">Permanent Deletion</p>
+                <p className="text-[#4B5563] leading-relaxed">
+                  Delete <strong className="text-[#172330] break-words">"{category.name}"</strong> and its{' '}
+                  <strong className="text-[#172330]">{productCount}</strong> assigned{' '}
+                  {productCount === 1 ? 'product' : 'products'}, including their variants and reviews. Products linked
+                  to order history or customization requests cannot be deleted; historical records are preserved.
+                </p>
+
+                {affectedProducts.length > 0 ? (
+                  <AffectedProductsList products={affectedProducts} maxHeightClass="max-h-24" />
+                ) : (
+                  <p className="text-[11px] text-[#6B7280]">
+                    Affected product list could not be retrieved.
+                  </p>
+                )}
+
+                {!rpcAvailable && (
+                  <div role="status" className="px-3 py-2 bg-amber-50/70 border border-amber-200/80 text-amber-900 rounded-md leading-relaxed">
+                    {rpcMessage || 'Permanent deletion availability could not be confirmed.'}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => { setCascadeAcknowledged(false); setConfirmCascade(true); }}
+                  disabled={busy || !cascadeAllowed}
+                  className={
+                    busy || !cascadeAllowed
+                      ? neutralDisabledBtn
+                      : 'admin-btn-primary w-full justify-center bg-red-600 hover:bg-red-700'
+                  }
+                >
+                  Delete Category &amp; All Assigned Products
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="px-5 py-3 border-t border-[#E8E6E0] bg-[#F7F7F4]/60 shrink-0 flex flex-col-reverse sm:flex-row gap-2">
+          {canDelete ? (
+            <>
               <button type="button" onClick={onCancel} disabled={busy} className="admin-btn-secondary flex-1 justify-center">
                 Cancel
               </button>
@@ -309,151 +426,26 @@ function DeleteCategoryModal({
               >
                 {busy ? 'Deleting…' : 'Confirm Delete'}
               </button>
-            </div>
-          </>
-        ) : confirmCascade ? (
-          <>
-            <div className="px-3.5 py-3 bg-red-50 border border-red-300 text-red-900 rounded-md leading-relaxed space-y-1.5">
-              <p className="font-semibold text-red-950">Permanent Deletion Warning</p>
-              <p>
-                Deleting <strong className="break-words">"{category.name}"</strong> will permanently remove the
-                category, all <strong>{productCount}</strong> assigned{' '}
-                {productCount === 1 ? 'product' : 'products'}, and their associated{' '}
-                <strong>product variants</strong> and <strong>product reviews</strong>. This cannot be undone.
-              </p>
-              <p className="text-[11px] text-red-800">
-                Order history and customization requests are never deleted—products with protected historical references
-                cannot be deleted.
-              </p>
-            </div>
-
-            {affectedProducts.length > 0 && (
-              <AffectedProductsList products={affectedProducts} maxHeightClass="max-h-36" />
-            )}
-
-            {!rpcAvailable && (
-              <div role="status" className="px-3.5 py-2.5 bg-amber-50 border border-amber-300 text-amber-900 rounded-md leading-relaxed">
-                {rpcMessage || 'Permanent deletion is disabled because database function availability could not be verified.'}
-              </div>
-            )}
-
-            <label className="flex items-start gap-2.5 p-3 rounded-md border border-[#E8E6E0] bg-[#F7F7F4]/70 cursor-pointer text-[#172330] leading-snug">
-              <input
-                id="confirm-cascade-delete"
-                type="checkbox"
-                checked={cascadeAcknowledged}
-                onChange={(e) => setCascadeAcknowledged(e.target.checked)}
-                disabled={busy || !cascadeAllowed}
-                className="mt-0.5 rounded text-red-600 shrink-0"
-              />
-              <span>
-                I understand that <strong className="break-words">"{category.name}"</strong>,{' '}
-                <strong>{productCount}</strong> assigned {productCount === 1 ? 'product' : 'products'}, and all
-                associated <strong>product variants</strong> and <strong>product reviews</strong> will be permanently
-                deleted.
-              </span>
-            </label>
-
-            <div className="space-y-2.5 pt-2 border-t border-[#E8E6E0]">
+            </>
+          ) : confirmCascade ? (
+            <>
               <button
                 type="button"
-                onClick={onDeleteWithProducts}
-                disabled={busy || !cascadeAcknowledged || !cascadeAllowed}
-                className="admin-btn-primary w-full justify-center py-2.5 bg-red-700 hover:bg-red-800 disabled:opacity-50"
+                onClick={() => { setConfirmCascade(false); setCascadeAcknowledged(false); }}
+                disabled={busy}
+                className="admin-btn-secondary flex-1 justify-center"
               >
-                {busy
-                  ? 'Deleting Category & Products…'
-                  : 'Permanently Delete Category, Products, Variants & Reviews'}
+                Back
               </button>
-              <div className="flex flex-col-reverse sm:flex-row gap-2">
-                <button
-                  type="button"
-                  onClick={() => { setConfirmCascade(false); setCascadeAcknowledged(false); }}
-                  disabled={busy}
-                  className="admin-btn-secondary flex-1 justify-center"
-                >
-                  Back
-                </button>
-                <button type="button" onClick={onCancel} disabled={busy} className="admin-btn-secondary flex-1 justify-center">
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="px-3.5 py-2.5 bg-amber-50 border border-amber-200 text-amber-900 rounded leading-relaxed">
-              Cannot delete <strong>"{category.name}"</strong> directly because{' '}
-              <strong>{productCount}</strong> {productCount === 1 ? 'product is' : 'products are'} currently assigned to it.
-              Products will never be cascade-deleted without explicit confirmation.
-            </div>
-
-            {reassignmentTargets.length > 0 && (
-              <div className="space-y-2 pt-1">
-                <label className="block text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider" htmlFor="reassign-target">
-                  Reassign {productCount} {productCount === 1 ? 'Product' : 'Products'} &amp; Delete Category
-                </label>
-                <select
-                  id="reassign-target"
-                  value={effectiveTargetId}
-                  onChange={(e) => setTargetCategoryId(e.target.value)}
-                  disabled={busy}
-                  className="admin-input w-full"
-                >
-                  {reassignmentTargets.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({t.slug}){t.is_active ? '' : ' [Inactive]'}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => onReassignAndDelete(effectiveTargetId)}
-                  disabled={busy || !effectiveTargetId}
-                  className="admin-btn-primary w-full justify-center bg-[#172330] hover:bg-[#243447] disabled:opacity-50"
-                >
-                  {busy ? 'Reassigning & Deleting…' : `Reassign ${productCount} Product(s) & Delete Category`}
-                </button>
-              </div>
-            )}
-
-            <div className="border border-red-200 bg-red-50/50 rounded-md p-3.5 space-y-2.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-red-800">
-                Permanent Deletion
-              </p>
-              <p className="text-red-900 leading-relaxed">
-                Permanently delete <strong className="break-words">"{category.name}"</strong>, all{' '}
-                <strong>{productCount}</strong> assigned {productCount === 1 ? 'product' : 'products'}, and their{' '}
-                <strong>product variants</strong> and <strong>product reviews</strong>. Order history and customization
-                requests are never deleted.
-              </p>
-              {affectedProducts.length > 0 ? (
-                <AffectedProductsList products={affectedProducts} maxHeightClass="max-h-24" />
-              ) : (
-                <p className="text-[11px] text-red-800 bg-white border border-red-200 rounded px-2.5 py-2">
-                  Affected product list could not be retrieved. Permanent deletion is disabled until products load.
-                </p>
-              )}
-              {!rpcAvailable && (
-                <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded px-2.5 py-2">
-                  {rpcMessage || 'Permanent deletion is disabled because database function availability could not be verified.'}
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={() => { setCascadeAcknowledged(false); setConfirmCascade(true); }}
-                disabled={busy || !cascadeAllowed}
-                className="admin-btn-primary w-full justify-center bg-red-600 hover:bg-red-700 disabled:opacity-50"
-              >
-                Delete Category &amp; All Assigned Products
+              <button type="button" onClick={onCancel} disabled={busy} className="admin-btn-secondary flex-1 justify-center">
+                Cancel
               </button>
-            </div>
-
+            </>
+          ) : (
             <button type="button" onClick={onCancel} disabled={busy} className="admin-btn-secondary w-full justify-center">
               Cancel
             </button>
-          </>
-        )}
+          )}
         </div>
       </div>
     </div>
@@ -667,7 +659,7 @@ export default function AdminCategoriesPage() {
               ? {
                   ...prev,
                   rpcAvailable: false,
-                  rpcMessage: 'Permanent deletion is disabled because the required database migration has not been applied yet.',
+                  rpcMessage: 'Permanent deletion will be available after the database update is applied.',
                 }
               : prev
           );

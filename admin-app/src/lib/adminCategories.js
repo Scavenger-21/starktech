@@ -63,7 +63,7 @@ export function formatCategoryError(err, fallback = 'Category operation failed.'
     return 'Permission denied: administrator privileges are required for category management.';
   }
   if (code === 'PGRST202' || code === '42883') {
-    return 'Database function admin_delete_category_with_products is not available. Please apply the pending database migration.';
+    return 'Permanent deletion will be available after the database update is applied.';
   }
   return msg || fallback;
 }
@@ -114,7 +114,7 @@ export async function checkCascadeDeleteRpcAvailable(supabaseClient) {
     return {
       available: false,
       status: 'unverified',
-      message: 'Permanent deletion is disabled because database function availability could not be verified.',
+      message: 'Permanent deletion availability could not be confirmed.',
     };
   }
   try {
@@ -128,26 +128,26 @@ export async function checkCascadeDeleteRpcAvailable(supabaseClient) {
       return {
         available: false,
         status: 'missing_rpc',
-        message: 'Permanent deletion is disabled because the required database migration has not been applied yet.',
+        message: 'Permanent deletion will be available after the database update is applied.',
       };
     }
     if (error?.code === '42501' || String(error?.message ?? '').toLowerCase().includes('permission denied')) {
       return {
         available: false,
         status: 'unauthorized',
-        message: 'Permanent deletion is disabled: administrator privileges are required.',
+        message: 'Administrator permission is required for permanent deletion.',
       };
     }
     return {
       available: false,
       status: 'unverified',
-      message: 'Permanent deletion is disabled because database function availability could not be verified.',
+      message: 'Permanent deletion availability could not be confirmed.',
     };
   } catch {
     return {
       available: false,
       status: 'unverified',
-      message: 'Permanent deletion is disabled because database function availability could not be verified.',
+      message: 'Permanent deletion availability could not be confirmed.',
     };
   }
 }
