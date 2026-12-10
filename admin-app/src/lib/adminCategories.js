@@ -48,15 +48,22 @@ export function validateCategoryInput(form, existingCategories = [], editingId =
 export function formatCategoryError(err, fallback = 'Category operation failed.') {
   const code = err?.code || '';
   const msg = String(err?.message ?? '');
+  const lower = msg.toLowerCase();
 
-  if (code === '23505' || msg.toLowerCase().includes('duplicate key')) {
+  if (code === '23505' || lower.includes('duplicate key')) {
     return 'A category with this slug already exists. Please choose a unique slug.';
   }
-  if (code === '23503' || msg.toLowerCase().includes('foreign key')) {
+  if (lower.includes('historical orders') || lower.includes('customization requests')) {
+    return msg;
+  }
+  if (code === '23503' || lower.includes('foreign key')) {
     return 'Cannot delete this category because products are still assigned to it. Reassign those products or deactivate the category instead.';
   }
-  if (code === '42501' || msg.toLowerCase().includes('row-level security') || msg.toLowerCase().includes('permission denied')) {
+  if (code === '42501' || lower.includes('row-level security') || lower.includes('permission denied')) {
     return 'Permission denied: administrator privileges are required for category management.';
+  }
+  if (code === 'PGRST202' || code === '42883') {
+    return 'Database function admin_delete_category_with_products is not available. Please apply the pending database migration.';
   }
   return msg || fallback;
 }
@@ -83,4 +90,32 @@ export function resolveReassignmentTargetId(targets = [], currentTargetId = '') 
     return currentTargetId;
   }
   return targets[0]?.id ?? '';
+}
+
+export function canStartCascadeDelete({
+  loading = false,
+  productsLoaded = false,
+  productCount = 0,
+  affectedProducts = [],
+} = {}) {
+  const count = Number(productCount || 0);
+  if (loading || !productsLoaded || count <= 0) return false;
+  return Array.isArray(affectedProducts) && affectedProducts.length === count;
+}
+
+export async function deleteCategoryWithProducts(supabaseClient, categoryId) {
+  if (!categoryId) {
+    return { error: 'Category ID is required.' };
+  }
+  try {
+    const { data, error } = await supabaseClient.rpc('admin_delete_category_with_products', {
+      p_category_id: categoryId,
+    });
+    if (error) {
+      return { error: formatCategoryError(error, 'Failed to delete category and assigned products.') };
+    }
+    return { data };
+  } catch (err) {
+    return { error: formatCategoryError(err, 'Failed to delete category and assigned products.') };
+  }
 }

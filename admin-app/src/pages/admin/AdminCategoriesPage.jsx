@@ -9,6 +9,8 @@ import {
   canDeleteCategoryDirectly,
   getReassignmentTargets,
   resolveReassignmentTargetId,
+  canStartCascadeDelete,
+  deleteCategoryWithProducts,
 } from '../../lib/adminCategories';
 
 // ── Category Form Modal ───────────────────────────────────────────────────────
@@ -179,17 +181,29 @@ function CategoryFormModal({ category, existingCategories, onClose, onSaved }) {
 function DeleteCategoryModal({
   category,
   productCount,
+  affectedProducts = [],
+  loadingProducts = false,
+  productsLoaded = false,
   reassignmentTargets,
   busy,
   error,
   onDeleteDirect,
   onReassignAndDelete,
   onDeactivateInstead,
+  onDeleteWithProducts,
   onCancel,
 }) {
   const [targetCategoryId, setTargetCategoryId] = useState('');
+  const [confirmCascade, setConfirmCascade] = useState(false);
+  const [cascadeAcknowledged, setCascadeAcknowledged] = useState(false);
   const effectiveTargetId = resolveReassignmentTargetId(reassignmentTargets, targetCategoryId);
-  const canDelete = canDeleteCategoryDirectly(productCount);
+  const canDelete = !loadingProducts && productsLoaded && canDeleteCategoryDirectly(productCount);
+  const cascadeAllowed = canStartCascadeDelete({
+    loading: loadingProducts,
+    productsLoaded,
+    productCount,
+    affectedProducts,
+  });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-xs">
@@ -216,7 +230,26 @@ function DeleteCategoryModal({
           </div>
         )}
 
-        {canDelete ? (
+        {loadingProducts ? (
+          <div className="space-y-3">
+            <p className="text-[#4B5563] leading-relaxed">
+              Loading assigned products for <strong className="text-[#172330]">"{category.name}"</strong>…
+            </p>
+            <button type="button" onClick={onCancel} className="admin-btn-secondary w-full justify-center">
+              Cancel
+            </button>
+          </div>
+        ) : !productsLoaded && Number(productCount || 0) === 0 ? (
+          <div className="space-y-3">
+            <p className="text-[#4B5563] leading-relaxed">
+              Could not verify assigned products for <strong className="text-[#172330]">"{category.name}"</strong>.
+              Deletion is disabled until product records can be retrieved.
+            </p>
+            <button type="button" onClick={onCancel} className="admin-btn-secondary w-full justify-center">
+              Cancel
+            </button>
+          </div>
+        ) : canDelete ? (
           <>
             <p className="text-[#4B5563] leading-relaxed">
               Delete category <strong className="text-[#172330]">"{category.name}"</strong>? It currently has{' '}
@@ -236,12 +269,81 @@ function DeleteCategoryModal({
               </button>
             </div>
           </>
+        ) : confirmCascade && cascadeAllowed ? (
+          <>
+            <div className="px-3.5 py-2.5 bg-red-50 border border-red-300 text-red-900 rounded leading-relaxed space-y-1.5">
+              <p className="font-semibold">Permanent Deletion Warning</p>
+              <p>
+                Category <strong>"{category.name}"</strong>, all <strong>{productCount}</strong> listed{' '}
+                {productCount === 1 ? 'product' : 'products'}, and their associated{' '}
+                <strong>product variants</strong> and <strong>product reviews</strong> will be{' '}
+                <strong>permanently deleted</strong>. This cannot be undone. Order history and customization
+                requests are never deleted—products with protected historical references will be blocked.
+              </p>
+            </div>
+
+            {affectedProducts.length > 0 && (
+              <div className="border border-red-200 bg-red-50/40 rounded p-2.5 space-y-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-red-800">
+                  Products to be permanently deleted ({affectedProducts.length})
+                </p>
+                <ul className="max-h-28 overflow-y-auto space-y-0.5 text-[#172330] list-disc list-inside">
+                  {affectedProducts.map((p) => (
+                    <li key={p.id} className="truncate">{p.name}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <label className="flex items-start gap-2 cursor-pointer text-[#172330] leading-snug">
+              <input
+                id="confirm-cascade-delete"
+                type="checkbox"
+                checked={cascadeAcknowledged}
+                onChange={(e) => setCascadeAcknowledged(e.target.checked)}
+                disabled={busy}
+                className="mt-0.5 rounded text-red-600"
+              />
+              <span>
+                I understand that <strong>"{category.name}"</strong>,{' '}
+                <strong>{productCount}</strong> assigned {productCount === 1 ? 'product' : 'products'}, and all
+                associated <strong>product variants</strong> and <strong>product reviews</strong> will be permanently
+                deleted.
+              </span>
+            </label>
+
+            <div className="space-y-2 pt-2 border-t border-[#E8E6E0]">
+              <button
+                type="button"
+                onClick={onDeleteWithProducts}
+                disabled={busy || !cascadeAcknowledged || !cascadeAllowed}
+                className="admin-btn-primary w-full justify-center bg-red-700 hover:bg-red-800 disabled:opacity-50"
+              >
+                {busy
+                  ? 'Deleting Category & Products…'
+                  : 'Permanently Delete Category, Products, Variants & Reviews'}
+              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setConfirmCascade(false); setCascadeAcknowledged(false); }}
+                  disabled={busy}
+                  className="admin-btn-secondary flex-1 justify-center"
+                >
+                  Back
+                </button>
+                <button type="button" onClick={onCancel} disabled={busy} className="admin-btn-secondary flex-1 justify-center">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </>
         ) : (
           <>
             <div className="px-3.5 py-2.5 bg-amber-50 border border-amber-200 text-amber-900 rounded leading-relaxed">
               Cannot delete <strong>"{category.name}"</strong> directly because{' '}
               <strong>{productCount}</strong> {productCount === 1 ? 'product is' : 'products are'} currently assigned to it.
-              Products will never be cascade-deleted.
+              Products will never be cascade-deleted without explicit confirmation.
             </div>
 
             {reassignmentTargets.length > 0 && (
@@ -266,7 +368,7 @@ function DeleteCategoryModal({
                   type="button"
                   onClick={() => onReassignAndDelete(effectiveTargetId)}
                   disabled={busy || !effectiveTargetId}
-                  className="admin-btn-primary w-full justify-center bg-red-600 hover:bg-red-700 disabled:opacity-50"
+                  className="admin-btn-primary w-full justify-center bg-[#172330] hover:bg-[#243447] disabled:opacity-50"
                 >
                   {busy ? 'Reassigning & Deleting…' : `Reassign ${productCount} Product(s) & Delete Category`}
                 </button>
@@ -284,10 +386,42 @@ function DeleteCategoryModal({
                   Option 2: Deactivate Category Instead (Keep Products)
                 </button>
               )}
-              <button type="button" onClick={onCancel} disabled={busy} className="admin-btn-secondary w-full justify-center">
-                Cancel
+            </div>
+
+            <div className="border border-red-200 bg-red-50/60 rounded-md p-3 space-y-2">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-red-800">
+                Option 3: Destructive Action
+              </p>
+              <p className="text-red-900 leading-snug">
+                Permanently delete <strong>"{category.name}"</strong>, all <strong>{productCount}</strong> assigned{' '}
+                {productCount === 1 ? 'product' : 'products'}, and their associated{' '}
+                <strong>product variants</strong> and <strong>product reviews</strong>. Order history and customization
+                requests are never deleted (products with historical references are blocked):
+              </p>
+              {affectedProducts.length > 0 ? (
+                <ul className="max-h-20 overflow-y-auto space-y-0.5 text-[#172330] list-disc list-inside bg-white/70 border border-red-100 rounded px-2 py-1.5">
+                  {affectedProducts.map((p) => (
+                    <li key={p.id} className="truncate">{p.name}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-[11px] text-red-800 bg-white/70 border border-red-200 rounded px-2 py-1.5">
+                  Affected product list could not be retrieved. Permanent deletion is disabled until products load.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => { setCascadeAcknowledged(false); setConfirmCascade(true); }}
+                disabled={busy || !cascadeAllowed}
+                className="admin-btn-primary w-full justify-center bg-red-600 hover:bg-red-700 disabled:opacity-50"
+              >
+                Delete Category &amp; All Assigned Products
               </button>
             </div>
+
+            <button type="button" onClick={onCancel} disabled={busy} className="admin-btn-secondary w-full justify-center">
+              Cancel
+            </button>
           </>
         )}
       </div>
@@ -304,11 +438,12 @@ export default function AdminCategoriesPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'inactive'
   const [modal, setModal] = useState(null);
-  const [deleteState, setDeleteState] = useState(null); // { category, count }
+  const [deleteState, setDeleteState] = useState(null); // { category, count, products }
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [toast, setToast] = useState('');
   const toastTimerRef = useRef(null);
+  const deleteInFlightRef = useRef(false);
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -375,18 +510,37 @@ export default function AdminCategoriesPage() {
 
   const openDeleteModal = async (category) => {
     setDeleteError('');
-    // Verify fresh product count before opening delete options
-    const { count, error: cntErr } = await supabase
+    setDeleteState({
+      category,
+      count: productCounts[category.id] || 0,
+      products: [],
+      loadingProducts: true,
+      productsLoaded: false,
+    });
+    const { data: prodData, error: prodErr } = await supabase
       .from('products')
-      .select('id', { count: 'exact', head: true })
-      .eq('category_id', category.id);
-    const liveCount =
-      !cntErr && typeof count === 'number' ? count : (productCounts[category.id] || 0);
-    setDeleteState({ category, count: liveCount });
+      .select('id, name')
+      .eq('category_id', category.id)
+      .order('name');
+    if (prodErr || !Array.isArray(prodData)) {
+      setDeleteError(formatCategoryError(prodErr, 'Failed to load assigned products.'));
+      setDeleteState((prev) =>
+        prev && prev.category.id === category.id
+          ? { ...prev, loadingProducts: false, productsLoaded: false }
+          : prev
+      );
+      return;
+    }
+    setDeleteState((prev) =>
+      prev && prev.category.id === category.id
+        ? { ...prev, count: prodData.length, products: prodData, loadingProducts: false, productsLoaded: true }
+        : prev
+    );
   };
 
   const handleDeleteDirect = async () => {
-    if (!deleteState) return;
+    if (!deleteState || deleteInFlightRef.current) return;
+    deleteInFlightRef.current = true;
     setDeleteBusy(true);
     setDeleteError('');
     try {
@@ -400,7 +554,6 @@ export default function AdminCategoriesPage() {
       if (liveCount > 0) {
         setDeleteState((prev) => ({ ...prev, count: liveCount }));
         setDeleteError(`Cannot delete "${deleteState.category.name}" because ${liveCount} product(s) are assigned to it.`);
-        setDeleteBusy(false);
         return;
       }
 
@@ -414,12 +567,14 @@ export default function AdminCategoriesPage() {
     } catch (err) {
       setDeleteError(formatCategoryError(err, 'Failed to delete category.'));
     } finally {
+      deleteInFlightRef.current = false;
       setDeleteBusy(false);
     }
   };
 
   const handleReassignAndDelete = async (targetCategoryId) => {
-    if (!deleteState || !targetCategoryId) return;
+    if (!deleteState || !targetCategoryId || deleteInFlightRef.current) return;
+    deleteInFlightRef.current = true;
     setDeleteBusy(true);
     setDeleteError('');
     try {
@@ -440,12 +595,14 @@ export default function AdminCategoriesPage() {
       setDeleteError(formatCategoryError(err, 'Failed to reassign products and delete category.'));
       loadCategories();
     } finally {
+      deleteInFlightRef.current = false;
       setDeleteBusy(false);
     }
   };
 
   const handleDeactivateInstead = async () => {
-    if (!deleteState) return;
+    if (!deleteState || deleteInFlightRef.current) return;
+    deleteInFlightRef.current = true;
     setDeleteBusy(true);
     setDeleteError('');
     try {
@@ -461,6 +618,35 @@ export default function AdminCategoriesPage() {
     } catch (err) {
       setDeleteError(formatCategoryError(err, 'Failed to deactivate category.'));
     } finally {
+      deleteInFlightRef.current = false;
+      setDeleteBusy(false);
+    }
+  };
+
+  const handleDeleteWithProducts = async () => {
+    if (!deleteState || deleteInFlightRef.current) return;
+    deleteInFlightRef.current = true;
+    setDeleteBusy(true);
+    setDeleteError('');
+    try {
+      const { data, error: rpcErr } = await deleteCategoryWithProducts(
+        supabase,
+        deleteState.category.id
+      );
+      if (rpcErr) {
+        setDeleteError(rpcErr);
+        loadCategories();
+        return;
+      }
+      const deletedName = data?.deletedCategoryName || deleteState.category.name;
+      const deletedProducts = Number(data?.deletedProductCount ?? deleteState.count ?? 0);
+      setDeleteState(null);
+      showToast(
+        `Permanently deleted "${deletedName}" and ${deletedProducts} assigned ${deletedProducts === 1 ? 'product' : 'products'}.`
+      );
+      loadCategories();
+    } finally {
+      deleteInFlightRef.current = false;
       setDeleteBusy(false);
     }
   };
@@ -487,12 +673,16 @@ export default function AdminCategoriesPage() {
           <DeleteCategoryModal
             category={deleteState.category}
             productCount={deleteState.count}
+            affectedProducts={deleteState.products}
+            loadingProducts={deleteState.loadingProducts}
+            productsLoaded={deleteState.productsLoaded}
             reassignmentTargets={getReassignmentTargets(categories, deleteState.category.id)}
             busy={deleteBusy}
             error={deleteError}
             onDeleteDirect={handleDeleteDirect}
             onReassignAndDelete={handleReassignAndDelete}
             onDeactivateInstead={handleDeactivateInstead}
+            onDeleteWithProducts={handleDeleteWithProducts}
             onCancel={() => { setDeleteState(null); setDeleteError(''); }}
           />
         )}
